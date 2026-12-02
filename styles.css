@@ -248,7 +248,34 @@ img { max-width: 100%; display: block; }
 .reproduciendo { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); padding: 7px 14px; border-radius: 99px; background: var(--dorado); color: #fff; font-weight: 700; font-size: 14px; box-shadow: 0 6px 16px rgba(255, 122, 26, .3); white-space: nowrap; }
 .reproduciendo[hidden] { display: none; }
 
+/* ---------- Estilos de maqueta (prueba) ---------- */
+.estilos { display: flex; align-items: center; gap: 6px; margin-top: -6px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.estilos span { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-3); margin-right: 2px; }
+.estilos button { flex: none; font-size: 13px; font-weight: 650; padding: 7px 12px; border-radius: 99px; background: var(--tarjeta); color: var(--texto-2); box-shadow: var(--sombra); }
+.estilos button[aria-pressed="true"] { background: var(--texto); color: var(--fondo); }
+.maqueta[data-estilo="realista"] { background: linear-gradient(180deg, #8EC3EA 0%, #CFE5F2 48%, #EEF0E6 100%); }
+.maqueta[data-estilo="plano"] { background: #0B2240 linear-gradient(rgba(160,196,245,.09) 1px, transparent 1px) 0 0 / 22px 22px, #0B2240 linear-gradient(90deg, rgba(160,196,245,.09) 1px, transparent 1px) 0 0 / 22px 22px; }
+.maqueta[data-estilo="plano"] .leyenda, .maqueta[data-estilo="plano"] .vistas { --cristal: rgba(11, 34, 64, .75); --texto: #EAF2FF; --texto-2: #A9C2E6; --tarjeta: #1D3B63; }
+.maqueta[data-estilo="isometrico"] { background: radial-gradient(120% 90% at 50% 20%, #FFE9D2 0%, #FAD9C0 45%, #F3C7AE 100%); }
+
 /* ---------- Simulación ---------- */
+.simulador {
+  padding: 14px 16px 12px; border-radius: var(--radio); display: grid; gap: 8px; margin-top: -4px;
+  background: var(--tarjeta); box-shadow: var(--sombra), inset 0 0 0 2px var(--dorado-suave); animation: sube .4s var(--muelle);
+}
+.simulador[hidden] { display: none; }
+.sim-cab { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 600; color: var(--texto-2); }
+.sim-cab output { font: 800 22px var(--f-numero); color: var(--dorado-texto); }
+.simulador input[type="range"] {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; margin: 0; cursor: pointer; --lleno: 50%;
+}
+.simulador input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 99px; background: linear-gradient(90deg, var(--dorado-2), var(--dorado) var(--lleno), var(--relleno) var(--lleno)); }
+.simulador input[type="range"]::-moz-range-track { height: 8px; border-radius: 99px; background: linear-gradient(90deg, var(--dorado-2), var(--dorado) var(--lleno), var(--relleno) var(--lleno)); }
+.simulador input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 99px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25), 0 0 0 4px var(--dorado); }
+.simulador input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 99px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25), 0 0 0 4px var(--dorado); }
+.sim-atajos { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.sim-atajos button { flex: none; font-size: 12px; font-weight: 650; padding: 5px 10px; border-radius: 99px; background: var(--relleno); color: var(--texto-2); }
+.sim-atajos button:active { background: var(--dorado-suave); color: var(--dorado-texto); }
 .maqueta-izq { position: absolute; left: 12px; bottom: 12px; }
 .pastilla {
   display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 99px;

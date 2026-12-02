@@ -24,24 +24,26 @@ const HITOS = [
   { f:'2026-03-06', t:'Convocatoria de la asamblea general', d:'Con el escrito de delegación de voto.' },
 ];
 
-// Simulación de ejemplo: la obra a mitad de camino (estructura terminada, fachadas e instalaciones en marcha).
-// No son datos reales: solo sirve para ver cómo se colorea la maqueta más adelante.
-const SIMULACION = {
-  n: '—', mes: 'simulacion', etiqueta: 'Simulación', general: 52.4, simulacion: true, notas: {},
-  capitulos: {
-    'MOVIMIENTO DE TIERRAS': 100, 'SANEAMIENTO': 100, 'CIMENTACION': 100, 'ESTRUCTURAS': 100,
-    'ALBAÑILERIA': 72, 'PREFABRICADOS': 45, 'AISLAMIENTO TERMICO Y ACUSTICO': 48, 'IMPERMEABILIZACIONES': 60,
-    'CUBIERTAS': 35, 'CARPINTERIA EXTERIOR': 42, 'CERRAJERIA': 25, 'VIDRIERIA Y TRANSLUCIDOS': 20,
-    'INSTALACIONES DE ELECTRICIDAD': 46, 'INSTALACIONES DE TELECOMUNICACIONES': 30, 'INSTALACIONES DE FONTANERIA': 50,
-    'INSTALACIONES DE CLIMATIZACION': 34, 'INSTALACIONES DE CALIDAD DEL AIRE': 30, 'INSTALACIONES DE EXTRACCION': 40,
-    'INSTALACIONES DE PCI': 36, 'INSTALACIONES DE ELEVACION': 34, 'INSTALACION FOTOVOLTAICA': 0,
-    'SOLADOS Y ALICATADOS': 28, 'APARATOS SANITARIOS': 6, 'CARPINTERIA INTERIOR': 12, 'PINTURAS': 6,
-    'PISCINA': 46, 'URBANIZACION': 18, 'JARDINERIA': 6, 'VARIOS': 100,
-    'CONTROL DE CALIDAD': 55, 'SEGURIDAD Y SALUD': 55, 'GESTION DE RESIDUOS': 55,
-  },
+// Simulación: la obra al porcentaje que se elija. No son datos reales.
+// Cada capítulo avanza entre un inicio y un fin (en % de la obra total), según el orden típico de una obra residencial.
+const CALENDARIO = {
+  'MOVIMIENTO DE TIERRAS': [0, 8], 'SANEAMIENTO': [5, 12], 'CIMENTACION': [6, 18], 'ESTRUCTURAS': [15, 45],
+  'ALBAÑILERIA': [32, 70], 'PREFABRICADOS': [45, 75], 'AISLAMIENTO TERMICO Y ACUSTICO': [42, 75], 'IMPERMEABILIZACIONES': [28, 80],
+  'CUBIERTAS': [44, 72], 'CARPINTERIA EXTERIOR': [52, 82], 'CERRAJERIA': [62, 92], 'VIDRIERIA Y TRANSLUCIDOS': [64, 88],
+  'INSTALACIONES DE ELECTRICIDAD': [40, 90], 'INSTALACIONES DE TELECOMUNICACIONES': [52, 90], 'INSTALACIONES DE FONTANERIA': [40, 88],
+  'INSTALACIONES DE CLIMATIZACION': [52, 88], 'INSTALACIONES DE CALIDAD DEL AIRE': [52, 88], 'INSTALACIONES DE EXTRACCION': [40, 85],
+  'INSTALACIONES DE PCI': [40, 92], 'INSTALACIONES DE ELEVACION': [68, 95], 'INSTALACION FOTOVOLTAICA': [80, 95],
+  'SOLADOS Y ALICATADOS': [58, 90], 'APARATOS SANITARIOS': [80, 96], 'CARPINTERIA INTERIOR': [74, 96], 'PINTURAS': [78, 99],
+  'PISCINA': [66, 95], 'URBANIZACION': [78, 100], 'JARDINERIA': [86, 100], 'VARIOS': [0, 100],
+  'CONTROL DE CALIDAD': [0, 100], 'SEGURIDAD Y SALUD': [0, 100], 'GESTION DE RESIDUOS': [0, 100],
 };
+function simulacion(general) {
+  const capitulos = Object.fromEntries(Object.entries(CALENDARIO).map(([k, [a, b]]) =>
+    [k, Math.round(Math.max(0, Math.min(1, (general - a) / (b - a))) * 1000) / 10]));
+  return { n: '—', mes: 'simulacion', etiqueta: 'Simulación', general, simulacion: true, notas: {}, capitulos };
+}
 
-const estado = { informes: [], reales: [], mes: 0, sel: null, pantalla: 'obra', fotos: [], foto: 0, sim: false, play: false, genMostrado: 0 };
+const estado = { informes: [], reales: [], mes: 0, sel: null, pantalla: 'obra', fotos: [], foto: 0, sim: false, simPct: 50, play: false, genMostrado: 0 };
 let visor = null;
 
 // ---------- Formato ----------
@@ -261,17 +263,42 @@ function parar() {
 function simular(activar) {
   if (estado.play) parar();
   estado.sim = activar;
-  estado.informes = activar ? [...estado.reales, SIMULACION] : [...estado.reales];
+  estado.informes = activar ? [...estado.reales, simulacion(estado.simPct)] : [...estado.reales];
   rellenarMeses();
   document.body.classList.toggle('en-sim', activar);
   $('#franja').hidden = !activar;
+  $('#simulador').hidden = !activar;
   const b = $('#simular');
   b.setAttribute('aria-pressed', String(activar));
   b.innerHTML = activar ? '<i></i>Ver la obra real' : '<i></i>Ver simulación';
   $('#mes').disabled = activar;
+  pintarSimulador();
   cambiarMes(estado.informes.length - 1, 2400);
-  aviso(activar ? 'Simulación: así se vería a mitad de obra' : 'De vuelta al último informe');
+  aviso(activar ? 'Mueve la barra para elegir el porcentaje' : 'De vuelta al último informe');
 }
+function pintarSimulador() {
+  $('#sim-pct').value = estado.simPct;
+  $('#sim-valor').textContent = `${estado.simPct} %`;
+  $('#sim-pct').style.setProperty('--lleno', `${estado.simPct}%`);
+}
+// Mover la barra: la maqueta sigue al dedo; se repinta como mucho una vez por fotograma.
+function moverSimulador(v) {
+  estado.simPct = v; pintarSimulador();
+  cancelAnimationFrame(moverSimulador.id);
+  moverSimulador.id = requestAnimationFrame(() => {
+    estado.informes[estado.informes.length - 1] = simulacion(v);
+    cambiarMes(estado.informes.length - 1, 220);
+  });
+}
+// ---------- Estilo de la maqueta (prueba para elegir) ----------
+function ponerEstilo(nombre) {
+  $$('.estilos button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.estilo === nombre)));
+  $('#maqueta').dataset.estilo = nombre;
+  $$('.vistas button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vista === 'aerea')));
+  visor?.estilo(nombre);
+  try { localStorage.setItem('sauco.estilo', nombre); } catch {}
+}
+
 function rellenarMeses() {
   $('#mes').innerHTML = estado.informes.map((i, n) => `<option value="${n}">${i.simulacion ? 'Simulación' : i.etiqueta.replace(/^(\S{3})\S*/, '$1')}</option>`).join('');
 }
@@ -287,6 +314,7 @@ function eventos() {
     if (t.dataset.accion === 'cerrar-ficha') return seleccionar(null);
     if (t.dataset.accion === 'salir-sim') return simular(false);
     if (t.id === 'play') return reproducir();
+    if (t.dataset.estilo) return ponerEstilo(t.dataset.estilo);
     if (t.id === 'simular') return simular(!estado.sim);
     if (t.dataset.plegar !== undefined) {
       const extra = t.nextElementSibling, abierto = extra.hidden;
@@ -309,6 +337,8 @@ function eventos() {
   });
   $('#mes').addEventListener('change', e => cambiarMes(+e.target.value));
   $('#corte').addEventListener('change', e => visor?.cortar(e.target.value));
+  $('#sim-pct').addEventListener('input', e => moverSimulador(+e.target.value));
+  $$('[data-sim]').forEach(b => b.addEventListener('click', () => moverSimulador(+b.dataset.sim)));
   document.addEventListener('keydown', e => {
     if (!$('#visor-foto').hidden) {
       if (e.key === 'Escape') $('#visor-foto').hidden = true;
@@ -368,6 +398,8 @@ async function iniciar() {
     setTimeout(() => visor.valores(informe().capitulos), 500);
     $('#cargando').classList.add('fuera');
     if (location.hostname === 'localhost') window.__visor = visor;   // solo para revisar en el Mac
+    let guardado = null; try { guardado = localStorage.getItem('sauco.estilo'); } catch {}
+    if (guardado && guardado !== 'maqueta') ponerEstilo(guardado);
   } catch (e) {
     $('#cargando').textContent = 'Este dispositivo no puede mostrar la maqueta 3D.';
     console.error(e);
