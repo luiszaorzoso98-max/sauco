@@ -104,18 +104,18 @@ export const BLOQUES = [
 
 // k = nombre exacto en el informe · n = nombre visible · g = bloque · c = color en la maqueta
 export const CAPS = [
-  { k:'MOVIMIENTO DE TIERRAS', n:'Movimiento de tierras', g:'gruesa', c:'#D2BD97', inverso:true,
+  { k:'MOVIMIENTO DE TIERRAS', n:'Movimiento de tierras', g:'gruesa', c:'#DDB57C', inverso:true,
     q:'La parcela empieza llena de tierra y se vacía en 8 franjas de norte a sur, hasta −4,2 m.', p:() => franjas(8, YEXC - 0.6, 0) },
-  { k:'SANEAMIENTO', n:'Saneamiento', g:'gruesa', c:'#6FA99B',
+  { k:'SANEAMIENTO', n:'Saneamiento', g:'gruesa', c:'#2FB59A',
     q:'Red enterrada bajo la losa: cuatro ramales y el colector hasta la calle.', p:() => [
       ...[12,30,48,66].map(x => B(x-0.3, x+0.3, YEXC-0.5, YEXC-0.15, 3, 74, 'z', { nivel:'CIM' })),
       B(3, 75, YEXC-0.5, YEXC-0.15, 74.1, 74.8, 'x', { nivel:'CIM' }),
       B(39.6, 40.3, YEXC-0.5, YEXC-0.15, 74.5, 80, 'z', { nivel:'CIM' }) ] },
-  { k:'CIMENTACION', n:'Cimentación', g:'gruesa', c:'#B9B2A3',
+  { k:'CIMENTACION', n:'Cimentación', g:'gruesa', c:'#BCAE92',
     q:'Primero la pantalla de pilotes del perímetro (55 %), después la losa del sótano (45 %).', p:() => [
       { t:'inst', geo:'cil', w:0.55*8/0.45, nivel:'CIM', items: perimetro(1.3, 0.8).map(([x,z]) => [x, -6, z, 0.65, 12, 0.65]) },
       ...franjas(8, YEXC, YSOT) ] },
-  { k:'ESTRUCTURAS', n:'Estructura', g:'gruesa', c:'#D8D4CB', sombra:true,
+  { k:'ESTRUCTURAS', n:'Estructura', g:'gruesa', c:'#E6DFD1', sombra:true,
     q:'Muros y pilares del sótano, forjado de planta baja y, planta a planta, pilares y forjados hasta la cubierta.', p:() => {
       const o = [
         B(15, 76.9, YSOT, 0, 0.6, 1.0, 'x', { nivel:'S' }), B(76.5, 76.9, YSOT, 0, 0.6, 76.9, 'z', { nivel:'S' }),
@@ -135,14 +135,14 @@ export const CAPS = [
       Object.entries(ALAS).flatMap(([k, r]) => lados(r, SIN_FACHADA[k]).map(l => l.ax === 'x'
         ? B(l.a0, l.a1, YCUB, YCUB+1.1, l.fijo-0.18, l.fijo+0.18, 'x', { nivel:'CUB' })
         : B(l.fijo-0.18, l.fijo+0.18, YCUB, YCUB+1.1, l.a0, l.a1, 'z', { nivel:'CUB' }))) },
-  { k:'AISLAMIENTO TERMICO Y ACUSTICO', n:'Aislamiento', g:'envol', c:'#E6CF78',
+  { k:'AISLAMIENTO TERMICO Y ACUSTICO', n:'Aislamiento', g:'envol', c:'#F7C948',
     q:'Lámina de aislamiento en cada planta, dentro del edificio.', p:() => laminas('AISLAMIENTO TERMICO Y ACUSTICO') },
-  { k:'IMPERMEABILIZACIONES', n:'Impermeabilizaciones', g:'envol', c:'#5D7F9E',
+  { k:'IMPERMEABILIZACIONES', n:'Impermeabilizaciones', g:'envol', c:'#2F7FD0',
     q:'Muros del sótano por fuera y, después, la membrana de cada cubierta.', p:() => [
       B(15, 76.9, YEXC, 0, 0.45, 0.6, 'x', { nivel:'S' }), B(76.9, 77.05, YEXC, 0, 0.6, 76.9, 'z', { nivel:'S' }),
       B(0.6, 76.9, YEXC, 0, 76.9, 77.05, 'x', { nivel:'S' }), B(0.45, 0.6, YEXC, 0, 14, 76.9, 'z', { nivel:'S' }),
       ...Object.values(ALAS).map(r => B(r[0], r[1], YCUB, YCUB+0.08, r[2], r[3], largo(r), { nivel:'CUB' })) ] },
-  { k:'CUBIERTAS', n:'Cubiertas', g:'envol', c:'#A9AFA9',
+  { k:'CUBIERTAS', n:'Cubiertas', g:'envol', c:'#9DB0B8',
     q:'Acabado de la cubierta de cada ala y casetones de escalera y ascensor.', p:() => [
       ...Object.values(ALAS).map(r => B(r[0]+0.2, r[1]-0.2, YCUB+0.08, YCUB+0.3, r[2]+0.2, r[3]-0.2, largo(r), { nivel:'CUB' })),
       ...NUCLEOS.map(([x,z]) => B(x-2.2, x+2.2, YCUB, YCUB+2.8, z-2.6, z+2.6, 'y', { nivel:'CUB', color:'#3E4245' })) ] },
@@ -157,61 +157,61 @@ export const CAPS = [
         const l = lados(r).find(s => s.k === AL_PATIO[k]), out = [];
         aLoLargo(l, 4.8, 2.2, a => out.push(item(l, a, 1.2, p.y + 0.55, 3.2, 1.1, 0.06)));
         return out; }) })) ] },
-  { k:'VIDRIERIA Y TRANSLUCIDOS', n:'Vidrios', g:'envol', c:'#8CC3D9', op:0.75,
+  { k:'VIDRIERIA Y TRANSLUCIDOS', n:'Vidrios', g:'envol', c:'#5EC2EE', op:0.75,
     q:'Vidrios de las ventanas, planta a planta.', p:() =>
       PLANTAS.map(p => ({ t:'inst', geo:'caja', nivel:p.id, fantasma:false, items: huecos(p, 0.1, 3.3, 2.3, 1.9, 1.8, 0.05) })) },
 
-  { k:'INSTALACIONES DE ELECTRICIDAD', n:'Electricidad', g:'inst', c:'#F2C94C', q:'Lámina en el garaje y en cada planta.', p:() => laminas('INSTALACIONES DE ELECTRICIDAD') },
-  { k:'INSTALACIONES DE TELECOMUNICACIONES', n:'Telecomunicaciones', g:'inst', c:'#A98BD9', q:'Lámina en cada planta.', p:() => laminas('INSTALACIONES DE TELECOMUNICACIONES') },
-  { k:'INSTALACIONES DE FONTANERIA', n:'Fontanería', g:'inst', c:'#4C9BE0', q:'Lámina en cada planta.', p:() => laminas('INSTALACIONES DE FONTANERIA') },
-  { k:'INSTALACIONES DE CLIMATIZACION', n:'Climatización', g:'inst', c:'#E9846F', q:'Lámina en cada planta.', p:() => laminas('INSTALACIONES DE CLIMATIZACION') },
-  { k:'INSTALACIONES DE CALIDAD DEL AIRE', n:'Ventilación', g:'inst', c:'#7FC9DB', q:'Lámina en el garaje y en cada planta.', p:() => laminas('INSTALACIONES DE CALIDAD DEL AIRE') },
-  { k:'INSTALACIONES DE EXTRACCION', n:'Extracción', g:'inst', c:'#9DBB72', q:'Lámina en el garaje y en cada planta.', p:() => laminas('INSTALACIONES DE EXTRACCION') },
-  { k:'INSTALACIONES DE PCI', n:'Protección contra incendios', g:'inst', c:'#D9534F', q:'Lámina en el garaje y en cada planta.', p:() => laminas('INSTALACIONES DE PCI') },
+  { k:'INSTALACIONES DE ELECTRICIDAD', n:'Electricidad', g:'inst', c:'#FFC21F', q:'Lámina en el garaje y en cada planta.', p:() => laminas('INSTALACIONES DE ELECTRICIDAD') },
+  { k:'INSTALACIONES DE TELECOMUNICACIONES', n:'Telecomunicaciones', g:'inst', c:'#9B5DE5', q:'Lámina en cada planta.', p:() => laminas('INSTALACIONES DE TELECOMUNICACIONES') },
+  { k:'INSTALACIONES DE FONTANERIA', n:'Fontanería', g:'inst', c:'#1E88F0', q:'Lámina en cada planta.', p:() => laminas('INSTALACIONES DE FONTANERIA') },
+  { k:'INSTALACIONES DE CLIMATIZACION', n:'Climatización', g:'inst', c:'#FF6B4A', q:'Lámina en cada planta.', p:() => laminas('INSTALACIONES DE CLIMATIZACION') },
+  { k:'INSTALACIONES DE CALIDAD DEL AIRE', n:'Ventilación', g:'inst', c:'#36C9E3', q:'Lámina en el garaje y en cada planta.', p:() => laminas('INSTALACIONES DE CALIDAD DEL AIRE') },
+  { k:'INSTALACIONES DE EXTRACCION', n:'Extracción', g:'inst', c:'#7CC242', q:'Lámina en el garaje y en cada planta.', p:() => laminas('INSTALACIONES DE EXTRACCION') },
+  { k:'INSTALACIONES DE PCI', n:'Protección contra incendios', g:'inst', c:'#EF3B36', q:'Lámina en el garaje y en cada planta.', p:() => laminas('INSTALACIONES DE PCI') },
   { k:'INSTALACIONES DE ELEVACION', n:'Ascensores', g:'inst', c:'#7D8387',
     q:'Los seis huecos de ascensor, del garaje a la cubierta, uno tras otro.', p:() =>
       NUCLEOS.map(([x,z]) => B(x-1, x+1, YSOT, YCUB+2.6, z-1.1, z+1.1, 'y', { nivel:'S' })) },
-  { k:'INSTALACION FOTOVOLTAICA', n:'Placas solares', g:'inst', c:'#34457A',
+  { k:'INSTALACION FOTOVOLTAICA', n:'Placas solares', g:'inst', c:'#24408E',
     q:'Placas solares en la cubierta del ala norte y del ala este.', p:() => {
       const placas = (x0,x1,z0,z1) => { const o = []; for (let x = x0; x <= x1; x += 2.4) for (let z = z0; z <= z1; z += 1.6) o.push([x, YCUB+0.75, z, 2.1, 0.1, 1.2]); return o; };
       return [ { t:'inst', geo:'caja', nivel:'CUB', items: placas(22, 57, 6.5, 16) }, { t:'inst', geo:'caja', nivel:'CUB', items: placas(65.5, 75, 20, 58) } ]; } },
 
-  { k:'SOLADOS Y ALICATADOS', n:'Suelos y alicatados', g:'acab', c:'#D9B98F', q:'Lámina en cada planta.', p:() => laminas('SOLADOS Y ALICATADOS') },
-  { k:'APARATOS SANITARIOS', n:'Aparatos sanitarios', g:'acab', c:'#C9D3D6', q:'Lámina en cada planta.', p:() => laminas('APARATOS SANITARIOS') },
-  { k:'CARPINTERIA INTERIOR', n:'Carpintería interior', g:'acab', c:'#B07D52', q:'Lámina en cada planta.', p:() => laminas('CARPINTERIA INTERIOR') },
-  { k:'PINTURAS', n:'Pintura', g:'acab', c:'#E8A6B9', q:'Lámina en cada planta.', p:() => laminas('PINTURAS') },
+  { k:'SOLADOS Y ALICATADOS', n:'Suelos y alicatados', g:'acab', c:'#F0A35E', q:'Lámina en cada planta.', p:() => laminas('SOLADOS Y ALICATADOS') },
+  { k:'APARATOS SANITARIOS', n:'Aparatos sanitarios', g:'acab', c:'#A9D2DE', q:'Lámina en cada planta.', p:() => laminas('APARATOS SANITARIOS') },
+  { k:'CARPINTERIA INTERIOR', n:'Carpintería interior', g:'acab', c:'#B5652E', q:'Lámina en cada planta.', p:() => laminas('CARPINTERIA INTERIOR') },
+  { k:'PINTURAS', n:'Pintura', g:'acab', c:'#FF7EB0', q:'Lámina en cada planta.', p:() => laminas('PINTURAS') },
 
-  { k:'PISCINA', n:'Piscina', g:'ext', c:'#3FA9C9',
+  { k:'PISCINA', n:'Piscina', g:'ext', c:'#12A9E0',
     q:'Excavación, vaso, impermeabilización, revestimiento, playa y llenado; piscina de recreo e infantil.', p:() => {
       const R = [42, 53.5, 29.5, 46.5], I = [46.5, 53.5, 22.2, 28.6], o = [];
       const par = (fn, w, color) => [R, I].forEach((r, i) => o.push({ ...fn(r, i ? 0.7 : 1.8), w, nivel:'PB', ...(color ? { color } : {}) }));
-      par((r, h) => B(r[0]-0.4, r[1]+0.4, -h-0.4, 0, r[2]-0.4, r[3]+0.4, 'y'), 0.15, '#C9A57A');
-      par((r, h) => B(r[0]-0.3, r[1]+0.3, -h-0.3, -0.02, r[2]-0.3, r[3]+0.3, 'x'), 0.3, '#D8D4CB');
-      par((r, h) => B(r[0]-0.1, r[1]+0.1, -h-0.1, -h, r[2]-0.1, r[3]+0.1, 'x'), 0.15, '#5D7F9E');
-      par((r, h) => B(r[0], r[1], -h, -h+0.06, r[2], r[3], 'z'), 0.15, '#BFE6F2');
-      o.push({ ...B(40.5, 55, 0, 0.12, 20.5, 48, 'x'), w:0.1, nivel:'PB', color:'#E6DECB' });
+      par((r, h) => B(r[0]-0.4, r[1]+0.4, -h-0.4, 0, r[2]-0.4, r[3]+0.4, 'y'), 0.15, '#D9A15E');
+      par((r, h) => B(r[0]-0.3, r[1]+0.3, -h-0.3, -0.02, r[2]-0.3, r[3]+0.3, 'x'), 0.3, '#E6DFD1');
+      par((r, h) => B(r[0]-0.1, r[1]+0.1, -h-0.1, -h, r[2]-0.1, r[3]+0.1, 'x'), 0.15, '#2F7FD0');
+      par((r, h) => B(r[0], r[1], -h, -h+0.06, r[2], r[3], 'z'), 0.15, '#8EE3F7');
+      o.push({ ...B(40.5, 55, 0, 0.12, 20.5, 48, 'x'), w:0.1, nivel:'PB', color:'#EADBB8' });
       par((r, h) => B(r[0], r[1], -0.3, -0.12, r[2], r[3], 'z'), 0.15);
       return o; } },
-  { k:'URBANIZACION', n:'Urbanización', g:'ext', c:'#D3C7AE',
+  { k:'URBANIZACION', n:'Urbanización', g:'ext', c:'#E2C894',
     q:'Pavimentos del patio, plaza de acceso, zona de juegos, rampa del garaje y aceras.', p:() => [
       B(18.3, 40, 0, 0.1, 18.5, 47, 'z', { nivel:'PB' }), B(25, 55.5, 0, 0.1, 47, 63, 'x', { nivel:'PB' }),
-      B(22, 34.5, 0.1, 0.22, 21.6, 44.5, 'z', { nivel:'PB', color:'#E3A383' }),
+      B(22, 34.5, 0.1, 0.22, 21.6, 44.5, 'z', { nivel:'PB', color:'#FF8A5B' }),
       B(55.5, 62.5, -3.6, 0, 61.5, 77.5, 'z', { nivel:'PB' }),
       B(0, 77.5, 0, 0.15, -3, 0, 'x', { nivel:'PB' }), B(77.5, 80.5, 0, 0.15, 0, 77.5, 'z', { nivel:'PB' }),
       B(0, 77.5, 0, 0.15, 77.5, 80.5, 'x', { nivel:'PB' }), B(-3, 0, 0, 0.15, 0, 77.5, 'z', { nivel:'PB' }) ] },
-  { k:'JARDINERIA', n:'Jardinería', g:'ext', c:'#7FA05A',
+  { k:'JARDINERIA', n:'Jardinería', g:'ext', c:'#5DB33A',
     q:'Zonas verdes del patio y arbolado.', p:() => [
       B(55, 61, 0.1, 0.25, 20.5, 47.5, 'z', { nivel:'PB' }), B(19, 39, 0.1, 0.25, 18.6, 21, 'x', { nivel:'PB' }),
       B(25, 34.5, 0.1, 0.25, 44.6, 47, 'x', { nivel:'PB' }),
       { t:'inst', geo:'ico', nivel:'PB', items: [[36,26],[36,31],[36,36],[36,41],[57.5,24],[58,40],[22,48],[50,49.5],[30,49],[45,49.5],[60,45.5],[27,23]]
         .map(([x,z]) => [x, 2.6, z, 2.8, 2.8, 2.8]) } ] },
-  { k:'VARIOS', n:'Varios', g:'ext', c:'#D9774A',
+  { k:'VARIOS', n:'Varios', g:'ext', c:'#FF6A2B',
     q:'Protección de aceras y elementos de la urbanización mientras dura la obra.', p:() => [
       B(0, 77.5, 0, 0.9, -1.7, -1.5, 'x', { nivel:'PB' }), B(79, 79.2, 0, 0.9, 0, 77.5, 'z', { nivel:'PB' }),
       B(0, 77.5, 0, 0.9, 79, 79.2, 'x', { nivel:'PB' }), B(-1.7, -1.5, 0, 0.9, 0, 77.5, 'z', { nivel:'PB' }) ] },
 
-  { k:'CONTROL DE CALIDAD', n:'Control de calidad', g:'trans', c:'#9AA39A', q:'Ensayos y muestreos durante toda la obra.', p:() => [] },
-  { k:'SEGURIDAD Y SALUD', n:'Seguridad y salud', g:'trans', c:'#9AA39A', q:'Medios de seguridad durante toda la obra.', p:() => [] },
-  { k:'GESTION DE RESIDUOS', n:'Gestión de residuos', g:'trans', c:'#9AA39A', q:'Plan de residuos durante toda la obra.', p:() => [] },
+  { k:'CONTROL DE CALIDAD', n:'Control de calidad', g:'trans', c:'#8FA58A', q:'Ensayos y muestreos durante toda la obra.', p:() => [] },
+  { k:'SEGURIDAD Y SALUD', n:'Seguridad y salud', g:'trans', c:'#8FA58A', q:'Medios de seguridad durante toda la obra.', p:() => [] },
+  { k:'GESTION DE RESIDUOS', n:'Gestión de residuos', g:'trans', c:'#8FA58A', q:'Plan de residuos durante toda la obra.', p:() => [] },
 ];
 export const POR_CLAVE = Object.fromEntries(CAPS.map(c => [c.k, c]));

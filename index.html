@@ -32,6 +32,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div id="franja" role="status" hidden><span>Simulación de ejemplo, no son datos reales</span><button type="button" data-accion="salir-sim">Salir</button></div>
   <div id="app">
     <!-- OBRA -->
     <main id="p-obra" class="pantalla" data-pantalla="obra">
@@ -40,10 +41,15 @@
           <p class="antetitulo">Los Berrocales · Madrid</p>
           <h1 class="titulo">Residencial Sauco</h1>
         </div>
-        <label class="mes" for="mes"><span class="sr">Informe</span>
-          <select id="mes"></select>
-          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </label>
+        <div class="tiempo">
+          <button type="button" class="play" id="play" aria-pressed="false" aria-label="Reproducir la obra desde el principio">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.8v10.4a.6.6 0 0 0 .9.5l8.3-5.2a.6.6 0 0 0 0-1L5.4 2.3a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>
+          </button>
+          <label class="mes" for="mes"><span class="sr">Informe</span>
+            <select id="mes"></select>
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </label>
+        </div>
       </header>
 
       <section class="maqueta" id="maqueta" aria-label="Maqueta 3D de la obra">
@@ -55,6 +61,8 @@
           <button type="button" data-vista="calle" aria-pressed="false">Calle</button>
           <button type="button" data-vista="planta" aria-pressed="false">Planta</button>
         </div>
+        <div class="reproduciendo" id="reproduciendo" aria-live="polite" hidden></div>
+        <div class="maqueta-izq"><button type="button" class="pastilla" id="simular" aria-pressed="false"><i></i>Ver simulación</button></div>
         <div class="maqueta-pie">
           <label class="corte" for="corte"><span>Ver</span><select id="corte"></select></label>
           <button type="button" class="redondo" id="ampliar" aria-label="Pantalla completa">

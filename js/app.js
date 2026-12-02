@@ -24,7 +24,24 @@ const HITOS = [
   { f:'2026-03-06', t:'Convocatoria de la asamblea general', d:'Con el escrito de delegación de voto.' },
 ];
 
-const estado = { informes: [], mes: 0, sel: null, pantalla: 'obra', fotos: [], foto: 0 };
+// Simulación de ejemplo: la obra a mitad de camino (estructura terminada, fachadas e instalaciones en marcha).
+// No son datos reales: solo sirve para ver cómo se colorea la maqueta más adelante.
+const SIMULACION = {
+  n: '—', mes: 'simulacion', etiqueta: 'Simulación', general: 52.4, simulacion: true, notas: {},
+  capitulos: {
+    'MOVIMIENTO DE TIERRAS': 100, 'SANEAMIENTO': 100, 'CIMENTACION': 100, 'ESTRUCTURAS': 100,
+    'ALBAÑILERIA': 72, 'PREFABRICADOS': 45, 'AISLAMIENTO TERMICO Y ACUSTICO': 48, 'IMPERMEABILIZACIONES': 60,
+    'CUBIERTAS': 35, 'CARPINTERIA EXTERIOR': 42, 'CERRAJERIA': 25, 'VIDRIERIA Y TRANSLUCIDOS': 20,
+    'INSTALACIONES DE ELECTRICIDAD': 46, 'INSTALACIONES DE TELECOMUNICACIONES': 30, 'INSTALACIONES DE FONTANERIA': 50,
+    'INSTALACIONES DE CLIMATIZACION': 34, 'INSTALACIONES DE CALIDAD DEL AIRE': 30, 'INSTALACIONES DE EXTRACCION': 40,
+    'INSTALACIONES DE PCI': 36, 'INSTALACIONES DE ELEVACION': 34, 'INSTALACION FOTOVOLTAICA': 0,
+    'SOLADOS Y ALICATADOS': 28, 'APARATOS SANITARIOS': 6, 'CARPINTERIA INTERIOR': 12, 'PINTURAS': 6,
+    'PISCINA': 46, 'URBANIZACION': 18, 'JARDINERIA': 6, 'VARIOS': 100,
+    'CONTROL DE CALIDAD': 55, 'SEGURIDAD Y SALUD': 55, 'GESTION DE RESIDUOS': 55,
+  },
+};
+
+const estado = { informes: [], reales: [], mes: 0, sel: null, pantalla: 'obra', fotos: [], foto: 0, sim: false, play: false, genMostrado: 0 };
 let visor = null;
 
 // ---------- Formato ----------
@@ -42,7 +59,7 @@ function anillo(v, tam = 52) {
   const r = 22, L = 2 * Math.PI * r, off = L * (1 - Math.min(100, v) / 100);
   return `<div class="anillo" style="width:${tam}px;height:${tam}px"><svg viewBox="0 0 52 52" aria-hidden="true">
     <circle class="fondo-anillo" cx="26" cy="26" r="${r}" fill="none" stroke-width="5"/>
-    <circle class="arco ${v > 0 && v < 100 ? 'curso' : ''}" cx="26" cy="26" r="${r}" fill="none" stroke-width="5" stroke-dasharray="${L}" stroke-dashoffset="${v > 0 ? Math.min(off, L - 2) : L}"/>
+    <circle class="arco ${v > 0 && v < 100 ? 'curso' : v >= 100 ? 'hecho' : ''}" cx="26" cy="26" r="${r}" fill="none" stroke-width="5" stroke-dasharray="${L}" stroke-dashoffset="${v > 0 ? Math.min(off, L - 2) : L}"/>
   </svg><span>${v >= 10 || v === 0 ? Math.round(v) : pct(v)}%</span></div>`;
 }
 const chev = '<svg class="chev" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7.5 10 12.5 15 7.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -60,15 +77,29 @@ function pintarResumen() {
   const activos = CAPS.filter(c => val(c.k) > 0).length;
   $('#resumen').innerHTML = `
     <div class="fila-gen">
-      <div><div class="gen num">${pct(inf.general, 2)}<small>%</small></div><p class="gen-etq">de la obra hecha · informe nº ${inf.n} de ${inf.etiqueta.toLowerCase()}</p></div>
+      <div><div class="gen num"><span id="gen-num">${pct(estado.genMostrado, 2)}</span><small>%</small></div><p class="gen-etq">${inf.simulacion ? 'de la obra hecha · simulación de ejemplo' : `de la obra hecha · informe nº ${inf.n} de ${inf.etiqueta.toLowerCase()}`}</p></div>
       ${d != null ? `<span class="pildora">${delta(d)} pts</span>` : ''}
     </div>
     <div class="barra-progreso" role="progressbar" aria-valuenow="${inf.general}" aria-valuemin="0" aria-valuemax="100" aria-label="Avance general"><b style="width:${Math.min(100, inf.general)}%"></b></div>
     <div class="datos">
       <div class="dato"><strong>${dias}</strong><span>días de obra</span></div>
       <div class="dato"><strong>${activos}/32</strong><span>capítulos en marcha</span></div>
-      <div class="dato"><strong>${estado.informes.length}</strong><span>informes</span></div>
+      <div class="dato"><strong>${estado.reales.length}</strong><span>informes</span></div>
     </div>`;
+  contar(estado.genMostrado, inf.general, estado.durMes ?? 1400);
+}
+
+// El avance general sube contando, al ritmo de la maqueta.
+function contar(desde, hasta, dur) {
+  cancelAnimationFrame(contar.id);
+  const t0 = performance.now();
+  const paso = ahora => {
+    const t = dur ? Math.min(1, (ahora - t0) / dur) : 1, e = 1 - Math.pow(1 - t, 3);
+    estado.genMostrado = desde + (hasta - desde) * e;
+    const el = $('#gen-num'); if (el) el.textContent = pct(estado.genMostrado, 2);
+    if (t < 1) contar.id = requestAnimationFrame(paso);
+  };
+  contar.id = requestAnimationFrame(paso);
 }
 
 function pintarCambios() {
@@ -126,7 +157,7 @@ function pintarBloques(abierto) {
           return `<div class="capitulo">
             <button type="button" data-plegar aria-expanded="false">
               <span class="chip" style="background:${c.c}"></span><span class="nombre">${esc(c.n)}</span>
-              <span class="valor num">${pct(x)} %${estado.mes > 0 && Math.abs(d) >= 0.005 ? `<em>${delta(d)}</em>` : ''}</span>
+              <span class="valor num">${pct(x)} %${estado.mes > 0 && Math.abs(d) >= 0.005 ? `<em class="sube">${delta(d)}</em>` : ''}</span>
               <span class="pista"><b class="${x < 100 ? 'curso' : ''}" style="width:${Math.min(100, x)}%"></b></span>
             </button>
             <div class="extra" hidden>
@@ -180,11 +211,69 @@ function ir(p, opciones = {}) {
   if (opciones.bloque) requestAnimationFrame(() => document.querySelector(`.bloque[data-bloque="${opciones.bloque}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
 }
 
-function cambiarMes(i) {
-  estado.mes = i;
+function cambiarMes(i, dur = 1400) {
+  estado.mes = i; estado.durMes = dur;
+  $('#mes').value = i;
   pintarResumen(); pintarCambios(); pintarCarrusel(); pintarFicha();
   if (estado.pantalla === 'avance') pintarBloques();
-  visor?.valores(informe().capitulos);
+  visor?.valores(informe().capitulos, dur);
+}
+
+// ---------- Play: la obra se colorea desde cero, informe a informe, y se para en el último ----------
+const espera = ms => new Promise(r => { estado.esperaId = setTimeout(r, ms); });
+async function reproducir() {
+  if (estado.play) return parar();
+  estado.play = true;
+  const btn = $('#play'), cartel = $('#reproduciendo');
+  btn.setAttribute('aria-pressed', 'true'); btn.setAttribute('aria-label', 'Parar');
+  btn.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3" width="3.2" height="10" rx=".8" fill="currentColor"/><rect x="9.3" y="3" width="3.2" height="10" rx=".8" fill="currentColor"/></svg>';
+  $('#mes').disabled = true;
+  seleccionar(null);
+  $('#maqueta').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  visor?.vista('aerea');
+  // Arranque: la parcela intacta
+  visor?.valores({}, false); estado.genMostrado = 0;
+  cartel.textContent = 'Inicio de obra'; cartel.hidden = false;
+  await espera(900);
+  const total = estado.informes.length;
+  for (let i = 0; i < total && estado.play; i++) {
+    const inf = estado.informes[i];
+    cartel.textContent = inf.simulacion ? 'Simulación' : inf.etiqueta;
+    cambiarMes(i, 2200);
+    await espera(2700);
+  }
+  parar();
+}
+function parar() {
+  clearTimeout(estado.esperaId);
+  const seguia = estado.play;
+  estado.play = false;
+  const btn = $('#play');
+  btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-label', 'Reproducir la obra desde el principio');
+  btn.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.8v10.4a.6.6 0 0 0 .9.5l8.3-5.2a.6.6 0 0 0 0-1L5.4 2.3a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>';
+  $('#mes').disabled = estado.sim;
+  setTimeout(() => { $('#reproduciendo').hidden = true; }, seguia ? 600 : 0);
+  // Si se para a mitad, se salta al último informe para no dejar la maqueta a medias.
+  if (seguia && estado.mes !== estado.informes.length - 1) cambiarMes(estado.informes.length - 1, 700);
+}
+
+// ---------- Simulación ----------
+function simular(activar) {
+  if (estado.play) parar();
+  estado.sim = activar;
+  estado.informes = activar ? [...estado.reales, SIMULACION] : [...estado.reales];
+  rellenarMeses();
+  document.body.classList.toggle('en-sim', activar);
+  $('#franja').hidden = !activar;
+  const b = $('#simular');
+  b.setAttribute('aria-pressed', String(activar));
+  b.innerHTML = activar ? '<i></i>Ver la obra real' : '<i></i>Ver simulación';
+  $('#mes').disabled = activar;
+  cambiarMes(estado.informes.length - 1, 2400);
+  aviso(activar ? 'Simulación: así se vería a mitad de obra' : 'De vuelta al último informe');
+}
+function rellenarMeses() {
+  $('#mes').innerHTML = estado.informes.map((i, n) => `<option value="${n}">${i.simulacion ? 'Simulación' : i.etiqueta.replace(/^(\S{3})\S*/, '$1')}</option>`).join('');
 }
 
 function eventos() {
@@ -196,6 +285,9 @@ function eventos() {
     if (t.dataset.cap) { seleccionar(t.dataset.cap); $('#maqueta').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     if (t.dataset.ver) { ir('obra'); estado.sel = null; seleccionar(t.dataset.ver); return; }
     if (t.dataset.accion === 'cerrar-ficha') return seleccionar(null);
+    if (t.dataset.accion === 'salir-sim') return simular(false);
+    if (t.id === 'play') return reproducir();
+    if (t.id === 'simular') return simular(!estado.sim);
     if (t.dataset.plegar !== undefined) {
       const extra = t.nextElementSibling, abierto = extra.hidden;
       extra.hidden = !abierto; t.setAttribute('aria-expanded', String(abierto)); return;
@@ -256,12 +348,13 @@ function instalacion() {
 async function iniciar() {
   try {
     const r = await fetch('datos/avance.json', { cache: 'no-cache' });
-    estado.informes = (await r.json()).informes || [];
-  } catch { estado.informes = []; }
+    estado.reales = (await r.json()).informes || [];
+  } catch { estado.reales = []; }
+  estado.informes = [...estado.reales];
   if (!estado.informes.length) { $('#resumen').innerHTML = '<p class="vacio">Todavía no hay informes de obra cargados.</p>'; return; }
   estado.mes = estado.informes.length - 1;
 
-  $('#mes').innerHTML = estado.informes.map((i, n) => `<option value="${n}">${i.etiqueta.replace(/^(\S{3})\S*/, '$1')}</option>`).join('');
+  rellenarMeses();
   $('#mes').value = estado.mes;
   $('#corte').innerHTML = NIVELES.slice().reverse().map(n => `<option value="${n}">${NOMBRE_NIVEL[n]}</option>`).join('');
 

@@ -2,11 +2,13 @@
    Paleta de promoción: salvia del logo de Sauco, arena, blanco cálido y dorado de atardecer para lo que está en obras. */
 
 :root {
-  --salvia: #5F6E48;
-  --salvia-2: #8A9A6B;
-  --salvia-suave: rgba(95, 110, 72, 0.12);
-  --dorado: #E0A03A;
-  --dorado-suave: rgba(224, 160, 58, 0.16);
+  --salvia: #4E7A32;
+  --salvia-2: #8DBA55;
+  --salvia-suave: rgba(78, 122, 50, 0.13);
+  --dorado: #FF7A1A;
+  --dorado-2: #FFB23F;
+  --dorado-suave: rgba(255, 122, 26, 0.15);
+  --dorado-texto: #D2550A;
   --grafito: #3E4245;
   --fondo: #F4EFE6;
   --tarjeta: #FFFFFF;
@@ -16,7 +18,7 @@
   --linea: rgba(34, 38, 30, 0.1);
   --relleno: rgba(34, 38, 30, 0.07);
   --cristal: rgba(255, 253, 248, 0.78);
-  --cielo: linear-gradient(180deg, #E4ECEC 0%, #EFEBE2 62%, #E9E2D4 100%);
+  --cielo: linear-gradient(180deg, #CFE6F5 0%, #E8F0EE 55%, #EFE6D3 100%);
   --sombra: 0 1px 2px rgba(34, 38, 30, 0.04), 0 8px 24px rgba(34, 38, 30, 0.06);
   --radio: 24px;
   --ancho: 480px;
@@ -34,9 +36,10 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --salvia: #A7B884;
-    --salvia-2: #8A9A6B;
-    --salvia-suave: rgba(167, 184, 132, 0.14);
+    --salvia: #A9CF73;
+    --salvia-2: #7FA84C;
+    --salvia-suave: rgba(169, 207, 115, 0.15);
+    --dorado-texto: #FF9A4D;
     --fondo: #141712;
     --tarjeta: #1F231B;
     --texto: #F1EFE8;
@@ -45,7 +48,7 @@
     --linea: rgba(255, 255, 255, 0.1);
     --relleno: rgba(255, 255, 255, 0.08);
     --cristal: rgba(31, 35, 27, 0.8);
-    --cielo: linear-gradient(180deg, #2A332E 0%, #22281F 62%, #1C2018 100%);
+    --cielo: linear-gradient(180deg, #1F3346 0%, #24302A 60%, #1C2018 100%);
     --sombra: 0 0 0 1px rgba(255, 255, 255, 0.05);
   }
 }
@@ -78,7 +81,8 @@ img { max-width: 100%; display: block; }
 
 /* ---------- Cabecera ---------- */
 .cabecera { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-top: 6px; }
-.antetitulo { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--salvia); }
+.cabecera > div:first-child { min-width: 0; }
+.antetitulo { white-space: nowrap; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--salvia); }
 .titulo { font: 600 34px/1.08 var(--f-titulo); letter-spacing: -.01em; margin-top: 4px; text-wrap: balance; }
 .mes {
   position: relative; display: flex; align-items: center; flex: none;
@@ -164,10 +168,9 @@ img { max-width: 100%; display: block; }
 .resumen .gen small { font-size: 24px; font-weight: 600; margin-left: 2px; }
 .resumen .gen-etq { font-size: 14px; color: var(--texto-2); margin-top: 4px; }
 .pildora { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 99px; font-size: 13px; font-weight: 650; background: var(--salvia-suave); color: var(--salvia); white-space: nowrap; }
-.pildora.dorada { background: var(--dorado-suave); color: #A8721C; }
-@media (prefers-color-scheme: dark) { .pildora.dorada { color: var(--dorado); } }
+.pildora.dorada { background: var(--dorado-suave); color: var(--dorado-texto); }
 .barra-progreso { height: 10px; border-radius: 99px; background: var(--relleno); overflow: hidden; }
-.barra-progreso b { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--salvia-2), var(--salvia)); min-width: 10px; transition: width 1.2s var(--sale); }
+.barra-progreso b { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--dorado-2), var(--dorado)); min-width: 10px; transition: width 1.2s var(--sale); }
 .resumen .datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .resumen .dato { background: var(--relleno); border-radius: 16px; padding: 10px 12px; }
 .resumen .dato strong { display: block; font: 700 18px var(--f-numero); font-variant-numeric: tabular-nums; }
@@ -197,6 +200,7 @@ img { max-width: 100%; display: block; }
 .anillo .fondo-anillo { stroke: var(--relleno); }
 .anillo .arco { stroke: var(--salvia); stroke-linecap: round; transition: stroke-dashoffset 1.2s var(--sale); }
 .anillo .arco.curso { stroke: var(--dorado); }
+.anillo .arco.hecho { stroke: var(--salvia-2); }
 .anillo span { position: absolute; inset: 0; display: grid; place-items: center; font: 700 12.5px var(--f-numero); font-variant-numeric: tabular-nums; }
 
 /* Instalar */
@@ -226,7 +230,41 @@ img { max-width: 100%; display: block; }
 .capitulo .valor em { font-style: normal; font-weight: 600; font-size: 12px; color: var(--salvia); margin-left: 6px; }
 .capitulo .pista { grid-column: 2 / 4; height: 5px; border-radius: 99px; background: var(--relleno); overflow: hidden; }
 .capitulo .pista b { display: block; height: 100%; border-radius: 99px; background: var(--salvia); transition: width 1s var(--sale); }
-.capitulo .pista b.curso { background: var(--dorado); }
+.capitulo .pista b.curso { background: linear-gradient(90deg, var(--dorado-2), var(--dorado)); }
+.capitulo .valor em.sube { color: var(--dorado-texto); }
+
+/* ---------- Tiempo: play y mes ---------- */
+.tiempo { display: flex; align-items: center; gap: 8px; flex: none; margin-bottom: 4px; }
+.tiempo .mes { margin-bottom: 0; }
+.play {
+  width: 40px; height: 40px; border-radius: 99px; display: grid; place-items: center;
+  background: var(--dorado); color: #fff; box-shadow: 0 6px 16px rgba(255, 122, 26, 0.35);
+  transition: transform .2s var(--sale), background .2s;
+}
+.play:active { transform: scale(.92); }
+.play svg { width: 16px; height: 16px; }
+.play[aria-pressed="true"] { background: var(--texto); box-shadow: none; }
+.mes select:disabled { opacity: .55; }
+.reproduciendo { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); padding: 7px 14px; border-radius: 99px; background: var(--dorado); color: #fff; font-weight: 700; font-size: 14px; box-shadow: 0 6px 16px rgba(255, 122, 26, .3); white-space: nowrap; }
+.reproduciendo[hidden] { display: none; }
+
+/* ---------- Simulación ---------- */
+.maqueta-izq { position: absolute; left: 12px; bottom: 12px; }
+.pastilla {
+  display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 99px;
+  background: var(--cristal); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
+  font-size: 13px; font-weight: 700; color: var(--texto);
+}
+.pastilla i { width: 9px; height: 9px; border-radius: 99px; background: var(--dorado); box-shadow: 0 0 0 3px var(--dorado-suave); }
+.pastilla[aria-pressed="true"] { background: var(--dorado); color: #fff; }
+.pastilla[aria-pressed="true"] i { background: #fff; box-shadow: none; }
+#franja {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 30; display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: calc(var(--sat) + 7px) 12px 7px; background: var(--dorado); color: #fff; font-size: 14px; font-weight: 650;
+}
+#franja[hidden] { display: none; }
+#franja button { color: #fff; text-decoration: underline; text-underline-offset: 3px; font-weight: 800; min-height: 30px; padding: 0 6px; }
+body.en-sim .pantalla { padding-top: calc(var(--sat) + 52px); }
 .capitulo .extra { padding: 0 0 14px 20px; display: grid; gap: 10px; }
 .capitulo .extra[hidden] { display: none; }
 .capitulo .extra p { font-size: 14px; color: var(--texto-2); line-height: 1.45; }

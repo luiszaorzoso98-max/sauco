@@ -4,7 +4,7 @@ import { C, PARCELA, NIVELES, CAPS } from './modelo.js';
 
 const T = window.THREE;
 const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const DORADO = new T.Color('#E0A03A');
+const DORADO = new T.Color('#FF7A1A');
 const ARISTA = new T.Color('#6F786C');
 const P = (x, y, z) => new T.Vector3(x - C, y, z - C);
 
@@ -123,8 +123,10 @@ export class Visor {
   }
 
   // ---------- Estado ----------
+  // animar: true (1,4 s), false (al instante) o una duración en milisegundos.
   valores(vals, animar = true) {
-    const desde = { ...this.vals }, hasta = vals, dur = animar && !reducido ? 1400 : 0, t0 = performance.now();
+    const dur = reducido || animar === false ? 0 : (typeof animar === 'number' ? animar : 1400);
+    const desde = { ...this.vals }, hasta = vals, t0 = performance.now();
     this._anima(t => {
       const e = 1 - Math.pow(1 - t, 3);
       CAPS.forEach(c => { const a = desde[c.k] ?? 0, b = hasta[c.k] ?? 0; this.vals[c.k] = a + (b - a) * e; });
@@ -149,7 +151,7 @@ export class Visor {
         const mat = pz.relleno.material;
         mat.color.copy(curso ? DORADO : pz.color);
         mat.emissive.copy(curso ? DORADO : new T.Color(0));
-        mat.emissiveIntensity = curso ? 0.25 : 0;
+        mat.emissiveIntensity = curso ? 0.4 : 0;
         const op = apagado ? 0.12 : opBase;
         mat.transparent = op < 1; mat.opacity = op; mat.depthWrite = op >= 0.5;
         if (pz.s.t === 'box' && cap.inverso) {
@@ -241,7 +243,7 @@ export class Visor {
     });
     // Latido suave de lo que está en curso
     if (!reducido) {
-      const pulso = 0.18 + 0.12 * Math.sin(ahora / 420);
+      const pulso = 0.32 + 0.2 * Math.sin(ahora / 420);
       CAPS.forEach(c => this.piezas[c.k].forEach(pz => { if (pz.relleno.material.emissiveIntensity > 0) pz.relleno.material.emissiveIntensity = pulso; }));
     }
     const cambio = this.ctrl.update();
