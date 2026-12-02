@@ -1,0 +1,287 @@
+// Sauco · app de seguimiento de obra. Pantallas, navegación y datos.
+import { CAPS, BLOQUES, POR_CLAVE, NIVELES, NOMBRE_NIVEL } from './modelo.js';
+import { Visor } from './visor.js';
+
+const $ = sel => document.querySelector(sel);
+const $$ = sel => [...document.querySelectorAll(sel)];
+const INICIO_OBRA = new Date('2026-10-27');   // acta de replanteo e inicio de las obras
+
+// Comunicados e hitos de la cooperativa (canal Documentos de Telegram). Desde el 16/11/2026, en el Área de Clientes.
+const HITOS = [
+  { f:'2026-11-10', t:'Nueva área privada para socios', d:'Desde el 16 de noviembre, las comunicaciones con la cooperativa pasan al Área de Clientes.' },
+  { f:'2026-11-06', t:'Informe de obra nº 1 · octubre', d:'Primer informe mensual de CIMA Proyectos.', clave:true },
+  { f:'2026-10-27', t:'Acta de replanteo e inicio de las obras', d:'Arranca oficialmente la construcción.', clave:true },
+  { f:'2026-10-16', t:'Comunicado de avances', d:'Estado de la promoción a mediados de octubre.' },
+  { f:'2026-10-15', t:'Pólizas individuales del seguro de afianzamiento', d:'Garantía de las cantidades aportadas por cada socio.' },
+  { f:'2026-09-17', t:'Comunicado de avances', d:'Estado de la promoción en septiembre.' },
+  { f:'2026-08-06', t:'Actualización del estado de la promoción', d:'' },
+  { f:'2026-07-22', t:'Actualización del estado de la promoción', d:'' },
+  { f:'2026-06-22', t:'Planta baja actualizada (junio 2026)', d:'Plano de la planta baja con los cambios de junio.' },
+  { f:'2026-06-18', t:'Normas de la promoción', d:'Versión de diciembre de 2024.' },
+  { f:'2026-06-15', t:'Licencia de obras', d:'Expediente 350/2026/19324.', clave:true },
+  { f:'2026-05-26', t:'Actualización del estado de la promoción', d:'' },
+  { f:'2026-04-17', t:'Acta y presentación de la asamblea general', d:'Asamblea general ordinaria del 23 de marzo de 2026.' },
+  { f:'2026-03-06', t:'Convocatoria de la asamblea general', d:'Con el escrito de delegación de voto.' },
+];
+
+const estado = { informes: [], mes: 0, sel: null, pantalla: 'obra', fotos: [], foto: 0 };
+let visor = null;
+
+// ---------- Formato ----------
+const pct = (v, dec = 1) => (v ?? 0).toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+const delta = v => (v > 0 ? '+' : '') + pct(v, 1);
+const fecha = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const informe = (i = estado.mes) => estado.informes[i];
+const val = (k, i = estado.mes) => informe(i)?.capitulos?.[k] ?? 0;
+const dif = (k, i = estado.mes) => i > 0 ? val(k, i) - val(k, i - 1) : val(k, i);
+const capsDe = g => CAPS.filter(c => c.g === g);
+const mediaBloque = (g, i) => { const cs = capsDe(g); return cs.reduce((s, c) => s + val(c.k, i), 0) / cs.length; };
+
+function anillo(v, tam = 52) {
+  const r = 22, L = 2 * Math.PI * r, off = L * (1 - Math.min(100, v) / 100);
+  return `<div class="anillo" style="width:${tam}px;height:${tam}px"><svg viewBox="0 0 52 52" aria-hidden="true">
+    <circle class="fondo-anillo" cx="26" cy="26" r="${r}" fill="none" stroke-width="5"/>
+    <circle class="arco ${v > 0 && v < 100 ? 'curso' : ''}" cx="26" cy="26" r="${r}" fill="none" stroke-width="5" stroke-dasharray="${L}" stroke-dashoffset="${v > 0 ? Math.min(off, L - 2) : L}"/>
+  </svg><span>${v >= 10 || v === 0 ? Math.round(v) : pct(v)}%</span></div>`;
+}
+const chev = '<svg class="chev" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7.5 10 12.5 15 7.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function aviso(texto) {
+  const a = $('#aviso'); a.textContent = texto; a.classList.add('ver');
+  clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('ver'), 2200);
+}
+
+// ---------- Obra ----------
+function pintarResumen() {
+  const inf = informe(), prev = informe(estado.mes - 1);
+  const d = prev ? inf.general - prev.general : null;
+  const dias = Math.max(0, Math.round((Date.now() - INICIO_OBRA) / 864e5));
+  const activos = CAPS.filter(c => val(c.k) > 0).length;
+  $('#resumen').innerHTML = `
+    <div class="fila-gen">
+      <div><div class="gen num">${pct(inf.general, 2)}<small>%</small></div><p class="gen-etq">de la obra hecha · informe nº ${inf.n} de ${inf.etiqueta.toLowerCase()}</p></div>
+      ${d != null ? `<span class="pildora">${delta(d)} pts</span>` : ''}
+    </div>
+    <div class="barra-progreso" role="progressbar" aria-valuenow="${inf.general}" aria-valuemin="0" aria-valuemax="100" aria-label="Avance general"><b style="width:${Math.min(100, inf.general)}%"></b></div>
+    <div class="datos">
+      <div class="dato"><strong>${dias}</strong><span>días de obra</span></div>
+      <div class="dato"><strong>${activos}/32</strong><span>capítulos en marcha</span></div>
+      <div class="dato"><strong>${estado.informes.length}</strong><span>informes</span></div>
+    </div>`;
+}
+
+function pintarCambios() {
+  const inf = informe();
+  $('#mes-etq').textContent = inf.etiqueta;
+  const lista = CAPS.map(c => ({ c, d: dif(c.k), v: val(c.k) })).filter(x => Math.abs(x.d) >= 0.005 || inf.notas?.[x.c.k])
+    .sort((a, b) => b.d - a.d);
+  $('#cambios').innerHTML = lista.length ? lista.map(({ c, d, v }) => `
+    <button type="button" class="cambio" data-cap="${esc(c.k)}">
+      <span class="icono" style="background:${c.c}22"><i style="background:${c.c}"></i></span>
+      <strong>${esc(c.n)}</strong>
+      <span class="num">${pct(v)} %${Math.abs(d) >= 0.005 ? ` <span class="pildora ${v < 100 ? 'dorada' : ''}">${delta(d)}</span>` : ''}</span>
+      ${inf.notas?.[c.k] ? `<p>${esc(inf.notas[c.k])}</p>` : ''}
+    </button>`).join('') : '<p class="vacio">Este mes no hay cambios en el informe.</p>';
+}
+
+function pintarCarrusel() {
+  $('#carrusel').innerHTML = BLOQUES.map(b => `
+    <button type="button" class="mini-bloque" data-bloque="${b.id}">${anillo(mediaBloque(b.id, estado.mes))}<strong>${b.nombre}</strong></button>`).join('');
+}
+
+function pintarFicha() {
+  const f = $('#ficha'), k = estado.sel;
+  if (!k) { f.hidden = true; return; }
+  const c = POR_CLAVE[k], v = val(k), d = dif(k), nota = informe().notas?.[k];
+  f.innerHTML = `
+    <div class="ficha-cab"><span class="chip" style="background:${c.c}"></span><h3>${esc(c.n)}</h3><span class="num">${pct(v)}%</span>
+      <button type="button" class="cerrar-ficha" data-accion="cerrar-ficha" aria-label="Cerrar">✕</button></div>
+    <div class="barra-progreso" style="height:6px"><b style="width:${Math.min(100, v)}%;${v < 100 ? 'background:var(--dorado)' : ''}"></b></div>
+    <p>${nota ? esc(nota) : esc(c.q)}${estado.mes > 0 && Math.abs(d) >= 0.005 ? ` <strong>${delta(d)} pts este mes.</strong>` : ''}</p>`;
+  f.hidden = false;
+}
+
+function seleccionar(k) {
+  estado.sel = k && estado.sel !== k ? k : null;
+  if (k && POR_CLAVE[k]?.g === 'trans') aviso('Este capítulo no tiene pieza en la maqueta');
+  visor?.seleccionar(estado.sel);
+  pintarFicha();
+}
+
+// ---------- Avance ----------
+function pintarBloques(abierto) {
+  const inf = informe();
+  $('#av-ante').textContent = `Informe nº ${inf.n} · ${inf.etiqueta}`;
+  const abiertos = new Set($$('.bloque[open]').map(d => d.dataset.bloque));
+  if (abierto) abiertos.add(abierto);
+  $('#bloques').innerHTML = BLOQUES.map(b => {
+    const caps = capsDe(b.id), v = mediaBloque(b.id, estado.mes);
+    const enMarcha = caps.filter(c => val(c.k) > 0).length;
+    return `<details class="bloque" data-bloque="${b.id}" ${abiertos.has(b.id) ? 'open' : ''}>
+      <summary>${anillo(v)}<div><h3>${b.nombre}</h3><p>${enMarcha ? `${enMarcha} de ${caps.length} capítulos en marcha` : `${caps.length} capítulos · sin empezar`}</p></div>${chev}</summary>
+      <div class="cuerpo"><p class="desc">${b.texto}</p>
+        ${caps.map(c => {
+          const x = val(c.k), d = dif(c.k), nota = inf.notas?.[c.k];
+          return `<div class="capitulo">
+            <button type="button" data-plegar aria-expanded="false">
+              <span class="chip" style="background:${c.c}"></span><span class="nombre">${esc(c.n)}</span>
+              <span class="valor num">${pct(x)} %${estado.mes > 0 && Math.abs(d) >= 0.005 ? `<em>${delta(d)}</em>` : ''}</span>
+              <span class="pista"><b class="${x < 100 ? 'curso' : ''}" style="width:${Math.min(100, x)}%"></b></span>
+            </button>
+            <div class="extra" hidden>
+              ${nota ? `<p class="cita">${esc(nota)}</p>` : ''}
+              <p>${esc(c.q)}</p>
+              ${c.g !== 'trans' ? `<button type="button" class="boton-sec" data-ver="${esc(c.k)}">Ver en la maqueta</button>` : ''}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </details>`;
+  }).join('');
+}
+
+// ---------- Fotos ----------
+function pintarGaleria() {
+  const informes = [...estado.informes].reverse();
+  const portada = informes.find(i => i.portada)?.portada;
+  estado.fotos = informes.flatMap(i => (i.fotos || []).map((src, n) => ({ src, pie: `${i.etiqueta} · foto ${n + 1} de ${i.fotos.length}` })));
+  let n = 0;
+  $('#galeria').innerHTML = (portada ? `<figure class="portada" style="margin:0"><img src="${portada}" alt="Render de Residencial Sauco terminado" loading="lazy"><figcaption>Así será Residencial Sauco</figcaption></figure>` : '') +
+    informes.map(i => `<section class="galeria-mes"><div class="seccion-titulo" style="margin:0 2px"><h2>${i.etiqueta}</h2><span class="sutil">Informe nº ${i.n}</span></div>
+      <div class="rejilla">${(i.fotos || []).map(src => `<button type="button" data-foto="${n++}"><img src="${src}" alt="Foto de obra de ${i.etiqueta.toLowerCase()}" loading="lazy"></button>`).join('')}</div></section>`).join('');
+}
+function abrirFoto(i) {
+  estado.foto = (i + estado.fotos.length) % estado.fotos.length;
+  const f = estado.fotos[estado.foto];
+  $('#foto-img').src = f.src; $('#foto-pie').textContent = f.pie; $('#visor-foto').hidden = false;
+}
+
+// ---------- Documentos ----------
+function pintarDocs() {
+  const informes = estado.informes.slice(1).map(i => ({ f: null, t: `Informe de obra nº ${i.n} · ${i.etiqueta.toLowerCase()}`, d: `Avance general ${pct(i.general, 2)} %.`, clave: true, mes: i.mes }));
+  $('#docs').innerHTML = `
+    <section class="tarjeta" style="display:grid;gap:6px"><h2 style="font:600 20px var(--f-titulo)">Hitos y comunicados</h2>
+      <p class="nota">Los documentos completos están en el canal Documentos de Telegram de la cooperativa y, desde el 16 de noviembre de 2026, en el Área de Clientes.</p></section>
+    <ol class="linea-tiempo tarjeta">
+      ${informes.reverse().map(h => `<li class="hito clave"><span class="punto"></span><div><time datetime="${h.mes}">${esc(estado.informes.find(i => i.mes === h.mes)?.etiqueta)}</time><strong>${esc(h.t)}</strong><p>${esc(h.d)}</p></div></li>`).join('')}
+      ${HITOS.map(h => `<li class="hito ${h.clave ? 'clave' : ''}"><span class="punto"></span><div><time datetime="${h.f}">${fecha(h.f)}</time><strong>${esc(h.t)}</strong>${h.d ? `<p>${esc(h.d)}</p>` : ''}</div></li>`).join('')}
+    </ol>`;
+}
+
+// ---------- Navegación ----------
+function ir(p, opciones = {}) {
+  estado.pantalla = p;
+  $$('.pantalla').forEach(s => { s.hidden = s.dataset.pantalla !== p; });
+  $$('.barra button').forEach(b => { if (b.dataset.ir === p) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if (p === 'avance') pintarBloques(opciones.bloque);
+  if (p === 'obra') visor?.ajustar();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  if (opciones.bloque) requestAnimationFrame(() => document.querySelector(`.bloque[data-bloque="${opciones.bloque}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+}
+
+function cambiarMes(i) {
+  estado.mes = i;
+  pintarResumen(); pintarCambios(); pintarCarrusel(); pintarFicha();
+  if (estado.pantalla === 'avance') pintarBloques();
+  visor?.valores(informe().capitulos);
+}
+
+function eventos() {
+  document.addEventListener('click', ev => {
+    const t = ev.target.closest('button, [data-ir]');
+    if (!t) return;
+    if (t.dataset.ir) return ir(t.dataset.ir);
+    if (t.dataset.bloque) return ir('avance', { bloque: t.dataset.bloque });
+    if (t.dataset.cap) { seleccionar(t.dataset.cap); $('#maqueta').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (t.dataset.ver) { ir('obra'); estado.sel = null; seleccionar(t.dataset.ver); return; }
+    if (t.dataset.accion === 'cerrar-ficha') return seleccionar(null);
+    if (t.dataset.plegar !== undefined) {
+      const extra = t.nextElementSibling, abierto = extra.hidden;
+      extra.hidden = !abierto; t.setAttribute('aria-expanded', String(abierto)); return;
+    }
+    if (t.dataset.vista) {
+      $$('.vistas button').forEach(b => b.setAttribute('aria-pressed', String(b === t)));
+      return visor?.vista(t.dataset.vista);
+    }
+    if (t.dataset.foto) return abrirFoto(+t.dataset.foto);
+    if (t.id === 'foto-cerrar') { $('#visor-foto').hidden = true; return; }
+    if (t.id === 'foto-ant') return abrirFoto(estado.foto - 1);
+    if (t.id === 'foto-sig') return abrirFoto(estado.foto + 1);
+    if (t.id === 'ampliar') {
+      const m = $('#maqueta'), on = !m.classList.contains('ampliada');
+      m.classList.toggle('ampliada', on); t.setAttribute('aria-label', on ? 'Salir de pantalla completa' : 'Pantalla completa');
+      document.body.style.overflow = on ? 'hidden' : '';
+      return;
+    }
+  });
+  $('#mes').addEventListener('change', e => cambiarMes(+e.target.value));
+  $('#corte').addEventListener('change', e => visor?.cortar(e.target.value));
+  document.addEventListener('keydown', e => {
+    if (!$('#visor-foto').hidden) {
+      if (e.key === 'Escape') $('#visor-foto').hidden = true;
+      if (e.key === 'ArrowLeft') abrirFoto(estado.foto - 1);
+      if (e.key === 'ArrowRight') abrirFoto(estado.foto + 1);
+    } else if (e.key === 'Escape' && $('#maqueta').classList.contains('ampliada')) $('#ampliar').click();
+  });
+  // Deslizar entre fotos
+  let x0 = null;
+  $('#visor-foto').addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  $('#visor-foto').addEventListener('touchend', e => {
+    if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) abrirFoto(estado.foto + (dx < 0 ? 1 : -1));
+  });
+}
+
+// ---------- Instalación ----------
+function instalacion() {
+  const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (instalada) return;
+  const caja = $('#instalar');
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  let evento = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); evento = e;
+    caja.innerHTML = '<h3>Tenla a mano</h3><p>Instálala en tu móvil y ábrela como una app más.</p><button type="button" id="btn-instalar">Instalar</button>';
+    caja.hidden = false;
+    $('#btn-instalar').addEventListener('click', async () => { evento.prompt(); await evento.userChoice; caja.hidden = true; });
+  });
+  if (ios) {
+    caja.innerHTML = '<h3>Tenla a mano</h3><p>En Safari, toca Compartir y después «Añadir a pantalla de inicio». Se abrirá como una app más.</p>';
+    caja.hidden = false;
+  }
+}
+
+// ---------- Arranque ----------
+async function iniciar() {
+  try {
+    const r = await fetch('datos/avance.json', { cache: 'no-cache' });
+    estado.informes = (await r.json()).informes || [];
+  } catch { estado.informes = []; }
+  if (!estado.informes.length) { $('#resumen').innerHTML = '<p class="vacio">Todavía no hay informes de obra cargados.</p>'; return; }
+  estado.mes = estado.informes.length - 1;
+
+  $('#mes').innerHTML = estado.informes.map((i, n) => `<option value="${n}">${i.etiqueta.replace(/^(\S{3})\S*/, '$1')}</option>`).join('');
+  $('#mes').value = estado.mes;
+  $('#corte').innerHTML = NIVELES.slice().reverse().map(n => `<option value="${n}">${NOMBRE_NIVEL[n]}</option>`).join('');
+
+  pintarResumen(); pintarCambios(); pintarCarrusel(); pintarGaleria(); pintarDocs();
+  eventos(); instalacion();
+
+  try {
+    visor = new Visor($('#lienzo'), { alSeleccionar: k => seleccionar(k) });
+    // Arranca en el mes anterior y crece hasta el último: se ve de un vistazo lo que ha avanzado.
+    if (estado.mes > 0) visor.valores(informe(estado.mes - 1).capitulos, false);
+    setTimeout(() => visor.valores(informe().capitulos), 500);
+    $('#cargando').classList.add('fuera');
+    if (location.hostname === 'localhost') window.__visor = visor;   // solo para revisar en el Mac
+  } catch (e) {
+    $('#cargando').textContent = 'Este dispositivo no puede mostrar la maqueta 3D.';
+    console.error(e);
+  }
+
+  const p = new URLSearchParams(location.search).get('pantalla');
+  if (p && ['avance', 'fotos', 'docs'].includes(p)) ir(p);
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+iniciar();

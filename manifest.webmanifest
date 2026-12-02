@@ -1,0 +1,21 @@
+{
+  "name": "Sauco · Así va nuestra casa",
+  "short_name": "Sauco",
+  "description": "El avance de la obra de Residencial Sauco en una maqueta 3D que se colorea cada mes con el informe de obra.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4EFE6",
+  "theme_color": "#F4EFE6",
+  "categories": ["lifestyle", "utilities"],
+  "shortcuts": [
+    { "name": "Ver el avance", "short_name": "Avance", "url": "./?pantalla=avance", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Fotos de la obra", "short_name": "Fotos", "url": "./?pantalla=fotos", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] }
+  ],
+  "icons": [
+    { "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

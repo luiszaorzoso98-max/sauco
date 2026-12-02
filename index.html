@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sauco · Así va nuestra casa</title>
+  <meta name="description" content="El avance de la obra de Residencial Sauco (Los Berrocales) en una maqueta 3D que se colorea cada mes con el informe de obra.">
+  <meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141712" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Sauco">
+  <meta property="og:title" content="Sauco · Así va nuestra casa">
+  <meta property="og:description" content="La obra de Residencial Sauco, mes a mes, en una maqueta 3D.">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:type" content="website">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="iconos/icono-192.png">
+  <link rel="apple-touch-icon" href="iconos/icono-180.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- OBRA -->
+    <main id="p-obra" class="pantalla" data-pantalla="obra">
+      <header class="cabecera">
+        <div>
+          <p class="antetitulo">Los Berrocales · Madrid</p>
+          <h1 class="titulo">Residencial Sauco</h1>
+        </div>
+        <label class="mes" for="mes"><span class="sr">Informe</span>
+          <select id="mes"></select>
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </label>
+      </header>
+
+      <section class="maqueta" id="maqueta" aria-label="Maqueta 3D de la obra">
+        <canvas id="lienzo" aria-label="Maqueta 3D. Arrastra para girar, pellizca para acercar."></canvas>
+        <div class="maqueta-cargando" id="cargando">Preparando la maqueta…</div>
+        <div class="vistas" role="group" aria-label="Vista">
+          <button type="button" data-vista="aerea" aria-pressed="true">Aérea</button>
+          <button type="button" data-vista="patio" aria-pressed="false">Patio</button>
+          <button type="button" data-vista="calle" aria-pressed="false">Calle</button>
+          <button type="button" data-vista="planta" aria-pressed="false">Planta</button>
+        </div>
+        <div class="maqueta-pie">
+          <label class="corte" for="corte"><span>Ver</span><select id="corte"></select></label>
+          <button type="button" class="redondo" id="ampliar" aria-label="Pantalla completa">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div class="leyenda" aria-hidden="true"><span><i class="l-pend"></i>Pendiente</span><span><i class="l-curso"></i>En obras</span><span><i class="l-hecho"></i>Hecho</span></div>
+        <div class="ficha" id="ficha" hidden></div>
+      </section>
+
+      <section class="tarjeta resumen" id="resumen"></section>
+      <section class="bloque-seccion">
+        <div class="seccion-titulo"><h2>Este mes</h2><span id="mes-etq" class="sutil"></span></div>
+        <div class="tarjeta" id="cambios"></div>
+      </section>
+      <section class="bloque-seccion">
+        <div class="seccion-titulo"><h2>Por bloques</h2><button type="button" class="enlace" data-ir="avance">Ver todo</button></div>
+        <div class="carrusel" id="carrusel"></div>
+      </section>
+      <section class="tarjeta instalar" id="instalar" hidden></section>
+    </main>
+
+    <!-- AVANCE -->
+    <main id="p-avance" class="pantalla" data-pantalla="avance" hidden>
+      <header class="cabecera"><div><p class="antetitulo" id="av-ante"></p><h1 class="titulo">Avance</h1></div></header>
+      <div id="bloques" class="bloques"></div>
+      <p class="nota">El avance de cada capítulo es el del informe de obra. El de cada bloque es la media de sus capítulos y sirve de orientación; el avance general es el que da el informe, ponderado por presupuesto.</p>
+    </main>
+
+    <!-- FOTOS -->
+    <main id="p-fotos" class="pantalla" data-pantalla="fotos" hidden>
+      <header class="cabecera"><div><p class="antetitulo">Del informe de obra</p><h1 class="titulo">Fotos</h1></div></header>
+      <div id="galeria"></div>
+    </main>
+
+    <!-- DOCUMENTOS -->
+    <main id="p-docs" class="pantalla" data-pantalla="docs" hidden>
+      <header class="cabecera"><div><p class="antetitulo">Cooperativa Terrazas del Edén</p><h1 class="titulo">Documentos</h1></div></header>
+      <div id="docs"></div>
+    </main>
+  </div>
+
+  <nav class="barra" aria-label="Secciones">
+    <button type="button" data-ir="obra" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Obra</span></button>
+    <button type="button" data-ir="avance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V11M12 19V5M19 19v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Avance</span></button>
+    <button type="button" data-ir="fotos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10.5" r="1.6" fill="currentColor"/><path d="m4.5 17 5-4.5 3.5 3 2.5-2 4 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Fotos</span></button>
+    <button type="button" data-ir="docs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20zM14 3.5V8h4M9.5 12h5M9.5 15.5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Documentos</span></button>
+  </nav>
+
+  <div class="visor-foto" id="visor-foto" hidden>
+    <button type="button" class="cerrar" id="foto-cerrar" aria-label="Cerrar">✕</button>
+    <img id="foto-img" alt="">
+    <p id="foto-pie"></p>
+    <button type="button" class="flecha izq" id="foto-ant" aria-label="Foto anterior">‹</button>
+    <button type="button" class="flecha der" id="foto-sig" aria-label="Foto siguiente">›</button>
+  </div>
+  <div id="aviso" role="status" aria-live="polite"></div>
+
+  <noscript><p style="padding:2rem;font-family:system-ui">Esta app necesita JavaScript.</p></noscript>
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/OrbitControls.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
