@@ -399,7 +399,7 @@ async function iniciar() {
     $('#cargando').classList.add('fuera');
     if (location.hostname === 'localhost') window.__visor = visor;   // solo para revisar en el Mac
     let guardado = null; try { guardado = localStorage.getItem('sauco.estilo'); } catch {}
-    if (guardado && guardado !== 'maqueta') ponerEstilo(guardado);
+    if (guardado && guardado !== 'realista') ponerEstilo(guardado);
   } catch (e) {
     $('#cargando').textContent = 'Este dispositivo no puede mostrar la maqueta 3D.';
     console.error(e);

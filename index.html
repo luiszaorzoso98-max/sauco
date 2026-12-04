@@ -52,13 +52,13 @@
         </div>
       </header>
 
-      <section class="maqueta" id="maqueta" aria-label="Maqueta 3D de la obra">
+      <section class="maqueta" id="maqueta" data-estilo="realista" aria-label="Maqueta 3D de la obra">
         <canvas id="lienzo" aria-label="Maqueta 3D. Arrastra para girar, pellizca para acercar."></canvas>
         <div class="maqueta-cargando" id="cargando">Preparando la maqueta…</div>
         <div class="vistas" role="group" aria-label="Vista">
           <button type="button" data-vista="aerea" aria-pressed="true">Aérea</button>
           <button type="button" data-vista="patio" aria-pressed="false">Patio</button>
-          <button type="button" data-vista="calle" aria-pressed="false">Calle</button>
+          <button type="button" data-vista="folleto" aria-pressed="false">Folleto</button>
           <button type="button" data-vista="planta" aria-pressed="false">Planta</button>
         </div>
         <div class="reproduciendo" id="reproduciendo" aria-live="polite" hidden></div>
@@ -81,8 +81,8 @@
 
       <div class="estilos" role="group" aria-label="Estilo de la maqueta (prueba)">
         <span>Estilo</span>
-        <button type="button" data-estilo="maqueta" aria-pressed="true">Maqueta</button>
-        <button type="button" data-estilo="realista" aria-pressed="false">Realista</button>
+        <button type="button" data-estilo="realista" aria-pressed="true">Realista</button>
+        <button type="button" data-estilo="maqueta" aria-pressed="false">Maqueta</button>
         <button type="button" data-estilo="plano" aria-pressed="false">Plano</button>
         <button type="button" data-estilo="isometrico" aria-pressed="false">Isométrico</button>
       </div>
@@ -138,6 +138,8 @@
   <noscript><p style="padding:2rem;font-family:system-ui">Esta app necesita JavaScript.</p></noscript>
   <script src="vendor/three.min.js"></script>
   <script src="vendor/OrbitControls.js"></script>
+  <script src="vendor/BufferGeometryUtils.js"></script>
+  <script src="vendor/RoomEnvironment.js"></script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
