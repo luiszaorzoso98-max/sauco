@@ -31,7 +31,8 @@ export const YCUB = 15.6, YSOT = -3.6, YEXC = -4.2;
 export const NUCLEOS = [[29.7,11],[60.4,13],[11,29.4],[11,59],[70.9,37.9],[70.9,64]];
 export const NIVELES = ['CIM','S','PB','P1','P2','P3','P4','CUB'];
 export const NOMBRE_NIVEL = { CIM:'Cimentación', S:'Sótano', PB:'Planta baja', P1:'Planta 1', P2:'Planta 2', P3:'Planta 3', P4:'Planta 4', CUB:'Todo' };
-const VUELO = 0.95;           // lo que vuelan las bandejas de los forjados
+const VUELO = 0.18;           // canto de forjado que asoma en fachada (los balcones son piezas aparte)
+const BALCON = 1.7;           // lo que vuelan los balcones
 export const PISCINA = { recreo: [42, 53.5, 29.5, 46.5], infantil: [46.5, 53.5, 22.2, 28.6] };
 
 // ---------- Geometría de plano ----------
@@ -84,22 +85,36 @@ export const hash = (...v) => { let h = 2166136261; v.forEach(x => { h ^= Math.r
 const CACHE = new Map();
 export function fachada(p) {
   if (CACHE.has(p.id)) return CACHE.get(p.id);
-  const pb = p.id === 'PB', fi = PLANTAS.indexOf(p), polys = Object.values(p.alas), mods = [];
+  const pb = p.id === 'PB', fi = PLANTAS.indexOf(p), polys = Object.values(p.alas), mods = [], balcones = [];
   Object.entries(p.alas).forEach(([k, poly], wi) => {
     lados(poly, polys.filter(o => o !== poly)).forEach((l, li) => {
       if (l.toca) return;
-      const n = Math.max(1, Math.round(l.L / 3.2)), paso = l.L / n;
+      const n = Math.max(1, Math.round(l.L / 3.2)), paso = l.L / n, corto = n <= 3;
+      // Balcones: tramos de 3 módulos cada 7, desplazados en cada planta (el escalonado del render).
+      // En lados cortos (chaflanes y testeros) el balcón ocupa todo el lado en plantas alternas.
+      const desfase = (fi * 2 + li * 3 + wi) % 7;
+      const enBalcon = i => !pb && (corto ? (fi + li + wi) % 2 === 1 : ((i - desfase + 70) % 7) < 3);
+      let tramo = null;
+      const cerrar = () => {
+        if (!tramo) return;
+        const mid = (tramo.a0 + tramo.a1) / 2;
+        balcones.push({ x: l.p[0] + l.d[0]*mid, z: l.p[1] + l.d[1]*mid, n: l.n, rot: l.rot, largo: tramo.a1 - tramo.a0 + (corto ? 0.6 : 0.2) });
+        tramo = null;
+      };
       for (let i = 0; i < n; i++) {
         const a = (i + 0.5) * paso, x = l.p[0] + l.d[0]*a, z = l.p[1] + l.d[1]*a;
         let tipo = 'escaparate';
         if (!pb) {
-          const g = (i + fi * 2 + wi * 3 + li) % 6, r = hash(wi, li, i, fi);
-          tipo = g < 2 ? 'terraza' : r < 0.18 ? 'ciego' : 'ventana';
+          // Paños grafito de planta entera en diagonal escalonada; el resto, ventanas y algún paño ciego
+          tipo = enBalcon(i) ? 'terraza' : (i + fi + wi * 2) % 3 === 0 ? 'grafito' : hash(wi, li, i, fi) < 0.14 ? 'ciego' : 'ventana';
         }
-        mods.push({ x, z, ancho: paso, n: l.n, rot: l.rot, tipo, patio: l.patio, ala: k });
+        mods.push({ x, z, ancho: paso, n: l.n, d: l.d, rot: l.rot, tipo, patio: l.patio, ala: k });
+        if (tipo === 'terraza') { if (!tramo) tramo = { a0: i * paso }; tramo.a1 = (i + 1) * paso; } else cerrar();
       }
+      cerrar();
     });
   });
+  mods.balcones = balcones;
   CACHE.set(p.id, mods);
   return mods;
 }
@@ -153,7 +168,7 @@ export const BLOQUES = [
 ];
 
 // Colores reales (estilo Realista). El estilo Maqueta usa cm, un color propio por capítulo.
-const BLANCO = '#F3F3F0', GRAFITO = '#3A3E42', HORMIGON = '#CBC8C1';
+const BLANCO = '#F4F4F1', GRAFITO = '#2D3034', HORMIGON = '#CBC8C1';
 
 // k = nombre exacto en el informe · n = nombre visible · g = bloque · c = color real · cm = color de maqueta
 export const CAPS = [
@@ -196,12 +211,16 @@ export const CAPS = [
     q:'Cerramientos y tabiques: el volumen de cada ala se cierra planta a planta. En planta baja, el zócalo grafito de locales y portales.', p:() =>
       PLANTAS.flatMap(p => Object.values(p.alas).map(poly =>
         P(poly, p.y, p.y + p.h - 0.35, largo(poly), { nivel:p.id, color: p.id === 'PB' ? GRAFITO : undefined, fachada:true }))) },
-  { k:'PREFABRICADOS', n:'Paneles de fachada', g:'envol', c:GRAFITO, cm:'#CBBFA8',
-    q:'Paneles grafito de las terrazas y paños de fachada, planta a planta, y el remate de cubierta.', p:() => [
-      ...PLANTAS.slice(1).map(p => ({ t:'inst', geo:'caja', nivel:p.id, fantasma:false,
-        items: fachada(p).filter(m => m.tipo !== 'ventana').map(m => m.tipo === 'terraza'
-          ? en(m, 0.05, p.y + (p.h - 0.35)/2, m.ancho - 0.1, p.h - 0.35, 0.1)
-          : en(m, 0.06, p.y + (p.h - 0.35)/2, m.ancho * 0.92, p.h - 0.35, 0.1)) })),
+  { k:'PREFABRICADOS', n:'Paneles y balcones', g:'envol', c:GRAFITO, cm:'#CBBFA8',
+    q:'Paños grafito de fachada, fondos de terraza y balcones blancos con su peto, planta a planta, y el remate de cubierta.', p:() => [
+      ...PLANTAS.slice(1).flatMap(p => [
+        { t:'inst', geo:'caja', nivel:p.id, fantasma:false, items: fachada(p).filter(m => m.tipo === 'grafito' || m.tipo === 'terraza').map(m => m.tipo === 'grafito'
+          ? en(m, 0.07, p.y + (p.h - 0.35)/2, m.ancho * 0.98, p.h - 0.35, 0.12)
+          : en(m, 0.04, p.y + (p.h - 0.35)/2, m.ancho + 0.02, p.h - 0.35, 0.1)) },
+        // Balcón: losa y peto macizo blancos, volando BALCON metros
+        { t:'inst', geo:'caja', nivel:p.id, fantasma:false, color:'#F7F7F4',
+          items: fachada(p).balcones.map(b => [b.x + b.n[0]*BALCON/2, p.y + 0.22, b.z + b.n[1]*BALCON/2, b.largo, 1.15, BALCON, b.rot]) },
+      ]),
       { t:'inst', geo:'caja', nivel:'CUB', fantasma:false,
         items: Object.values(ALAS).flatMap(poly => lados(poly, Object.values(ALAS).filter(o => o !== poly)).filter(l => !l.toca)
           .map(l => [(l.p[0]+l.q[0])/2 + l.n[0]*0.15, YCUB + 0.65, (l.p[1]+l.q[1])/2 + l.n[1]*0.15, l.L + 0.3, 1.3, 0.3, l.rot])) } ] },
@@ -216,24 +235,28 @@ export const CAPS = [
     q:'Acabado de la cubierta de cada ala y casetones de escalera y ascensor.', p:() => [
       ...Object.values(ALAS).map(poly => P(desplazar(poly, -0.3), YCUB + 0.08, YCUB + 0.28, largo(poly), { nivel:'CUB' })),
       ...NUCLEOS.map(([x,z]) => B(x-2.2, x+2.2, YCUB, YCUB+2.9, z-2.6, z+2.6, 'y', { nivel:'CUB', color:GRAFITO })) ] },
-  { k:'CARPINTERIA EXTERIOR', n:'Carpintería exterior', g:'envol', c:'#2A2D30', cm:'#3E4245',
+  { k:'CARPINTERIA EXTERIOR', n:'Carpintería exterior', g:'envol', c:'#24272A', cm:'#3E4245',
     q:'Marcos de ventanas, puertas de terraza y escaparates, planta a planta.', p:() =>
-      PLANTAS.map(p => ({ t:'inst', geo:'marco', nivel:p.id, fantasma:false, items: fachada(p).filter(m => m.tipo !== 'ciego').map(m =>
-        m.tipo === 'escaparate' ? en(m, 0.04, p.y + 1.55, m.ancho * 0.78, 2.7, 0.12)
-        : m.tipo === 'terraza' ? en(m, 0.13, p.y + 1.2, 1.9, 2.3, 0.08)
-        : en(m, 0.04, p.y + 1.45, 1.6, 1.8, 0.12)) })) },
+      PLANTAS.map(p => ({ t:'inst', geo:'marco', nivel:p.id, fantasma:false, items: fachada(p).filter(m => m.tipo !== 'ciego' && m.tipo !== 'grafito').map(m =>
+        m.tipo === 'escaparate' ? en(m, 0.04, p.y + 1.55, m.ancho * 0.8, 2.75, 0.12)
+        : m.tipo === 'terraza' ? en(m, 0.1, p.y + 1.25, m.ancho * 0.82, 2.4, 0.08)
+        : en(m, 0.05, p.y + 1.45, 1.75, 1.95, 0.14)) })) },
   { k:'CERRAJERIA', n:'Cerrajería', g:'envol', c:'#2A2D30', cm:'#4A4F52',
-    q:'Valla de la parcela y puerta del garaje; después, barandillas de las terrazas, planta a planta.', p:() => [
+    q:'Valla de la parcela y puerta del garaje; después, las lamas verticales de los paños grafito, planta a planta.', p:() => [
       { t:'inst', geo:'caja', nivel:'PB', items: perimetro(0.9, -0.1).map(([x,z]) => [x, 0.95, z, 0.06, 1.9, 0.06]) },
       B(55.5, 62.5, 0, 2.6, 77.25, 77.5, 'x', { nivel:'PB' }),
       ...PLANTAS.slice(1).map(p => ({ t:'inst', geo:'baranda', nivel:p.id, fantasma:false,
-        items: fachada(p).filter(m => m.tipo === 'terraza').map(m => en(m, VUELO - 0.08, p.y + 0.55, m.ancho - 0.15, 1.1, 0.05)) })) ] },
-  { k:'VIDRIERIA Y TRANSLUCIDOS', n:'Vidrios', g:'envol', c:'#6FA3C2', cm:'#5EC2EE', op:0.62, vidrio:true,
+        items: fachada(p).filter(m => m.tipo === 'grafito' && hash(m.x, m.z) < 0.6).flatMap(m => {
+          const o = [];
+          for (let t = -m.ancho/2 + 0.25; t <= m.ancho/2 - 0.2; t += 0.3)
+            o.push([m.x + m.d[0]*t + m.n[0]*0.2, p.y + (p.h - 0.35)/2, m.z + m.d[1]*t + m.n[1]*0.2, 0.06, p.h - 0.6, 0.12, m.rot]);
+          return o; }) })) ] },
+  { k:'VIDRIERIA Y TRANSLUCIDOS', n:'Vidrios', g:'envol', c:'#4F6577', cm:'#5EC2EE', op:0.85, vidrio:true,
     q:'Vidrios de ventanas, puertas de terraza y escaparates, planta a planta.', p:() =>
-      PLANTAS.map(p => ({ t:'inst', geo:'caja', nivel:p.id, fantasma:false, items: fachada(p).filter(m => m.tipo !== 'ciego').map(m =>
-        m.tipo === 'escaparate' ? en(m, 0.08, p.y + 1.55, m.ancho * 0.74, 2.5, 0.04)
-        : m.tipo === 'terraza' ? en(m, 0.18, p.y + 1.2, 1.75, 2.15, 0.04)
-        : en(m, 0.08, p.y + 1.45, 1.45, 1.65, 0.04)) })) },
+      PLANTAS.map(p => ({ t:'inst', geo:'caja', nivel:p.id, fantasma:false, items: fachada(p).filter(m => m.tipo !== 'ciego' && m.tipo !== 'grafito').map(m =>
+        m.tipo === 'escaparate' ? en(m, 0.08, p.y + 1.55, m.ancho * 0.76, 2.55, 0.04)
+        : m.tipo === 'terraza' ? en(m, 0.15, p.y + 1.25, m.ancho * 0.78, 2.25, 0.04)
+        : en(m, 0.11, p.y + 1.45, 1.55, 1.75, 0.04)) })) },
 
   { k:'INSTALACIONES DE ELECTRICIDAD', n:'Electricidad', g:'inst', c:'#FFC21F', q:'Lámina en el garaje y en cada planta.', p:() => laminas('INSTALACIONES DE ELECTRICIDAD') },
   { k:'INSTALACIONES DE TELECOMUNICACIONES', n:'Telecomunicaciones', g:'inst', c:'#9B5DE5', q:'Lámina en cada planta.', p:() => laminas('INSTALACIONES DE TELECOMUNICACIONES') },
