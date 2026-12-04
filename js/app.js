@@ -299,7 +299,7 @@ function simular(activar) {
   $('#simulador').hidden = !activar;
   const b = $('#simular');
   b.setAttribute('aria-pressed', String(activar));
-  b.innerHTML = activar ? '<i></i>Ver la obra real' : '<i></i>Ver simulación';
+  b.innerHTML = activar ? '<i></i>Obra real' : '<i></i>Simular';
   $('#mes').disabled = activar;
   pintarSimulador();
   cambiarMes(estado.informes.length - 1, 2400);
@@ -343,6 +343,12 @@ function eventos() {
     if (t.dataset.accion === 'cerrar-ficha') return seleccionar(null);
     if (t.dataset.accion === 'salir-sim') return simular(false);
     if (t.id === 'play') return reproducir();
+    if (t.id === 'info-leyenda') {
+      const l = $('#leyenda'), ver = l.hidden;
+      l.hidden = !ver; t.setAttribute('aria-expanded', String(ver));
+      clearTimeout(estado.leyendaT); if (ver) estado.leyendaT = setTimeout(() => { l.hidden = true; t.setAttribute('aria-expanded', 'false'); }, 5000);
+      return;
+    }
     if (t.id === 'momento') {
       const orden = ['dia', 'atardecer', 'noche'], sig = orden[(orden.indexOf(visor?.mom || 'dia') + 1) % 3];
       visor?.momento(sig); $('#maqueta').dataset.momento = sig;

@@ -635,7 +635,7 @@ export class Visor {
         v3.copy(e.pos).project(this.camara);
         const px = (v3.x + 1) / 2 * caja.width, py = (1 - v3.y) / 2 * caja.height;
         // Fuera de cuadro o detrás de los botones de la maqueta (franja superior e inferior): se oculta
-        const fuera = v3.z > 1 || px < 24 || px > caja.width - 24 || py < 110 || py > caja.height - 64;
+        const fuera = v3.z > 1 || px < 24 || px > caja.width - 56 || py < 58 || py > caja.height - 56;
         e.el.style.display = fuera ? 'none' : '';
         if (!fuera) e.el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translate(-50%, -100%)`;
       });

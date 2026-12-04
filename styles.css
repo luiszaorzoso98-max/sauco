@@ -108,7 +108,7 @@ img { max-width: 100%; display: block; }
   padding: 4px; border-radius: 99px; background: var(--cristal);
   -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6);
 }
-.vistas button { font-size: 13px; font-weight: 600; padding: 6px 11px; border-radius: 99px; color: var(--texto-2); transition: background .25s var(--sale), color .25s; }
+.vistas button { font-size: 12.5px; font-weight: 600; padding: 5px 10px; border-radius: 99px; color: var(--texto-2); transition: background .25s var(--sale), color .25s; }
 .vistas button[aria-pressed="true"] { background: var(--tarjeta); color: var(--texto); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
 .maqueta-pie { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 8px; align-items: center; }
 .corte, .redondo {
@@ -117,13 +117,14 @@ img { max-width: 100%; display: block; }
 }
 .corte { padding: 0 6px 0 12px; font-size: 13px; color: var(--texto-2); }
 .corte select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; font-weight: 600; font-size: 13px; color: var(--texto); padding: 6px 6px; }
-.redondo { width: 38px; justify-content: center; }
+.redondo { width: 34px; justify-content: center; }
 .redondo svg { width: 18px; height: 18px; }
 .leyenda {
-  position: absolute; left: 12px; top: 58px; display: flex; gap: 10px; padding: 8px 11px; border-radius: 14px;
-  background: var(--cristal); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
-  font-size: 11px; font-weight: 600; color: var(--texto-2);
+  position: absolute; right: 54px; top: 12px; display: grid; gap: 6px; padding: 10px 12px; border-radius: 14px; z-index: 3;
+  background: var(--cristal); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 8px 22px rgba(0,0,0,.14);
+  font-size: 12px; font-weight: 600; color: var(--texto-2); animation: sube .3s var(--muelle);
 }
+.leyenda[hidden] { display: none; }
 .leyenda i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: 0; }
 .l-pend { border: 1.5px solid #8E968B; }
 .l-curso { background: var(--dorado); }
@@ -134,8 +135,7 @@ img { max-width: 100%; display: block; }
 }
 .maqueta.ampliada .vistas { top: calc(var(--sat) + 12px); }
 .maqueta.ampliada .maqueta-pie { bottom: calc(var(--sal) + 14px); }
-.maqueta.ampliada .leyenda { top: calc(var(--sat) + 58px); }
-@media (max-width: 380px) { .leyenda { display: none; } }
+.maqueta.ampliada .leyenda { top: calc(var(--sat) + 12px); }
 
 /* Ficha de un capítulo sobre la maqueta */
 .ficha {
@@ -401,3 +401,10 @@ body.en-sim .pantalla { padding-top: calc(var(--sat) + 52px); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Controles de la maqueta, más compactos */
+.corte, .redondo { height: 34px; }
+.corte { padding: 0 4px 0 6px; }
+.pastilla { height: 34px; padding: 0 12px; font-size: 12.5px; }
+.maqueta-der { gap: 6px; }
+#info-leyenda[aria-expanded="true"] { background: var(--texto); color: var(--fondo); }
