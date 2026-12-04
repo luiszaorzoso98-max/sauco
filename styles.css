@@ -255,11 +255,11 @@ img { max-width: 100%; display: block; }
 #resaltar[aria-pressed="true"] { background: var(--dorado); color: #fff; }
 .etiquetas { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
 .etiqueta {
-  position: absolute; left: 0; top: 0; pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
-  padding: 6px 10px; border-radius: 99px; font-size: 12px; font-weight: 650; color: var(--texto);
+  position: absolute; left: 0; top: 0; pointer-events: auto; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  padding: 3px 7px 3px 5px; border-radius: 99px; font-size: 11px; font-weight: 700; color: var(--texto);
   background: var(--cristal); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 4px 14px rgba(0,0,0,.15);
 }
-.etiqueta i { width: 8px; height: 8px; border-radius: 99px; background: var(--dorado); box-shadow: 0 0 0 3px var(--dorado-suave); }
+.etiqueta i { width: 7px; height: 7px; border-radius: 99px; background: var(--dorado); box-shadow: 0 0 0 3px var(--dorado-suave); }
 .etiqueta b { color: var(--dorado-texto); }
 .etiqueta::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 2px; height: 5px; background: var(--dorado); transform: translateX(-50%); }
 .maqueta[data-momento="atardecer"] { background: linear-gradient(180deg, #F6A86B 0%, #F7C9A0 45%, #EDD9C2 100%) !important; }

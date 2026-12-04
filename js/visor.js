@@ -1,6 +1,6 @@
 // Visor 3D: maqueta de la promoción que se colorea con el avance de cada capítulo.
 // Usa THREE, OrbitControls, BufferGeometryUtils y RoomEnvironment (vendor/, cargados como scripts clásicos).
-import { C, PARCELA, NIVELES, CAPS, ENTORNO, PLANTAS, fachada, desplazar, POR_CLAVE } from './modelo.js';
+import { C, PARCELA, NIVELES, CAPS, ENTORNO, PLANTAS, fachada, desplazar, POR_CLAVE, PISCINA } from './modelo.js';
 
 const T = window.THREE;
 const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -143,15 +143,15 @@ export class Visor {
     // Reflejos suaves de un entorno de estudio: dan volumen a vidrios, agua y fachadas
     e.environment = new T.PMREMGenerator(r).fromScene(new T.RoomEnvironment(), 0.04).texture;
 
-    this.camara = new T.PerspectiveCamera(this.est.fov, 1, 0.5, 2000);
+    this.camara = new T.PerspectiveCamera(this.est.fov, 1, 0.5, 4000);
     this.ctrl = new T.OrbitControls(this.camara, lienzo);
-    Object.assign(this.ctrl, { enableDamping: true, dampingFactor: 0.09, maxPolarAngle: Math.PI * 0.54, minDistance: 8, maxDistance: 320, rotateSpeed: 0.7, zoomSpeed: 0.9, panSpeed: 0.8 });
+    Object.assign(this.ctrl, { enableDamping: true, dampingFactor: 0.09, maxPolarAngle: Math.PI * 0.54, minDistance: 8, maxDistance: 650, rotateSpeed: 0.7, zoomSpeed: 0.9, panSpeed: 0.8 });
     this.ctrl.addEventListener('change', () => { this.sucio = true; });
     this.ctrl.addEventListener('start', () => this._parado(false));
     this.ctrl.addEventListener('end', () => this._parado(true));
 
     this.cielo = new T.HemisphereLight(0xf2f7ff, 0xb8ad94, this.est.cielo); e.add(this.cielo);
-    e.fog = new T.Fog(0xDCE7EE, 170, 560);   // bruma: las manzanas lejanas se desvanecen
+    e.fog = new T.Fog(0xDCE7EE, 260, 1100);   // bruma: las manzanas lejanas se desvanecen
     this.mom = 'dia'; this.resaltar = true;
     const sol = this.sol = new T.DirectionalLight(0xfff1dc, this.est.sol);
     sol.position.set(-60, 95, 70); sol.castShadow = true;
@@ -161,7 +161,7 @@ export class Visor {
     e.add(sol);
 
     // Terreno con hueco en la parcela; dentro, el foso de la excavación
-    const forma = new T.Shape(); forma.absarc(0, 0, 400, 0, Math.PI * 2, false);
+    const forma = new T.Shape(); forma.absarc(0, 0, 1400, 0, Math.PI * 2, false);
     forma.holes.push(new T.Path(PARCELA.map(([x, z]) => new T.Vector2(x - C, -(z - C))).reverse()));
     this.terreno = new T.Mesh(new T.ShapeGeometry(forma, 48), new T.MeshStandardMaterial({ color: this.est.terreno, roughness: 1 }));
     this.terreno.rotation.x = -Math.PI / 2; this.terreno.position.y = -0.02; this.terreno.receiveShadow = true; e.add(this.terreno);
@@ -360,7 +360,7 @@ export class Visor {
     this.paredes.material[1].color.setHex(s.tierra[0]); this.fondo.material.color.setHex(s.tierra[1]);
     this.matFantasma.color.setHex(s.fantasma[0]);
     this.camara.fov = s.fov; this.camara.updateProjectionMatrix();
-    this.ctrl.maxDistance = s.fov < 20 ? 1200 : 320;
+    this.ctrl.maxDistance = s.fov < 20 ? 2200 : 650;
     this.pintar();
     this.momento(this.mom);
     this.vista('aerea');
@@ -473,6 +473,36 @@ export class Visor {
     this.farolasLuz = this._instancias(this.escena, new T.SphereGeometry(0.32, 10, 8), new T.MeshBasicMaterial({ color: 0xFFE3A8, fog: false }),
       ENTORNO.farolas.map(([x, z]) => { const r = x < 0 ? 0 : x > 77 ? Math.PI : z > 77 ? Math.PI / 2 : -Math.PI / 2; return [x + Math.cos(r) * 1.1, 5.78, z - Math.sin(r) * 1.1, 1, 0.6, 1, 0]; }));
     this.farolasLuz.castShadow = false;
+    // Ondas: lámina de agua que se mueve sobre cada vaso cuando la piscina está llena
+    this.ondas = [PISCINA.recreo, PISCINA.infantil].map((r, i) => {
+      const w = r[1] - r[0], d = r[3] - r[2], geo = new T.PlaneGeometry(w, d, i ? 14 : 28, i ? 14 : 40);
+      geo.rotateX(-Math.PI / 2);
+      const malla = new T.Mesh(geo, new T.MeshStandardMaterial({ color: 0x8BE3F5, transparent: true, opacity: 0.42, roughness: 0.04, metalness: 0.35, flatShading: true, depthWrite: false }));
+      malla.position.copy(P((r[0] + r[1]) / 2, -0.1, (r[2] + r[3]) / 2)); malla.visible = false;
+      malla.userData.base = Float32Array.from(geo.attributes.position.array);
+      this.escena.add(malla); return malla;
+    });
+    // Portales: marquesina grafito, puerta de vidrio y número, en la fachada exterior junto a cada núcleo
+    const numero = n => {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+      const cx = cv.getContext('2d');
+      cx.fillStyle = '#4E7A32'; cx.beginPath(); cx.arc(64, 64, 58, 0, Math.PI * 2); cx.fill();
+      cx.strokeStyle = '#ffffff'; cx.lineWidth = 6; cx.stroke();
+      cx.fillStyle = '#ffffff'; cx.font = 'bold 72px -apple-system, Helvetica, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(String(n), 64, 70);
+      const tx = new T.CanvasTexture(cv); tx.encoding = T.sRGBEncoding; return tx;
+    };
+    this.portales = new T.Group();
+    [[29.7, 1.5, 'n'], [60.4, 1.5, 'n'], [2, 29.4, 'w'], [2, 59, 'w'], [77, 37.9, 'e'], [77, 64, 'e']].forEach(([x, z, lado], i) => {
+      const g = new T.Group(), rot = { n: 0, w: Math.PI / 2, e: -Math.PI / 2 }[lado];
+      const pieza = (w, h, d, px, py, pz, color, extra = {}) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), mat(color, extra)); b.position.set(px, py, pz); b.castShadow = true; g.add(b); };
+      pieza(4.2, 0.22, 1.8, 0, 3.05, -0.9, 0x2D3034);                               // marquesina
+      pieza(2.4, 2.7, 0.1, 0, 1.35, -0.06, 0x4F6577, { roughness: 0.08, metalness: 0.4, transparent: true, opacity: 0.8 });   // puerta de vidrio
+      pieza(2.7, 2.9, 0.06, 0, 1.45, -0.02, 0x24272A);                              // marco
+      const cartel = new T.Sprite(new T.SpriteMaterial({ map: numero(i + 1), depthWrite: false }));
+      cartel.scale.set(1.6, 1.6, 1); cartel.position.set(0, 4.4, -0.9); g.add(cartel);
+      g.position.copy(P(x, 0, z)); g.rotation.y = rot; this.portales.add(g);
+    });
+    this.escena.add(this.portales);
     // Etiquetas flotantes sobre lo que está en obras
     this.capaEtiquetas = document.createElement('div'); this.capaEtiquetas.className = 'etiquetas';
     this.lienzo.parentElement.appendChild(this.capaEtiquetas);
@@ -557,16 +587,23 @@ export class Visor {
     this.soldadores = ['ESTRUCTURAS', 'CERRAJERIA'].some(k => (v[k] || 0) > 0 && (v[k] || 0) < 100) ? this.puestos.filter(o => o.y > 0.3).slice(0, 12) : [];
     this.chispas.visible = this.soldadores.length > 0;
     // Noche: ventanas encendidas cuando la fachada tiene vidrios; farolas siempre
+    // Ondas: cuando el agua de la piscina está llena
+    const aguas = this.piezas['PISCINA'].filter(pz => pz.s.agua);
+    const llena = aguas.length && aguas.every(pz => pz.relleno.visible && pz.relleno.scale.y >= pz.tam.y * 0.99);
+    this.ondas.forEach(o => { o.visible = !!llena && this.est !== ESTILOS.plano; });
+    // Portales: cuando la planta baja tiene cerramiento y carpintería
+    this.portales.visible = (v['ALBAÑILERIA'] || 0) >= 20 && (v['CARPINTERIA EXTERIOR'] || 0) >= 10 && this.corte >= NIVELES.indexOf('PB');
     const noche = this.mom === 'noche';
     this.luces.visible = noche && (v['VIDRIERIA Y TRANSLUCIDOS'] || 0) >= 99 && this.est !== ESTILOS.plano;
     this.farolasLuz.visible = noche && !!this.est.calle;
     // Etiquetas: hasta 4 capítulos en obras, encima de su tajo
     const vistos = new Set(), nuevas = [];
-    this.puestos.forEach(o => { if (o.cap && !vistos.has(o.cap) && nuevas.length < 4) { vistos.add(o.cap); nuevas.push({ k: o.cap, pos: new T.Vector3(o.x, o.y + 4, o.z) }); } });
+    this.puestos.forEach(o => { if (o.cap && !vistos.has(o.cap) && nuevas.length < 3) { vistos.add(o.cap); nuevas.push({ k: o.cap, pos: new T.Vector3(o.x, o.y + 3, o.z) }); } });
     this.etiquetas.forEach(e => e.el.remove());
     this.etiquetas = nuevas.map(e => {
       const el = document.createElement('button'); el.type = 'button'; el.className = 'etiqueta';
-      el.innerHTML = `<i></i>${POR_CLAVE[e.k].n} <b>${(v[e.k] || 0).toLocaleString('es-ES', { maximumFractionDigits: 1 })} %</b>`;
+      const pc = (v[e.k] || 0).toLocaleString('es-ES', { maximumFractionDigits: 0 });
+      el.innerHTML = `<i></i><b>${pc}%</b>`; el.setAttribute('aria-label', `${POR_CLAVE[e.k].n}: ${pc} %. Ver la ficha`); el.title = POR_CLAVE[e.k].n;
       el.addEventListener('click', () => this.alSeleccionar(e.k));
       this.capaEtiquetas.appendChild(el); return { ...e, el };
     });
@@ -575,6 +612,15 @@ export class Visor {
   _mover(t) {
     const m = this._m, q = this._q, eje = this._eje;
     if (this.hormigonera.visible) this.hormigonera.userData.bombo.rotation.x = t * 1.6;
+    this.ondas.forEach((o, k) => {
+      if (!o.visible) return;
+      const pos = o.geometry.attributes.position, base = o.userData.base;
+      for (let i = 0; i < pos.count; i++) {
+        const x = base[i * 3], z = base[i * 3 + 2];
+        pos.array[i * 3 + 1] = Math.sin(x * 1.1 + t * 1.8 + k) * 0.035 + Math.sin(z * 1.6 - t * 1.4) * 0.03 + Math.sin((x + z) * 2.3 + t * 2.6) * 0.012;
+      }
+      pos.needsUpdate = true; o.geometry.computeVertexNormals();
+    });
     if (this.chispas.visible) {
       const pos = this.chispas.geometry.attributes.position;
       for (let i = 0; i < 36; i++) {
