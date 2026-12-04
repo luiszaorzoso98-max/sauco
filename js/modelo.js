@@ -339,4 +339,6 @@ export const ENTORNO = {
            [83,42,0,'#FFFFFF'],[22,83,1,'#6B7075'],[44,83,1,'#FFFFFF'],[66,83,1,'#B23A30'],[30,-5.5,1,'#E6E6E6'],[52,-5.5,1,'#3A3E42']],
   arboles: [[-1.8,4],[-1.8,22],[-1.8,40],[-1.8,60],[79.3,20],[79.3,42],[79.3,58],[20,79.3],[40,79.3],[60,79.3],[20,-1.8],[42,-1.8],[60,-1.8]],
   gruas: [[38, 33, 0.35], [62, 56, 2.2]],   // x, z, giro de la pluma
+  // Rotondas en los cruces de las esquinas noroeste (la del chaflán grande) y sureste, según el plano de situación
+  rotondas: [[-9.75, -9.25], [87.25, 87.25]],
 };

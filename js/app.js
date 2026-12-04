@@ -5,6 +5,8 @@ import { Visor } from './visor.js';
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
 const INICIO_OBRA = new Date('2026-10-27');   // acta de replanteo e inicio de las obras
+// Entrega: estimada en 24 meses desde el inicio hasta tener la fecha oficial de la cooperativa.
+const ENTREGA = { fecha: new Date('2028-10-27'), estimada: true };
 
 // Comunicados e hitos de la cooperativa (canal Documentos de Telegram). Desde el 16/11/2026, en el Área de Clientes.
 const HITOS = [
@@ -87,8 +89,22 @@ function pintarResumen() {
       <div class="dato"><strong>${dias}</strong><span>días de obra</span></div>
       <div class="dato"><strong>${activos}/32</strong><span>capítulos en marcha</span></div>
       <div class="dato"><strong>${estado.reales.length}</strong><span>informes</span></div>
-    </div>`;
+    </div>
+    ${cuentaAtras()}`;
   contar(estado.genMostrado, inf.general, estado.durMes ?? 1400);
+}
+
+function cuentaAtras() {
+  const total = ENTREGA.fecha - INICIO_OBRA, pasado = Math.min(total, Math.max(0, Date.now() - INICIO_OBRA));
+  const faltan = Math.max(0, Math.ceil((ENTREGA.fecha - Date.now()) / 864e5));
+  const meses = Math.floor(faltan / 30.44), dias = Math.round(faltan - meses * 30.44);
+  const cuando = ENTREGA.fecha.toLocaleDateString('es-ES', { month: 'short', year: 'numeric' }).replace('.', '');
+  return `<div class="entrega">
+    <div class="entrega-cab"><span class="entrega-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+      <div><strong class="num">${faltan.toLocaleString('es-ES')} días</strong><span>para la entrega de llaves · ${meses} meses y ${dias} días</span></div></div>
+    <div class="entrega-linea" aria-hidden="true"><b style="width:${(pasado / total * 100).toFixed(1)}%"></b></div>
+    <div class="entrega-pie"><span>Inicio · oct 2026</span><span>${ENTREGA.estimada ? 'Estimada' : 'Entrega'} · ${cuando}</span></div>
+  </div>`;
 }
 
 // El avance general sube contando, al ritmo de la maqueta.
@@ -192,13 +208,17 @@ function abrirFoto(i) {
 
 // ---------- Documentos ----------
 function pintarDocs() {
-  const informes = estado.informes.slice(1).map(i => ({ f: null, t: `Informe de obra nº ${i.n} · ${i.etiqueta.toLowerCase()}`, d: `Avance general ${pct(i.general, 2)} %.`, clave: true, mes: i.mes }));
+  const informes = [...estado.reales].reverse();
+  const comentarios = i => Object.entries(i.notas || {}).map(([k, t]) => `<li><b>${esc(POR_CLAVE[k]?.n || k)}</b>${esc(t)}</li>`).join('');
   $('#docs').innerHTML = `
     <section class="tarjeta" style="display:grid;gap:6px"><h2 style="font:600 20px var(--f-titulo)">Hitos y comunicados</h2>
       <p class="nota">Los documentos completos están en el canal Documentos de Telegram de la cooperativa y, desde el 16 de noviembre de 2026, en el Área de Clientes.</p></section>
     <ol class="linea-tiempo tarjeta">
-      ${informes.reverse().map(h => `<li class="hito clave"><span class="punto"></span><div><time datetime="${h.mes}">${esc(estado.informes.find(i => i.mes === h.mes)?.etiqueta)}</time><strong>${esc(h.t)}</strong><p>${esc(h.d)}</p></div></li>`).join('')}
-      ${HITOS.map(h => `<li class="hito ${h.clave ? 'clave' : ''}"><span class="punto"></span><div><time datetime="${h.f}">${fecha(h.f)}</time><strong>${esc(h.t)}</strong>${h.d ? `<p>${esc(h.d)}</p>` : ''}</div></li>`).join('')}
+      ${informes.map(i => `<li class="hito clave"><span class="punto"></span><div class="hito-texto"><time datetime="${i.mes}">${esc(i.etiqueta)}</time>
+        <strong>Informe de obra nº ${i.n}</strong><p>Avance general ${pct(i.general, 2)} % · ${CAPS.filter(c => (i.capitulos[c.k] || 0) > 0).length} capítulos en marcha</p>
+        ${Object.keys(i.notas || {}).length ? `<details class="comentarios"><summary>Lo que dice el informe (${Object.keys(i.notas).length})</summary><ul>${comentarios(i)}</ul></details>` : ''}
+      </div></li>`).join('')}
+      ${HITOS.filter(h => !/^Informe de obra/.test(h.t)).map(h => `<li class="hito ${h.clave ? 'clave' : ''}"><span class="punto"></span><div class="hito-texto"><time datetime="${h.f}">${fecha(h.f)}</time><strong>${esc(h.t)}</strong>${h.d ? `<p>${esc(h.d)}</p>` : ''}</div></li>`).join('')}
     </ol>`;
 }
 
@@ -332,10 +352,18 @@ function eventos() {
       const m = $('#maqueta'), on = !m.classList.contains('ampliada');
       m.classList.toggle('ampliada', on); t.setAttribute('aria-label', on ? 'Salir de pantalla completa' : 'Pantalla completa');
       document.body.style.overflow = on ? 'hidden' : '';
+      $('.barra').classList.toggle('oculta', on);
       return;
     }
   });
   $('#mes').addEventListener('change', e => cambiarMes(+e.target.value));
+  let ultimaY = 0;
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY, barra = $('.barra');
+    if (Math.abs(y - ultimaY) < 6) return;
+    barra.classList.toggle('oculta', y > ultimaY && y > 80);
+    ultimaY = y;
+  }, { passive: true });
   $('#corte').addEventListener('change', e => visor?.cortar(e.target.value));
   $('#sim-pct').addEventListener('input', e => moverSimulador(+e.target.value));
   $$('[data-sim]').forEach(b => b.addEventListener('click', () => moverSimulador(+b.dataset.sim)));

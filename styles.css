@@ -29,8 +29,7 @@
   --f-titulo: ui-serif, "New York", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --f-texto: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
   --f-numero: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --barra-abajo: max(10px, calc(var(--sal) - 12px));
-  --hueco-barra: calc(var(--barra-abajo) + 92px);
+  --hueco-barra: calc(var(--sal) + 84px);
   color-scheme: light dark;
 }
 
@@ -317,24 +316,48 @@ body.en-sim .pantalla { padding-top: calc(var(--sat) + 52px); }
 .visor-foto .izq { left: 10px; } .visor-foto .der { right: 10px; }
 
 /* ---------- Documentos: hitos ---------- */
-.linea-tiempo { list-style: none; margin: 0; padding: 0; display: grid; }
-.hito { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; position: relative; padding-bottom: 18px; }
-.hito::before { content: ""; position: absolute; left: 8px; top: 18px; bottom: 0; width: 2px; background: var(--linea); }
+.linea-tiempo { list-style: none; margin: 0; padding: 20px 18px 4px; display: grid; }
+.hito { display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: 14px; position: relative; padding-bottom: 20px; }
+.hito::before { content: ""; position: absolute; left: 8px; top: 20px; bottom: -2px; width: 2px; border-radius: 2px; background: var(--linea); }
 .hito:last-child::before { display: none; }
-.hito .punto { width: 18px; height: 18px; border-radius: 99px; border: 3px solid var(--fondo); background: var(--salvia-2); margin-top: 1px; box-shadow: 0 0 0 1px var(--linea); }
-.hito.clave .punto { background: var(--dorado); }
-.hito time { font-size: 12.5px; color: var(--texto-3); font-weight: 600; letter-spacing: .02em; }
-.hito strong { display: block; font-size: 15.5px; font-weight: 600; margin-top: 1px; }
-.hito p { font-size: 13.5px; color: var(--texto-2); margin-top: 2px; }
+.hito .punto { width: 18px; height: 18px; border-radius: 50%; box-sizing: border-box; margin-top: 1px; background: var(--tarjeta); border: 4px solid var(--salvia-2); }
+.hito.clave .punto { border-color: var(--dorado); }
+.hito-texto { min-width: 0; display: grid; gap: 2px; }
+.hito time { font-size: 12.5px; line-height: 20px; color: var(--texto-3); font-weight: 650; letter-spacing: .02em; }
+.hito strong { font-size: 15.5px; font-weight: 650; line-height: 1.3; }
+.hito p { font-size: 13.5px; color: var(--texto-2); line-height: 1.4; }
+.comentarios { margin-top: 6px; border-radius: 14px; background: var(--relleno); }
+.comentarios summary { list-style: none; cursor: pointer; padding: 9px 12px; font-size: 13.5px; font-weight: 650; color: var(--dorado-texto); display: flex; justify-content: space-between; }
+.comentarios summary::-webkit-details-marker { display: none; }
+.comentarios summary::after { content: "›"; transition: transform .25s var(--muelle); }
+.comentarios[open] summary::after { transform: rotate(90deg); }
+.comentarios ul { list-style: none; margin: 0; padding: 0 12px 10px; display: grid; gap: 8px; }
+.comentarios li { font-size: 13.5px; line-height: 1.4; color: var(--texto-2); }
+.comentarios li b { display: block; color: var(--texto); font-weight: 650; }
+
+/* ---------- Cuenta atrás de la entrega ---------- */
+.entrega { display: grid; gap: 8px; padding: 14px; border-radius: 18px; background: linear-gradient(135deg, var(--salvia-suave), var(--dorado-suave)); }
+.entrega-cab { display: flex; gap: 12px; align-items: center; }
+.entrega-ico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--tarjeta); color: var(--salvia); flex: none; }
+.entrega-ico svg { width: 22px; height: 22px; }
+.entrega-cab strong { display: block; font: 800 22px var(--f-numero); font-variant-numeric: tabular-nums; }
+.entrega-cab span { font-size: 13px; color: var(--texto-2); }
+.entrega-linea { height: 6px; border-radius: 99px; background: var(--relleno); overflow: hidden; }
+.entrega-linea b { display: block; height: 100%; min-width: 6px; border-radius: 99px; background: var(--salvia); }
+.entrega-pie { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--texto-3); font-weight: 600; }
 
 /* ---------- Barra de pestañas ---------- */
 .barra {
-  position: fixed; left: 50%; bottom: var(--barra-abajo); transform: translateX(-50%); z-index: 20;
-  width: min(calc(100% - 24px), calc(var(--ancho) - 24px));
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px; border-radius: 30px;
+  position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 20;
+  width: min(100%, var(--ancho));
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+  padding: 6px max(10px, env(safe-area-inset-right, 0px)) calc(6px + var(--sal)) max(10px, env(safe-area-inset-left, 0px));
   background: var(--cristal); -webkit-backdrop-filter: blur(26px) saturate(1.8); backdrop-filter: blur(26px) saturate(1.8);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12), 0 0 0 0.5px var(--linea);
+  border-top: 0.5px solid var(--linea); border-radius: 22px 22px 0 0;
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.06);
+  transition: transform .35s var(--muelle);
 }
+.barra.oculta { transform: translate(-50%, 110%); }
 .barra button { display: grid; justify-items: center; gap: 2px; padding: 7px 0 6px; border-radius: 24px; color: var(--texto-3); font-size: 11px; font-weight: 600; transition: color .2s, background .3s var(--sale); }
 .barra button svg { width: 24px; height: 24px; }
 .barra button[aria-current="page"] { color: var(--salvia); background: var(--salvia-suave); }

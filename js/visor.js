@@ -91,6 +91,25 @@ function acabado(spec, cap) {
   return { roughness: 0.82, metalness: 0 };
 }
 
+// Recorrido de los coches: los cuatro carriles exteriores y, en las esquinas con rotonda, un arco alrededor de la isleta
+function recorridoTrafico([[nx, nz], [sx, sz]]) {
+  const L = [-12.5, 90], r = 10.5, arco = (cx, cz, a, b, out) => {
+    let a0 = Math.atan2(a[1] - cz, a[0] - cx), a1 = Math.atan2(b[1] - cz, b[0] - cx), da = a1 - a0;
+    if (da > Math.PI) da -= Math.PI * 2; if (da < -Math.PI) da += Math.PI * 2;
+    for (let i = 1; i <= 14; i++) { const ang = a0 + da * i / 14; out.push([cx + Math.cos(ang) * r, cz + Math.sin(ang) * r]); }
+  };
+  const corte = (c, carril) => Math.sqrt(Math.max(0, r * r - (carril - c) ** 2));
+  const nwSale = [nx + corte(nz, L[0]), L[0]], nwEntra = [L[0], nz + corte(nx, L[0])];
+  const seEntra = [L[1], sz - corte(sx, L[1])], seSale = [sx - corte(sz, L[1]), L[1]];
+  const pts = [nwSale, [L[1], L[0]], seEntra];
+  arco(sx, sz, seEntra, seSale, pts);
+  pts.push([L[0], L[1]], nwEntra);
+  arco(nx, nz, nwEntra, nwSale, pts);
+  const acum = [0];
+  for (let i = 1; i < pts.length; i++) acum.push(acum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return { pts, acum, total: acum[acum.length - 1] };
+}
+
 export class Visor {
   constructor(lienzo, { alSeleccionar } = {}) {
     this.lienzo = lienzo;
@@ -260,6 +279,20 @@ export class Visor {
     e.coches.forEach(([, , , c], i) => coches.setColorAt(i, new T.Color(c)));
     this._instancias(g, this.GEO.arbol, mat(0xffffff, { vertexColors: true, roughness: 1 }),
       e.arboles.map(([x, z], i) => [x, 0.14, z, 0.9, 0.95 + (i % 3) * 0.08, 0.9, i]));
+    // Rotondas: anillo de asfalto, bordillo de ladrillo, isleta de césped con árboles y escultura
+    e.rotondas.forEach(([x, z]) => {
+      const disco = (r, alto, y, material, lados = 64) => { const d = new T.Mesh(new T.CylinderGeometry(r, r, alto, lados), material); d.position.copy(P(x, y, z)); d.receiveShadow = true; g.add(d); return d; };
+      disco(13.5, 0.06, 0.04, asfalto);
+      disco(7.4, 0.26, 0.13, mat(0xB5563E));
+      disco(6.9, 0.32, 0.16, mat(0x5A9A38, { roughness: 1 }));
+      const marcas = [];
+      for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; marcas.push([x + Math.cos(a) * 10.4, 0.08, z + Math.sin(a) * 10.4, 1.1, 0.02, 0.14, -a + Math.PI / 2]); }
+      this._instancias(g, new T.BoxGeometry(1, 1, 1), mat(0xF4F4F0), marcas).castShadow = false;
+      this._instancias(g, this.GEO.arbol, mat(0xffffff, { vertexColors: true, roughness: 1 }),
+        [[2.8, 1.2], [-2.6, 2.4], [0.6, -3.4], [-3.2, -1.8]].map(([dx, dz], i) => [x + dx, 0.32, z + dz, 0.8, 0.85 + i * 0.06, 0.8, i]));
+      const escultura = new T.Mesh(new T.TorusKnotGeometry(0.9, 0.22, 64, 10), mat(0xD9D4C7, { roughness: 0.35, metalness: 0.5 }));
+      escultura.position.copy(P(x, 2.1, z)); escultura.castShadow = true; g.add(escultura);
+    });
     this.escena.add(g);
     // Grúas torre: se ven mientras se levanta la estructura
     this.gruas = e.gruas.map(([x, z, giro]) => {
@@ -395,6 +428,7 @@ export class Visor {
     this.trafico = new T.InstancedMesh(this.GEO.coche, mat(0xffffff, { vertexColors: true, roughness: 0.35, metalness: 0.3 }), 4);
     ['#FFFFFF', '#2F5D8A', '#B23A30', '#8A9095'].forEach((c, i) => this.trafico.setColorAt(i, new T.Color(c)));
     this.trafico.castShadow = true; this.trafico.frustumCulled = false; this.escena.add(this.trafico);
+    this.recorrido = recorridoTrafico(ENTORNO.rotondas);
     this._m = new T.Matrix4(); this._q = new T.Quaternion(); this._eje = new T.Vector3(0, 1, 0); this._uno = new T.Vector3(1, 1, 1); this._obreroTam = new T.Vector3(1.5, 1.5, 1.5);   // un poco más grandes que la realidad para verlos en el móvil
   }
 
@@ -457,17 +491,15 @@ export class Visor {
       const u = (t * 0.04) % 1, x = -14 + u * 108;
       this.camion.position.copy(P(x, 0, 84.8)); this.camion.rotation.y = 0;
     }
-    // Tráfico: cuatro coches dando la vuelta a la manzana por el carril exterior
+    // Tráfico: cuatro coches dando la vuelta a la manzana, rodeando las rotondas
     if (this.trafico.visible) {
-      const R = [-12.5, 90, -12.5, 90], L = (R[1] - R[0]) * 4;
+      const { pts, acum, total } = this.recorrido;
       for (let i = 0; i < 4; i++) {
-        let d = ((t * 7 + i * L / 4) % L + L) % L, x, z, rot;
-        const lado = R[1] - R[0];
-        if (d < lado) { x = R[0] + d; z = R[2]; rot = 0; }
-        else if ((d -= lado) < lado) { x = R[1]; z = R[2] + d; rot = -Math.PI / 2; }
-        else if ((d -= lado) < lado) { x = R[1] - d; z = R[3]; rot = Math.PI; }
-        else { d -= lado; x = R[0]; z = R[3] - d; rot = Math.PI / 2; }
-        q.setFromAxisAngle(eje, rot); m.compose(P(x, 0, z), q, this._uno); this.trafico.setMatrixAt(i, m);
+        const d = ((t * 7 + i * total / 4) % total + total) % total;
+        let k = 1; while (k < acum.length - 1 && acum[k] < d) k++;
+        const [x0, z0] = pts[k - 1], [x1, z1] = pts[k], u = (d - acum[k - 1]) / Math.max(0.001, acum[k] - acum[k - 1]);
+        q.setFromAxisAngle(eje, Math.atan2(-(z1 - z0), x1 - x0));
+        m.compose(P(x0 + (x1 - x0) * u, 0, z0 + (z1 - z0) * u), q, this._uno); this.trafico.setMatrixAt(i, m);
       }
       this.trafico.instanceMatrix.needsUpdate = true;
     }
