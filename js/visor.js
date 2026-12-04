@@ -633,9 +633,11 @@ export class Visor {
       const caja = this.lienzo.getBoundingClientRect(), v3 = new T.Vector3();
       this.etiquetas.forEach(e => {
         v3.copy(e.pos).project(this.camara);
-        const fuera = v3.z > 1 || Math.abs(v3.x) > 1.1 || Math.abs(v3.y) > 1.1;
+        const px = (v3.x + 1) / 2 * caja.width, py = (1 - v3.y) / 2 * caja.height;
+        // Fuera de cuadro o detrás de los botones de la maqueta (franja superior e inferior): se oculta
+        const fuera = v3.z > 1 || px < 24 || px > caja.width - 24 || py < 110 || py > caja.height - 64;
         e.el.style.display = fuera ? 'none' : '';
-        if (!fuera) e.el.style.transform = `translate(${((v3.x + 1) / 2 * caja.width).toFixed(1)}px, ${((1 - v3.y) / 2 * caja.height).toFixed(1)}px) translate(-50%, -100%)`;
+        if (!fuera) e.el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translate(-50%, -100%)`;
       });
     }
     // Obreros: van y vienen por su tajo, con un leve balanceo al andar

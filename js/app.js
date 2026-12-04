@@ -79,12 +79,20 @@ function pintarResumen() {
   const d = prev ? inf.general - prev.general : null;
   const dias = Math.max(0, Math.round((Date.now() - INICIO_OBRA) / 864e5));
   const activos = CAPS.filter(c => val(c.k) > 0).length;
-  $('#resumen').innerHTML = `
-    <div class="fila-gen">
-      <div><div class="gen num"><span id="gen-num">${pct(estado.genMostrado, 2)}</span><small>%</small></div><p class="gen-etq">${inf.simulacion ? 'de la obra hecha · simulación de ejemplo' : `de la obra hecha · informe nº ${inf.n} de ${inf.etiqueta.toLowerCase()}`}</p></div>
-      ${d != null ? `<span class="pildora">${delta(d)} pts</span>` : ''}
+  const faltan = Math.max(0, Math.ceil((ENTREGA.fecha - Date.now()) / 864e5));
+  // Franja de avance, lo primero que se ve al abrir
+  $('#hero').innerHTML = `
+    <div class="hero-fila">
+      <div class="hero-num num"><span id="gen-num">${pct(estado.genMostrado, 2)}</span><small>%</small></div>
+      <div class="hero-texto">
+        <strong>de la obra hecha</strong>
+        <span>${inf.simulacion ? 'Simulación de ejemplo' : `Informe nº ${inf.n} · ${inf.etiqueta.replace(/^(\S{3})\S*/, '$1').toLowerCase()}`}</span>
+      </div>
+      ${d != null ? `<span class="pildora">${delta(d)}</span>` : ''}
     </div>
     <div class="barra-progreso" role="progressbar" aria-valuenow="${inf.general}" aria-valuemin="0" aria-valuemax="100" aria-label="Avance general"><b style="width:${Math.min(100, inf.general)}%"></b></div>
+    <div class="hero-pie"><span>${faltan.toLocaleString('es-ES')} días para la entrega</span><span>${CAPS.filter(c => val(c.k) > 0).length} capítulos en marcha</span></div>`;
+  $('#resumen').innerHTML = `
     <div class="datos">
       <div class="dato"><strong>${dias}</strong><span>días de obra</span></div>
       <div class="dato"><strong>${activos}/32</strong><span>capítulos en marcha</span></div>

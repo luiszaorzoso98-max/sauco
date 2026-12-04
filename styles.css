@@ -95,7 +95,7 @@ img { max-width: 100%; display: block; }
 
 /* ---------- Maqueta ---------- */
 .maqueta {
-  position: relative; height: clamp(340px, 54vh, 560px); border-radius: 28px; overflow: hidden;
+  position: relative; height: clamp(320px, 49vh, 540px); border-radius: 28px; overflow: hidden;
   background: var(--cielo); box-shadow: var(--sombra); isolation: isolate;
   margin-inline: -6px;
 }
@@ -159,6 +159,18 @@ img { max-width: 100%; display: block; }
 .seccion-titulo h2 { font: 600 22px/1.2 var(--f-titulo); }
 .enlace { color: var(--salvia); font-weight: 600; font-size: 15px; }
 .bloque-seccion { display: flex; flex-direction: column; }
+
+/* Franja de avance general (primera pantalla) */
+.hero { display: grid; gap: 8px; padding: 12px 16px 12px; margin-top: -4px; }
+.hero-fila { display: flex; align-items: center; gap: 12px; }
+.hero-num { font: 800 38px/1 var(--f-numero); letter-spacing: -.02em; font-variant-numeric: tabular-nums; flex: none; }
+.hero-num small { font-size: 20px; font-weight: 700; margin-left: 1px; }
+.hero-texto { display: grid; min-width: 0; flex: 1; }
+.hero-texto strong { font-size: 15px; font-weight: 650; }
+.hero-texto span { font-size: 12.5px; color: var(--texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero .barra-progreso { height: 8px; }
+.hero-pie { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; color: var(--texto-2); }
+.hero-pie span:first-child { color: var(--salvia); }
 
 /* Resumen del avance general */
 .resumen { display: grid; gap: 12px; }
