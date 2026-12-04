@@ -24,10 +24,6 @@ export const ESTILOS = {
 const VISTAS = {
   // En alto desde el suroeste: el conjunto entero, el patio y las cubiertas
   aerea:   { pos: [-82, 88, 104], obj: [2, -2, 6] },
-  // A la altura de los ojos junto a la piscina, mirando al ala norte
-  patio:   { pos: [9, 1.7, 22],   obj: [5, 4.5, -18] },
-  // A pie de calle desde la esquina sureste, encuadre del render del folleto
-  folleto: { pos: [50, 1.7, 58],  obj: [-4, 6.5, 24] },
   // Cenital
   planta:  { pos: [0, 150, 0.01], obj: [0, 0, 0] },
 };
@@ -70,11 +66,18 @@ function geometrias() {
     teñir(new T.CylinderGeometry(0.07, 0.1, 6, 6).translate(0, 3, 0), '#3A3E42'),
     caja(1.2, 0.08, 0.08, 0.55, 6, 0, '#3A3E42'), caja(0.55, 0.14, 0.28, 1.1, 5.92, 0, '#EDEDED'),
   ]);
+  const obrero = unir([
+    caja(0.16, 0.85, 0.2, -0.1, 0.425, 0, '#2B3A55'), caja(0.16, 0.85, 0.2, 0.1, 0.425, 0, '#2B3A55'),
+    caja(0.46, 0.62, 0.27, 0, 1.15, 0, '#FF7A1A'), caja(0.12, 0.56, 0.14, -0.3, 1.1, 0, '#FF7A1A'), caja(0.12, 0.56, 0.14, 0.3, 1.1, 0, '#FF7A1A'),
+    caja(0.47, 0.06, 0.28, 0, 1.2, 0, '#E9F06A'),
+    teñir(new T.SphereGeometry(0.13, 10, 8).translate(0, 1.6, 0), '#D9A982'),
+    teñir(new T.SphereGeometry(0.16, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 1.64, 0), '#F5D20A'),
+  ]);
   const unidad = () => new T.BoxGeometry(1, 1, 1);
   return {
     caja: unidad(), marco: unidad(), baranda: unidad(), placa: unidad(), seto: unidad(),
     cil: new T.CylinderGeometry(0.5, 0.5, 1, 10), ico: new T.IcosahedronGeometry(0.5, 1),
-    arbol, sombrilla, tumbona, juego, coche, farola,
+    arbol, sombrilla, tumbona, juego, coche, farola, obrero,
   };
 }
 const CON_COLOR = new Set(['arbol', 'sombrilla', 'tumbona', 'juego', 'coche', 'farola']);
@@ -144,6 +147,7 @@ export class Visor {
     this.GEO = geometrias();
     this._construir();
     this._entorno();
+    this._animados();
     this._toque();
     this.vista('aerea', false);
     new ResizeObserver(() => this.ajustar()).observe(lienzo.parentElement);
@@ -260,12 +264,13 @@ export class Visor {
     // Grúas torre: se ven mientras se levanta la estructura
     this.gruas = e.gruas.map(([x, z, giro]) => {
       const gr = new T.Group(), amarillo = mat(0xF2B705, { roughness: 0.55, metalness: 0.2 }), hormigon = mat(0xB9B5AC);
-      const pieza = (w, h, d, px, py, pz, mt) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), mt); b.position.set(px, py, pz); b.castShadow = true; gr.add(b); };
+      const pieza = (w, h, d, px, py, pz, mt) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), mt); b.position.set(px, py, pz); b.castShadow = true; gr.add(b); return b; };
       pieza(5, 1.4, 5, 0, -3.9, 0, hormigon);
       pieza(1.7, 48, 1.7, 0, 20, 0, amarillo); pieza(1, 6, 1, 0, 47, 0, amarillo);
       pieza(56, 1.1, 1.3, 20, 44.5, 0, amarillo); pieza(14, 1, 1.6, -8, 44.5, 0, amarillo);
       pieza(4, 2.6, 2.2, -13, 43.4, 0, hormigon); pieza(2.2, 2, 2.2, 1.6, 42.8, 0, mat(0xF4F4F0));
       pieza(0.06, 20, 0.06, 30, 34, 0, mat(0x222222)); pieza(0.9, 0.5, 0.9, 30, 24, 0, mat(0x222222));
+      gr.userData = { giro, cable: gr.children[gr.children.length - 2], carga: gr.children[gr.children.length - 1] };
       gr.position.copy(P(x, 0, z)); gr.rotation.y = giro; this.escena.add(gr); return gr;
     });
     // Valla de obra alrededor de la parcela, con franja verde
@@ -364,7 +369,108 @@ export class Visor {
     this.calle.visible = !!est.calle;
     this.gruas.forEach(g => { g.visible = enObra && (v['ESTRUCTURAS'] || 0) < 99.5 && est !== ESTILOS.plano; });
     this.valla.visible = enObra && (v['URBANIZACION'] || 0) < 99.5 && !!est.calle;
+    this._obra(enObra);
     this.sucio = true;
+  }
+
+  // ---------- Vida en la obra: obreros, excavadora, camión, coches y casetas ----------
+  _animados() {
+    const mat = (color, extra = {}) => new T.MeshStandardMaterial({ color, roughness: 0.7, ...extra });
+    const grupo = (partes) => { const g = new T.Group(); partes.forEach(([w, h, d, x, y, z, c]) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), mat(c)); b.position.set(x, y, z); b.castShadow = true; g.add(b); }); this.escena.add(g); return g; };
+    this.obreros = new T.InstancedMesh(this.GEO.obrero, mat(0xffffff, { vertexColors: true }), 60);
+    this.obreros.castShadow = true; this.obreros.count = 0; this.obreros.frustumCulled = false; this.escena.add(this.obreros);
+    this.puestos = [];
+    // Excavadora: orugas, cuerpo, cabina y brazo articulado
+    this.excavadora = grupo([[3.4, 0.8, 2.6, 0, 0.4, 0, 0x2A2A2A], [2.8, 1.2, 2.3, 0, 1.4, 0, 0xF2B705], [1.2, 1.2, 1.1, -0.6, 2.6, 0.55, 0x2F3B44], [1.2, 0.9, 2.2, -1.2, 1.5, 0, 0xD9A000]]);
+    const brazo = new T.Group(); brazo.position.set(1.2, 2.0, -0.3);
+    [[3.6, 0.38, 0.38, 1.8, 0, 0, 0xF2B705], [0.38, 2.2, 0.34, 3.6, -1.0, 0, 0xF2B705], [0.9, 0.7, 1.0, 3.8, -2.2, 0, 0x3A3A3A]].forEach(([w, h, d, x, y, z, c]) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), mat(c)); b.position.set(x, y, z); b.castShadow = true; brazo.add(b); });
+    this.excavadora.add(brazo); this.excavadora.userData.brazo = brazo;
+    // Camión de obra
+    this.camion = grupo([[2, 2.1, 2.4, 3.2, 1.45, 0, 0xE2412F], [4.8, 1.5, 2.5, -0.6, 1.55, 0, 0x9C9C9C], [6.6, 0.8, 2.5, 0.4, 0.45, 0, 0x1E1E1E], [1.9, 0.7, 2.3, 3.25, 2.1, 0, 0x2F3B44]]);
+    // Casetas de obra junto a la entrada
+    this.casetas = new T.Group();
+    [[0xF4F4F0, 0], [0x2F6FB0, 1], [0xF4F4F0, 2]].forEach(([c, i]) => { const b = new T.Mesh(new T.BoxGeometry(6, 2.6, 2.4), mat(c)); b.position.copy(P(31 + i * 0.1, 1.3 + (i === 2 ? 2.6 : 0), 70.5 - (i === 2 ? 0 : i * 2.6))); b.castShadow = true; this.casetas.add(b); });
+    this.escena.add(this.casetas);
+    // Coches que circulan alrededor de la manzana
+    this.trafico = new T.InstancedMesh(this.GEO.coche, mat(0xffffff, { vertexColors: true, roughness: 0.35, metalness: 0.3 }), 4);
+    ['#FFFFFF', '#2F5D8A', '#B23A30', '#8A9095'].forEach((c, i) => this.trafico.setColorAt(i, new T.Color(c)));
+    this.trafico.castShadow = true; this.trafico.frustumCulled = false; this.escena.add(this.trafico);
+    this._m = new T.Matrix4(); this._q = new T.Quaternion(); this._eje = new T.Vector3(0, 1, 0); this._uno = new T.Vector3(1, 1, 1); this._obreroTam = new T.Vector3(1.5, 1.5, 1.5);   // un poco más grandes que la realidad para verlos en el móvil
+  }
+
+  // Coloca obreros y maquinaria donde se está trabajando ahora (piezas a medio hacer)
+  _obra(enObra) {
+    if (!this.obreros) return;
+    const puestos = [], v = this.vals, add = (x, y, z, rango, n = 3) => { for (let i = 0; i < n && puestos.length < 60; i++) puestos.push({ x: x + (i - 1) * 1.6, y, z: z + ((i * 7) % 5 - 2) * 0.6, rango, fase: puestos.length * 1.7 }); };
+    let frente = null;
+    CAPS.forEach(cap => {
+      const p = (v[cap.k] || 0) / 100;
+      if (p <= 0 || p >= 1 || cap.g === 'trans') return;
+      this.piezas[cap.k].forEach(pz => {
+        const f = pz.w > 0 ? (p - pz.ini) / pz.w : 0;
+        if (f <= 0 || f >= 1 || pz.s.lamina || pz.nivel > this.corte) return;
+        if (pz.s.t === 'inst') {
+          const it = pz.s.items[Math.max(0, Math.round(f * pz.n) - 1)];
+          add(it[0] - C, pz.s.geo === 'cil' ? 0 : it[1] - it[4] / 2, it[2] - C, 1.5, 2);
+        } else {
+          const pos = pz.relleno.position, t = pz.relleno.scale;
+          if (cap.inverso) { frente = [pos.x + t.x + 3, pos.z + t.z / 2]; add(frente[0] + 3, -4.9, frente[1], 2.5, 3); }
+          else add(pos.x + t.x * 0.5, pos.y + t.y, pos.z + t.z * 0.5, Math.min(4, Math.max(t.x, t.z) * 0.3), cap.g === 'ext' ? 2 : 3);
+        }
+      });
+    });
+    if (enObra && puestos.length < 4) add(40 - C, 0, 36 - C, 2, 3);   // si no hay frente claro, un corrillo en el patio
+    this.puestos = this.est === ESTILOS.plano ? [] : puestos;
+    this.obreros.count = this.puestos.length;
+    this.excavadora.visible = !!frente && this.est !== ESTILOS.plano;
+    if (frente) this.excavadora.position.set(frente[0], -4.9, frente[1]);
+    const tierras = (v['MOVIMIENTO DE TIERRAS'] || 0) < 100 || (v['CIMENTACION'] || 0) < 100;
+    this.camion.visible = enObra && tierras && !!this.est.calle;
+    this.casetas.visible = enObra && (v['URBANIZACION'] || 0) < 99.5 && !!this.est.calle;
+    this.trafico.visible = !!this.est.calle;
+  }
+
+  _mover(t) {
+    const m = this._m, q = this._q, eje = this._eje;
+    // Obreros: van y vienen por su tajo, con un leve balanceo al andar
+    this.puestos.forEach((o, i) => {
+      const s = Math.sin(t * 0.45 + o.fase), dir = Math.cos(t * 0.45 + o.fase);
+      q.setFromAxisAngle(eje, dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+      m.compose(new T.Vector3(o.x + s * o.rango, o.y + Math.abs(Math.sin(t * 5 + o.fase)) * 0.09, o.z), q, this._obreroTam);
+      this.obreros.setMatrixAt(i, m);
+    });
+    if (this.puestos.length) this.obreros.instanceMatrix.needsUpdate = true;
+    // Grúas: la pluma gira despacio y la carga sube y baja
+    this.gruas.forEach((g, i) => {
+      if (!g.visible) return;
+      g.rotation.y = g.userData.giro + Math.sin(t * 0.12 + i * 2) * 0.9;
+      const y = 26 + Math.sin(t * 0.35 + i) * 9, alto = 44 - y;
+      g.userData.carga.position.y = y; g.userData.cable.position.y = y + alto / 2; g.userData.cable.scale.y = alto / 20;
+    });
+    // Excavadora: gira el cuerpo y cava con el brazo
+    if (this.excavadora.visible) {
+      this.excavadora.rotation.y = Math.sin(t * 0.4) * 0.9;
+      this.excavadora.userData.brazo.rotation.z = -0.25 + Math.sin(t * 1.3) * 0.35;
+    }
+    // Camión: recorre la calle sur y entra por la rampa
+    if (this.camion.visible) {
+      const u = (t * 0.04) % 1, x = -14 + u * 108;
+      this.camion.position.copy(P(x, 0, 84.8)); this.camion.rotation.y = 0;
+    }
+    // Tráfico: cuatro coches dando la vuelta a la manzana por el carril exterior
+    if (this.trafico.visible) {
+      const R = [-12.5, 90, -12.5, 90], L = (R[1] - R[0]) * 4;
+      for (let i = 0; i < 4; i++) {
+        let d = ((t * 7 + i * L / 4) % L + L) % L, x, z, rot;
+        const lado = R[1] - R[0];
+        if (d < lado) { x = R[0] + d; z = R[2]; rot = 0; }
+        else if ((d -= lado) < lado) { x = R[1]; z = R[2] + d; rot = -Math.PI / 2; }
+        else if ((d -= lado) < lado) { x = R[1] - d; z = R[3]; rot = Math.PI; }
+        else { d -= lado; x = R[0]; z = R[3] - d; rot = Math.PI / 2; }
+        q.setFromAxisAngle(eje, rot); m.compose(P(x, 0, z), q, this._uno); this.trafico.setMatrixAt(i, m);
+      }
+      this.trafico.instanceMatrix.needsUpdate = true;
+    }
   }
 
   // ---------- Cámara ----------
@@ -373,7 +479,6 @@ export class Visor {
     const iso = (this.est?.fov ?? 34) < 20 ? 3.3 : 1;   // teleobjetivo: casi isométrico
     const dist = iso * (nombre === 'aerea' || nombre === 'planta' ? Math.max(1, Math.min(1.6, 1.15 / this.camara.aspect)) : 1);
     const pos = new T.Vector3(...v.pos).multiplyScalar(dist), obj = new T.Vector3(...v.obj);
-    if (nombre === 'folleto' && this.camara.aspect < 1) { pos.x *= 1.12; pos.z *= 1.06; }
     const p0 = this.camara.position.clone(), o0 = this.ctrl.target.clone();
     this.ctrl.autoRotate = false;
     this.vistaActual = nombre;
@@ -409,7 +514,7 @@ export class Visor {
   _parado(si) {
     clearTimeout(this._espera);
     if (!si || reducido) { this.ctrl.autoRotate = false; return; }
-    // Solo gira sola desde la vista aérea: desde el patio o la calle atravesaría los edificios
+    // Solo gira sola desde la vista aérea
     this._espera = setTimeout(() => { if (this.vistaActual === 'aerea') { this.ctrl.autoRotate = true; this.ctrl.autoRotateSpeed = 0.3; } }, 8000);
   }
   _anima(fn, dur, t0, id) {
@@ -434,6 +539,7 @@ export class Visor {
       const brillo = 0.16 + 0.07 * Math.sin(ahora / 900);
       this.aguas.forEach(mt => { if (!mt.emissive.equals(DORADO)) { mt.emissive.setHex(0x0A93C2); mt.emissiveIntensity = brillo; } });
     }
+    if (!reducido) this._mover(ahora / 1000);
     const cambio = this.ctrl.update();
     if (this.sucio || cambio || this.ctrl.autoRotate || this.animaciones.size || !reducido) {
       this.render.render(this.escena, this.camara);
