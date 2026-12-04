@@ -22,9 +22,13 @@ export const ESTILOS = {
 };
 
 const VISTAS = {
-  aerea:   { pos: [78, 92, 112], obj: [0, -2, 4] },
-  patio:   { pos: [-7, 13, 21],  obj: [7, 1, -8] },
-  folleto: { pos: [6, 1.8, 51], obj: [0, 7.5, 14] },
+  // En alto desde el suroeste: el conjunto entero, el patio y las cubiertas
+  aerea:   { pos: [-82, 88, 104], obj: [2, -2, 6] },
+  // A la altura de los ojos junto a la piscina, mirando al ala norte
+  patio:   { pos: [9, 1.7, 22],   obj: [5, 4.5, -18] },
+  // A pie de calle desde la esquina sureste, encuadre del render del folleto
+  folleto: { pos: [50, 1.7, 58],  obj: [-4, 6.5, 24] },
+  // Cenital
   planta:  { pos: [0, 150, 0.01], obj: [0, 0, 0] },
 };
 
@@ -108,7 +112,7 @@ export class Visor {
 
     this.camara = new T.PerspectiveCamera(this.est.fov, 1, 0.5, 2000);
     this.ctrl = new T.OrbitControls(this.camara, lienzo);
-    Object.assign(this.ctrl, { enableDamping: true, dampingFactor: 0.09, maxPolarAngle: Math.PI * 0.49, minDistance: 8, maxDistance: 320, rotateSpeed: 0.7, zoomSpeed: 0.9, panSpeed: 0.8 });
+    Object.assign(this.ctrl, { enableDamping: true, dampingFactor: 0.09, maxPolarAngle: Math.PI * 0.54, minDistance: 8, maxDistance: 320, rotateSpeed: 0.7, zoomSpeed: 0.9, panSpeed: 0.8 });
     this.ctrl.addEventListener('change', () => { this.sucio = true; });
     this.ctrl.addEventListener('start', () => this._parado(false));
     this.ctrl.addEventListener('end', () => this._parado(true));
@@ -369,7 +373,7 @@ export class Visor {
     const iso = (this.est?.fov ?? 34) < 20 ? 3.3 : 1;   // teleobjetivo: casi isométrico
     const dist = iso * (nombre === 'aerea' || nombre === 'planta' ? Math.max(1, Math.min(1.6, 1.15 / this.camara.aspect)) : 1);
     const pos = new T.Vector3(...v.pos).multiplyScalar(dist), obj = new T.Vector3(...v.obj);
-    if (nombre === 'folleto' && this.camara.aspect < 1) { pos.x *= 1.15; pos.z *= 1.15; }
+    if (nombre === 'folleto' && this.camara.aspect < 1) { pos.x *= 1.12; pos.z *= 1.06; }
     const p0 = this.camara.position.clone(), o0 = this.ctrl.target.clone();
     this.ctrl.autoRotate = false;
     this.vistaActual = nombre;
