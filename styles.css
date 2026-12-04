@@ -247,6 +247,24 @@ img { max-width: 100%; display: block; }
 .reproduciendo { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); padding: 7px 14px; border-radius: 99px; background: var(--dorado); color: #fff; font-weight: 700; font-size: 14px; box-shadow: 0 6px 16px rgba(255, 122, 26, .3); white-space: nowrap; }
 .reproduciendo[hidden] { display: none; }
 
+/* ---------- Botones de la derecha, etiquetas flotantes y momento del día ---------- */
+.maqueta-der { position: absolute; right: 12px; top: 12px; display: grid; gap: 8px; z-index: 2; }
+.maqueta-der .redondo { color: var(--texto); }
+#momento svg { display: none; } 
+#momento[data-momento-actual="dia"] .i-dia, #momento[data-momento-actual="atardecer"] .i-atardecer, #momento[data-momento-actual="noche"] .i-noche { display: block; }
+#resaltar[aria-pressed="true"] { background: var(--dorado); color: #fff; }
+.etiquetas { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+.etiqueta {
+  position: absolute; left: 0; top: 0; pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 6px 10px; border-radius: 99px; font-size: 12px; font-weight: 650; color: var(--texto);
+  background: var(--cristal); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 4px 14px rgba(0,0,0,.15);
+}
+.etiqueta i { width: 8px; height: 8px; border-radius: 99px; background: var(--dorado); box-shadow: 0 0 0 3px var(--dorado-suave); }
+.etiqueta b { color: var(--dorado-texto); }
+.etiqueta::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 2px; height: 5px; background: var(--dorado); transform: translateX(-50%); }
+.maqueta[data-momento="atardecer"] { background: linear-gradient(180deg, #F6A86B 0%, #F7C9A0 45%, #EDD9C2 100%) !important; }
+.maqueta[data-momento="noche"] { background: linear-gradient(180deg, #0B1526 0%, #17263D 55%, #1F2A33 100%) !important; }
+
 /* ---------- Estilos de maqueta (prueba) ---------- */
 .estilos { display: flex; align-items: center; gap: 6px; margin-top: -6px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .estilos span { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-3); margin-right: 2px; }

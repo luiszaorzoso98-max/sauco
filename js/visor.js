@@ -1,6 +1,6 @@
 // Visor 3D: maqueta de la promoción que se colorea con el avance de cada capítulo.
 // Usa THREE, OrbitControls, BufferGeometryUtils y RoomEnvironment (vendor/, cargados como scripts clásicos).
-import { C, PARCELA, NIVELES, CAPS, ENTORNO } from './modelo.js';
+import { C, PARCELA, NIVELES, CAPS, ENTORNO, PLANTAS, fachada, desplazar, POR_CLAVE } from './modelo.js';
 
 const T = window.THREE;
 const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -19,6 +19,13 @@ export const ESTILOS = {
                 arista: '#CFE2FF', opArista: 0.5, opAristaHecho: 0.7, fantasma: [0x6EA8FF, 0.05], fov: 36, colorMaqueta: true, sinSombras: true, plano: true },
   isometrico: { nombre: 'Isométrico', cielo: 0.7, sol: 1.1, exposicion: 1, entorno: 0.6, terreno: 0xF3D9B8, tierra: [0xE0A872, 0xE9B47E],
                 arista: '#B08A6A', opArista: 0.35, opAristaHecho: 0.2, fantasma: [0xffffff, 0.12], fov: 11, colorMaqueta: true, calle: true },
+};
+
+// Momento del día: dirección y color del sol, luz de cielo, exposición y bruma
+const MOMENTOS = {
+  dia:       { sol: [-60, 95, 70],  colorSol: 0xfff1dc, factorSol: 1,    cielo: [0xf2f7ff, 0xb8ad94], factorCielo: 1,    exp: 1,    bruma: 0xDCE7EE, entorno: 1 },
+  atardecer: { sol: [-120, 32, 55], colorSol: 0xffa35c, factorSol: 1.15, cielo: [0xffd2a8, 0x6e5a48], factorCielo: 0.85, exp: 0.92, bruma: 0xF0C6A0, entorno: 0.7 },
+  noche:     { sol: [70, 85, -50],  colorSol: 0x9fb2ff, factorSol: 0.16, cielo: [0x34486e, 0x0c0f16], factorCielo: 0.55, exp: 0.8,  bruma: 0x0F1B2D, entorno: 0.12 },
 };
 
 const VISTAS = {
@@ -73,11 +80,15 @@ function geometrias() {
     teñir(new T.SphereGeometry(0.13, 10, 8).translate(0, 1.6, 0), '#D9A982'),
     teñir(new T.SphereGeometry(0.16, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 1.64, 0), '#F5D20A'),
   ]);
+  const cipres = unir([
+    teñir(new T.CylinderGeometry(0.12, 0.18, 1.4, 6).translate(0, 0.7, 0), '#5A3F2A'),
+    teñir(new T.IcosahedronGeometry(1, 1).scale(0.9, 3.2, 0.9).translate(0, 4, 0), '#2E5A26'),
+  ]);
   const unidad = () => new T.BoxGeometry(1, 1, 1);
   return {
     caja: unidad(), marco: unidad(), baranda: unidad(), placa: unidad(), seto: unidad(),
     cil: new T.CylinderGeometry(0.5, 0.5, 1, 10), ico: new T.IcosahedronGeometry(0.5, 1),
-    arbol, sombrilla, tumbona, juego, coche, farola, obrero,
+    arbol, sombrilla, tumbona, juego, coche, farola, obrero, cipres,
   };
 }
 const CON_COLOR = new Set(['arbol', 'sombrilla', 'tumbona', 'juego', 'coche', 'farola']);
@@ -140,6 +151,8 @@ export class Visor {
     this.ctrl.addEventListener('end', () => this._parado(true));
 
     this.cielo = new T.HemisphereLight(0xf2f7ff, 0xb8ad94, this.est.cielo); e.add(this.cielo);
+    e.fog = new T.Fog(0xDCE7EE, 170, 560);   // bruma: las manzanas lejanas se desvanecen
+    this.mom = 'dia'; this.resaltar = true;
     const sol = this.sol = new T.DirectionalLight(0xfff1dc, this.est.sol);
     sol.position.set(-60, 95, 70); sol.castShadow = true;
     sol.shadow.mapSize.set(movil ? 2048 : 4096, movil ? 2048 : 4096);
@@ -278,7 +291,9 @@ export class Visor {
       e.coches.map(([x, z, r]) => [x, 0, z, 1, 1, 1, r ? 0 : Math.PI / 2]));
     e.coches.forEach(([, , , c], i) => coches.setColorAt(i, new T.Color(c)));
     this._instancias(g, this.GEO.arbol, mat(0xffffff, { vertexColors: true, roughness: 1 }),
-      e.arboles.map(([x, z], i) => [x, 0.14, z, 0.9, 0.95 + (i % 3) * 0.08, 0.9, i]));
+      e.arboles.filter((_, i) => i % 2 === 0).map(([x, z], i) => [x, 0.14, z, 0.9, 0.95 + (i % 3) * 0.08, 0.9, i]));
+    this._instancias(g, this.GEO.cipres, mat(0xffffff, { vertexColors: true, roughness: 1 }),
+      e.arboles.filter((_, i) => i % 2 === 1).map(([x, z], i) => [x, 0.14, z, 1, 0.9 + (i % 3) * 0.12, 1, i]));
     // Rotondas: anillo de asfalto, bordillo de ladrillo, isleta de césped con árboles y escultura
     e.rotondas.forEach(([x, z]) => {
       const disco = (r, alto, y, material, lados = 64) => { const d = new T.Mesh(new T.CylinderGeometry(r, r, alto, lados), material); d.position.copy(P(x, y, z)); d.receiveShadow = true; g.add(d); return d; };
@@ -347,8 +362,24 @@ export class Visor {
     this.camara.fov = s.fov; this.camara.updateProjectionMatrix();
     this.ctrl.maxDistance = s.fov < 20 ? 1200 : 320;
     this.pintar();
+    this.momento(this.mom);
     this.vista('aerea');
   }
+
+  // Día, atardecer o noche
+  momento(nombre) {
+    const m = MOMENTOS[nombre] || MOMENTOS.dia, s = this.est;
+    this.mom = nombre;
+    this.sol.position.set(...m.sol); this.sol.color.setHex(m.colorSol); this.sol.intensity = s.sol * m.factorSol;
+    this.cielo.color.setHex(m.cielo[0]); this.cielo.groundColor.setHex(m.cielo[1]); this.cielo.intensity = s.cielo * m.factorCielo;
+    this.render.toneMappingExposure = s.exposicion * m.exp;
+    this.escena.fog.color.setHex(m.bruma);
+    this.escena.traverse(o => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; ms.forEach(mt => { if (mt.envMapIntensity !== undefined) mt.envMapIntensity = s.entorno * m.entorno; }); });
+    if (this.luces) this._obra(this._enObra);
+    this.sucio = true;
+  }
+  // Encender o apagar el naranja de lo que está en obras
+  resaltarAvance(si) { this.resaltar = si; this.pintar(); }
 
   pintar() {
     const sel = this.sel, est = this.est, ARISTA = new T.Color(est.arista), v = this.vals;
@@ -360,9 +391,10 @@ export class Visor {
         const visible = pz.nivel <= this.corte, curso = f > 0 && f < 0.999;
         const mat = pz.relleno.material, vc = mat.vertexColors;
         const base = est.colorMaqueta ? pz.maqueta : pz.real;
-        mat.color.copy(curso ? DORADO : vc ? BLANCO : base);
-        mat.emissive.copy(curso ? DORADO : pz.s.agua ? mat.emissive : NEGRO);
-        mat.emissiveIntensity = curso ? 0.4 : pz.s.agua ? mat.emissiveIntensity : 0;
+        const marca = curso && this.resaltar;
+        mat.color.copy(marca ? DORADO : vc ? BLANCO : base);
+        mat.emissive.copy(marca ? DORADO : pz.s.agua ? mat.emissive : NEGRO);
+        mat.emissiveIntensity = marca ? 0.4 : pz.s.agua ? mat.emissiveIntensity : 0;
         const op = apagado ? 0.12 : (pz.s.agua ? 0.86 : cap.op ?? 1);
         mat.transparent = op < 1; mat.opacity = op; mat.depthWrite = op >= 0.5;
         if ((pz.s.t === 'box' || pz.s.t === 'prisma') && cap.inverso) {
@@ -402,6 +434,7 @@ export class Visor {
     this.calle.visible = !!est.calle;
     this.gruas.forEach(g => { g.visible = enObra && (v['ESTRUCTURAS'] || 0) < 99.5 && est !== ESTILOS.plano; });
     this.valla.visible = enObra && (v['URBANIZACION'] || 0) < 99.5 && !!est.calle;
+    this._enObra = enObra;
     this._obra(enObra);
     this.sucio = true;
   }
@@ -414,6 +447,36 @@ export class Visor {
     this.obreros.castShadow = true; this.obreros.count = 0; this.obreros.frustumCulled = false; this.escena.add(this.obreros);
     this.puestos = [];
     // Excavadora: orugas, cuerpo, cabina y brazo articulado
+    // Hormigonera con el bombo girando
+    this.hormigonera = grupo([[2, 2.2, 2.4, 3.3, 1.5, 0, 0xF4F4F0], [6.8, 0.8, 2.5, 0.6, 0.45, 0, 0x1E1E1E], [1.9, 0.7, 2.3, 3.35, 2.2, 0, 0x2F3B44]]);
+    const bombo = new T.Mesh(new T.CylinderGeometry(1.15, 0.7, 3.6, 16), mat(0xE24C3B));
+    bombo.rotation.z = Math.PI / 2 - 0.25; bombo.position.set(-0.6, 2.35, 0); bombo.castShadow = true;
+    const banda = new T.Mesh(new T.CylinderGeometry(1.17, 1.17, 0.35, 16), mat(0xF4F4F0)); banda.rotation.copy(bombo.rotation); banda.position.copy(bombo.position);
+    const ejeBombo = new T.Group(); ejeBombo.add(bombo, banda); this.hormigonera.add(ejeBombo); this.hormigonera.userData.bombo = ejeBombo;
+    this.hormigonera.position.copy(P(45, 0, 71.5)); this.hormigonera.rotation.y = Math.PI;
+    // Chispas de soldadura
+    this.chispas = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(36 * 3), 3)),
+      new T.PointsMaterial({ color: 0xFFC35A, size: 0.45, transparent: true, opacity: 0.95, blending: T.AdditiveBlending, depthWrite: false }));
+    this.chispas.frustumCulled = false; this.escena.add(this.chispas);
+    // Andamios en las fachadas en obras
+    this.andamios = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), mat(0x9AA2A8, { metalness: 0.5, roughness: 0.45 }), 3000);
+    this.andamios.count = 0; this.andamios.frustumCulled = false; this.andamios.castShadow = true; this.escena.add(this.andamios);
+    // Luces de noche: ventanas encendidas al azar y farolas
+    const ventanas = [];
+    PLANTAS.slice(1).forEach(p => fachada(p).forEach((mo, i) => {
+      if (mo.tipo === 'grafito' || mo.tipo === 'ciego' || ((i * 37 + p.y * 13) % 10) > 4) return;
+      const alto = mo.tipo === 'terraza' ? 2.1 : 1.6;
+      ventanas.push([mo.x + mo.n[0] * 0.17, p.y + (mo.tipo === 'terraza' ? 1.25 : 1.45), mo.z + mo.n[1] * 0.17, mo.tipo === 'terraza' ? mo.ancho * 0.74 : 1.42, alto, 0.02, mo.rot]);
+    }));
+    this.luces = this._instancias(this.escena, new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: 0xFFCF85, fog: false }), ventanas);
+    this.luces.castShadow = false;
+    this.farolasLuz = this._instancias(this.escena, new T.SphereGeometry(0.32, 10, 8), new T.MeshBasicMaterial({ color: 0xFFE3A8, fog: false }),
+      ENTORNO.farolas.map(([x, z]) => { const r = x < 0 ? 0 : x > 77 ? Math.PI : z > 77 ? Math.PI / 2 : -Math.PI / 2; return [x + Math.cos(r) * 1.1, 5.78, z - Math.sin(r) * 1.1, 1, 0.6, 1, 0]; }));
+    this.farolasLuz.castShadow = false;
+    // Etiquetas flotantes sobre lo que está en obras
+    this.capaEtiquetas = document.createElement('div'); this.capaEtiquetas.className = 'etiquetas';
+    this.lienzo.parentElement.appendChild(this.capaEtiquetas);
+    this.etiquetas = [];
     this.excavadora = grupo([[3.4, 0.8, 2.6, 0, 0.4, 0, 0x2A2A2A], [2.8, 1.2, 2.3, 0, 1.4, 0, 0xF2B705], [1.2, 1.2, 1.1, -0.6, 2.6, 0.55, 0x2F3B44], [1.2, 0.9, 2.2, -1.2, 1.5, 0, 0xD9A000]]);
     const brazo = new T.Group(); brazo.position.set(1.2, 2.0, -0.3);
     [[3.6, 0.38, 0.38, 1.8, 0, 0, 0xF2B705], [0.38, 2.2, 0.34, 3.6, -1.0, 0, 0xF2B705], [0.9, 0.7, 1.0, 3.8, -2.2, 0, 0x3A3A3A]].forEach(([w, h, d, x, y, z, c]) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), mat(c)); b.position.set(x, y, z); b.castShadow = true; brazo.add(b); });
@@ -435,11 +498,13 @@ export class Visor {
   // Coloca obreros y maquinaria donde se está trabajando ahora (piezas a medio hacer)
   _obra(enObra) {
     if (!this.obreros) return;
-    const puestos = [], v = this.vals, add = (x, y, z, rango, n = 3) => { for (let i = 0; i < n && puestos.length < 60; i++) puestos.push({ x: x + (i - 1) * 1.6, y, z: z + ((i * 7) % 5 - 2) * 0.6, rango, fase: puestos.length * 1.7 }); };
+    let capActual = null;
+    const puestos = [], v = this.vals, add = (x, y, z, rango, n = 3) => { for (let i = 0; i < n && puestos.length < 60; i++) puestos.push({ x: x + (i - 1) * 1.6, y, z: z + ((i * 7) % 5 - 2) * 0.6, rango, fase: puestos.length * 1.7, cap: capActual }); };
     let frente = null;
     CAPS.forEach(cap => {
       const p = (v[cap.k] || 0) / 100;
       if (p <= 0 || p >= 1 || cap.g === 'trans') return;
+      capActual = cap.k;
       this.piezas[cap.k].forEach(pz => {
         const f = pz.w > 0 ? (p - pz.ini) / pz.w : 0;
         if (f <= 0 || f >= 1 || pz.s.lamina || pz.nivel > this.corte) return;
@@ -462,10 +527,71 @@ export class Visor {
     this.camion.visible = enObra && tierras && !!this.est.calle;
     this.casetas.visible = enObra && (v['URBANIZACION'] || 0) < 99.5 && !!this.est.calle;
     this.trafico.visible = !!this.est.calle;
+    const hormigon = ['CIMENTACION', 'ESTRUCTURAS'].some(k => (v[k] || 0) > 0 && (v[k] || 0) < 100);
+    this.hormigonera.visible = hormigon && !!this.est.calle;
+    // Andamios: rodean las alas cuya fachada (albañilería o paneles) está a medias, hasta la planta en curso
+    const andamios = [], m = new T.Matrix4(), q = new T.Quaternion(), eje = new T.Vector3(0, 1, 0);
+    const conAndamio = new Map();
+    ['ALBAÑILERIA', 'PREFABRICADOS'].forEach(k => {
+      const p = (v[k] || 0) / 100; if (p <= 0 || p >= 1) return;
+      this.piezas[k].forEach(pz => {
+        const f = pz.w > 0 ? (p - pz.ini) / pz.w : 0;
+        if (f <= 0 || f >= 1) return;
+        const planta = PLANTAS.find(pl => pl.id === pz.s.nivel); if (!planta) return;
+        const polys = pz.s.poly ? [pz.s.poly] : Object.values(planta.alas);
+        polys.forEach(poly => { const clave = poly.join(); conAndamio.set(clave, { poly, alto: Math.max(conAndamio.get(clave)?.alto || 0, planta.y + planta.h + 1) }); });
+      });
+    });
+    if (this.est !== ESTILOS.plano) conAndamio.forEach(({ poly, alto }) => {
+      const contorno = desplazar(poly, 1.3);
+      contorno.forEach((a, i) => {
+        const b = contorno[(i + 1) % contorno.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), rot = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
+        const n = Math.max(1, Math.round(L / 2.4));
+        for (let j = 0; j <= n; j++) { const u = j / n; andamios.push([a[0] + (b[0] - a[0]) * u, alto / 2, a[1] + (b[1] - a[1]) * u, 0.07, alto, 0.07, 0]); }
+        for (let y = 1; y < alto; y += 2) andamios.push([(a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2, L, 0.06, 0.06, rot], [(a[0] + b[0]) / 2, y - 0.05, (a[1] + b[1]) / 2, L, 0.04, 0.5, rot]);
+      });
+    });
+    andamios.slice(0, 3000).forEach((it, i) => { q.setFromAxisAngle(eje, it[6]); m.compose(P(it[0], it[1], it[2]), q, new T.Vector3(it[3], it[4], it[5])); this.andamios.setMatrixAt(i, m); });
+    this.andamios.count = Math.min(3000, andamios.length); this.andamios.instanceMatrix.needsUpdate = true;
+    // Chispas: junto a los obreros que trabajan en altura (estructura, cerrajería)
+    this.soldadores = ['ESTRUCTURAS', 'CERRAJERIA'].some(k => (v[k] || 0) > 0 && (v[k] || 0) < 100) ? this.puestos.filter(o => o.y > 0.3).slice(0, 12) : [];
+    this.chispas.visible = this.soldadores.length > 0;
+    // Noche: ventanas encendidas cuando la fachada tiene vidrios; farolas siempre
+    const noche = this.mom === 'noche';
+    this.luces.visible = noche && (v['VIDRIERIA Y TRANSLUCIDOS'] || 0) >= 99 && this.est !== ESTILOS.plano;
+    this.farolasLuz.visible = noche && !!this.est.calle;
+    // Etiquetas: hasta 4 capítulos en obras, encima de su tajo
+    const vistos = new Set(), nuevas = [];
+    this.puestos.forEach(o => { if (o.cap && !vistos.has(o.cap) && nuevas.length < 4) { vistos.add(o.cap); nuevas.push({ k: o.cap, pos: new T.Vector3(o.x, o.y + 4, o.z) }); } });
+    this.etiquetas.forEach(e => e.el.remove());
+    this.etiquetas = nuevas.map(e => {
+      const el = document.createElement('button'); el.type = 'button'; el.className = 'etiqueta';
+      el.innerHTML = `<i></i>${POR_CLAVE[e.k].n} <b>${(v[e.k] || 0).toLocaleString('es-ES', { maximumFractionDigits: 1 })} %</b>`;
+      el.addEventListener('click', () => this.alSeleccionar(e.k));
+      this.capaEtiquetas.appendChild(el); return { ...e, el };
+    });
   }
 
   _mover(t) {
     const m = this._m, q = this._q, eje = this._eje;
+    if (this.hormigonera.visible) this.hormigonera.userData.bombo.rotation.x = t * 1.6;
+    if (this.chispas.visible) {
+      const pos = this.chispas.geometry.attributes.position;
+      for (let i = 0; i < 36; i++) {
+        const o = this.soldadores[i % this.soldadores.length], on = Math.sin(t * 23 + i * 7.3) > 0.2;
+        pos.setXYZ(i, o.x + Math.sin(t * 0.45 + o.fase) * o.rango + 0.4 + Math.sin(i * 12.9 + t * 9) * 0.3, on ? o.y + 0.9 + Math.abs(Math.sin(i * 3.1 + t * 11)) * 0.6 : -99, o.z + Math.cos(i * 5.3 + t * 8) * 0.3);
+      }
+      pos.needsUpdate = true;
+    }
+    if (this.etiquetas.length) {
+      const caja = this.lienzo.getBoundingClientRect(), v3 = new T.Vector3();
+      this.etiquetas.forEach(e => {
+        v3.copy(e.pos).project(this.camara);
+        const fuera = v3.z > 1 || Math.abs(v3.x) > 1.1 || Math.abs(v3.y) > 1.1;
+        e.el.style.display = fuera ? 'none' : '';
+        if (!fuera) e.el.style.transform = `translate(${((v3.x + 1) / 2 * caja.width).toFixed(1)}px, ${((1 - v3.y) / 2 * caja.height).toFixed(1)}px) translate(-50%, -100%)`;
+      });
+    }
     // Obreros: van y vienen por su tajo, con un leve balanceo al andar
     this.puestos.forEach((o, i) => {
       const s = Math.sin(t * 0.45 + o.fase), dir = Math.cos(t * 0.45 + o.fase);
@@ -521,6 +647,42 @@ export class Visor {
     }, animar && !reducido ? 1100 : 0, performance.now(), 'camara');
   }
 
+  // Vuelta completa alrededor del edificio en dur ms; termina en la vista aérea
+  orbitar(dur) {
+    if (reducido || !dur) { this.vista('aerea'); return; }
+    const v = VISTAS.aerea, dist = Math.max(1, Math.min(1.6, 1.15 / this.camara.aspect)) * ((this.est?.fov ?? 34) < 20 ? 3.3 : 1);
+    const fin = new T.Vector3(...v.pos).multiplyScalar(dist), obj = new T.Vector3(...v.obj);
+    const radio = Math.hypot(fin.x - obj.x, fin.z - obj.z) * 0.92, alto = fin.y * 0.8, a0 = Math.atan2(fin.z - obj.z, fin.x - obj.x);
+    const p0 = this.camara.position.clone(), o0 = this.ctrl.target.clone();
+    this.ctrl.autoRotate = false; this.vistaActual = 'aerea';
+    this._anima(t => {
+      const e = t < 0.08 ? t / 0.08 : 1, a = a0 + Math.PI * 2 * (1 - Math.pow(1 - t, 1.6)) + Math.PI * 2 * 0;
+      const altura = alto + Math.sin(t * Math.PI) * 18;
+      const deseo = new T.Vector3(obj.x + Math.cos(a) * radio, altura, obj.z + Math.sin(a) * radio);
+      this.camara.position.lerpVectors(p0, deseo, e); this.ctrl.target.lerpVectors(o0, obj, e);
+      if (t >= 1) this.camara.position.copy(fin);
+      this.sucio = true;
+    }, dur, performance.now(), 'camara');
+  }
+  // Lleva la cámara a las piezas de un capítulo
+  enfocar(k) {
+    const caja = new T.Box3(), pt = new T.Vector3();
+    (this.piezas[k] || []).forEach(pz => {
+      const s = pz.s;
+      if (s.t === 'box') { caja.expandByPoint(P(...s.a)); caja.expandByPoint(P(...s.b)); }
+      else if (s.t === 'prisma') s.poly.forEach(([x, z]) => { caja.expandByPoint(P(x, s.y0, z)); caja.expandByPoint(P(x, s.y1, z)); });
+      else s.items.forEach(it => caja.expandByPoint(pt.copy(P(it[0], it[1], it[2]))));
+    });
+    if (caja.isEmpty()) return;
+    const centro = caja.getCenter(new T.Vector3()), tam = caja.getSize(new T.Vector3()).length();
+    const dir = new T.Vector3(-0.55, 0.62, 0.56).normalize(), dist = Math.max(28, Math.min(180, tam * 0.9));
+    const pos = centro.clone().addScaledVector(dir, dist); pos.y = Math.max(pos.y, 6);
+    const p0 = this.camara.position.clone(), o0 = this.ctrl.target.clone();
+    this.ctrl.autoRotate = false; this.vistaActual = 'foco';
+    this._anima(t => { const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; this.camara.position.lerpVectors(p0, pos, e); this.ctrl.target.lerpVectors(o0, centro, e); this.sucio = true; },
+      reducido ? 0 : 1200, performance.now(), 'camara');
+  }
+
   ajustar() {
     const caja = this.lienzo.parentElement.getBoundingClientRect();
     if (!caja.width || !caja.height) return;
@@ -541,6 +703,18 @@ export class Visor {
       ray.setFromCamera(ptr, this.camara);
       const hit = ray.intersectObjects(this.clicables.filter(o => o.visible && o.material.opacity > 0.05), false)[0];
       this.alSeleccionar(hit ? hit.object.userData.cap : null);
+    });
+    // Doble toque: acercarse al punto tocado
+    this.lienzo.addEventListener('dblclick', ev => {
+      const r = this.lienzo.getBoundingClientRect();
+      ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ptr, this.camara);
+      const hit = ray.intersectObjects(this.escena.children, true).find(h => h.object.visible && h.object.type !== 'LineSegments');
+      if (!hit) return;
+      const p0 = this.camara.position.clone(), o0 = this.ctrl.target.clone(), obj = hit.point.clone();
+      const pos = obj.clone().add(p0.clone().sub(obj).multiplyScalar(0.45)); pos.y = Math.max(pos.y, 2);
+      this.ctrl.autoRotate = false; this.vistaActual = 'foco';
+      this._anima(t => { const e = 1 - Math.pow(1 - t, 3); this.camara.position.lerpVectors(p0, pos, e); this.ctrl.target.lerpVectors(o0, obj, e); this.sucio = true; }, reducido ? 0 : 700, performance.now(), 'camara');
     });
   }
   _parado(si) {
@@ -573,6 +747,7 @@ export class Visor {
     }
     if (!reducido) this._mover(ahora / 1000);
     const cambio = this.ctrl.update();
+    if (this.camara.position.y < 1.2) this.camara.position.y = 1.2;
     if (this.sucio || cambio || this.ctrl.autoRotate || this.animaciones.size || !reducido) {
       this.render.render(this.escena, this.camara);
       this.sucio = false;

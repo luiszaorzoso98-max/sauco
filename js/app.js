@@ -252,7 +252,8 @@ async function reproducir() {
   $('#mes').disabled = true;
   seleccionar(null);
   $('#maqueta').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  visor?.vista('aerea');
+  // La cámara da una vuelta completa al edificio durante toda la reproducción
+  visor?.orbitar(900 + estado.informes.length * 2700 + 400);
   // Arranque: la parcela intacta
   visor?.valores({}, false); estado.genMostrado = 0;
   cartel.textContent = 'Inicio de obra'; cartel.hidden = false;
@@ -330,10 +331,21 @@ function eventos() {
     if (t.dataset.ir) return ir(t.dataset.ir);
     if (t.dataset.bloque) return ir('avance', { bloque: t.dataset.bloque });
     if (t.dataset.cap) { seleccionar(t.dataset.cap); $('#maqueta').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-    if (t.dataset.ver) { ir('obra'); estado.sel = null; seleccionar(t.dataset.ver); return; }
+    if (t.dataset.ver) { ir('obra'); estado.sel = null; seleccionar(t.dataset.ver); const k = t.dataset.ver; setTimeout(() => visor?.enfocar(k), 150); return; }
     if (t.dataset.accion === 'cerrar-ficha') return seleccionar(null);
     if (t.dataset.accion === 'salir-sim') return simular(false);
     if (t.id === 'play') return reproducir();
+    if (t.id === 'momento') {
+      const orden = ['dia', 'atardecer', 'noche'], sig = orden[(orden.indexOf(visor?.mom || 'dia') + 1) % 3];
+      visor?.momento(sig); $('#maqueta').dataset.momento = sig;
+      t.setAttribute('aria-label', { dia: 'Día', atardecer: 'Atardecer', noche: 'Noche' }[sig]); t.dataset.momentoActual = sig;
+      aviso({ dia: 'De día', atardecer: 'Al atardecer', noche: 'De noche' }[sig]); return;
+    }
+    if (t.id === 'resaltar') {
+      const on = t.getAttribute('aria-pressed') !== 'true';
+      t.setAttribute('aria-pressed', String(on)); visor?.resaltarAvance(on);
+      aviso(on ? 'Avance resaltado en naranja' : 'Obra tal cual, sin resaltar'); return;
+    }
     if (t.dataset.estilo) return ponerEstilo(t.dataset.estilo);
     if (t.id === 'simular') return simular(!estado.sim);
     if (t.dataset.plegar !== undefined) {
@@ -424,6 +436,7 @@ async function iniciar() {
     // Arranca en el mes anterior y crece hasta el último: se ve de un vistazo lo que ha avanzado.
     if (estado.mes > 0) visor.valores(informe(estado.mes - 1).capitulos, false);
     setTimeout(() => visor.valores(informe().capitulos), 500);
+    setTimeout(() => visor.orbitar(7000), 600);   // vuelo de bienvenida alrededor del edificio
     $('#cargando').classList.add('fuera');
     if (location.hostname === 'localhost') window.__visor = visor;   // solo para revisar en el Mac
     let guardado = null; try { guardado = localStorage.getItem('sauco.estilo'); } catch {}

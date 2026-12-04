@@ -60,6 +60,16 @@
           <button type="button" data-vista="planta" aria-pressed="false">Planta</button>
         </div>
         <div class="reproduciendo" id="reproduciendo" aria-live="polite" hidden></div>
+        <div class="maqueta-der">
+          <button type="button" class="redondo" id="momento" aria-label="Día" data-momento-actual="dia">
+            <svg class="i-dia" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 1.8v2.2M10 16v2.2M1.8 10h2.2M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <svg class="i-atardecer" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 13a5 5 0 0 1 10 0M2 13h16M4 16.5h12M10 3v2.5M4.5 6.5l1.5 1.5M15.5 6.5 14 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <svg class="i-noche" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 12.6A6.5 6.5 0 0 1 7.4 4.5a6.5 6.5 0 1 0 8.1 8.1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" class="redondo" id="resaltar" aria-pressed="true" aria-label="Resaltar el avance en naranja">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15.5 8 4l2.5 6 2-3L17 15.5z" fill="currentColor" opacity=".9"/></svg>
+          </button>
+        </div>
         <div class="maqueta-izq"><button type="button" class="pastilla" id="simular" aria-pressed="false"><i></i>Ver simulación</button></div>
         <div class="maqueta-pie">
           <label class="corte" for="corte"><span>Ver</span><select id="corte"></select></label>
