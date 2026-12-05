@@ -219,8 +219,7 @@ function pintarDocs() {
   const informes = [...estado.reales].reverse();
   const comentarios = i => Object.entries(i.notas || {}).map(([k, t]) => `<li><b>${esc(POR_CLAVE[k]?.n || k)}</b>${esc(t)}</li>`).join('');
   $('#docs').innerHTML = `
-    <section class="tarjeta" style="display:grid;gap:6px"><h2 style="font:600 20px var(--f-titulo)">Hitos y comunicados</h2>
-      <p class="nota">Los documentos completos están en el canal Documentos de Telegram de la cooperativa y, desde el 16 de noviembre de 2026, en el Área de Clientes.</p></section>
+    <p class="nota" style="margin:-6px 2px 0">La historia de la promoción, de lo más reciente a lo más antiguo: informes de obra, comunicados y trámites.</p>
     <ol class="linea-tiempo tarjeta">
       ${informes.map(i => `<li class="hito clave"><span class="punto"></span><div class="hito-texto"><time datetime="${i.mes}">${esc(i.etiqueta)}</time>
         <strong>Informe de obra nº ${i.n}</strong><p>Avance general ${pct(i.general, 2)} % · ${CAPS.filter(c => (i.capitulos[c.k] || 0) > 0).length} capítulos en marcha</p>
