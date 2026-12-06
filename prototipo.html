@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sauco · Prototipo de la pantalla inicial</title>
+  <link rel="stylesheet" href="prototipo.css">
+</head>
+<body>
+  <!-- Prototipo aislado: tres propuestas de la pantalla inicial. No forma parte de la app. -->
+  <div id="stage"></div>
+
+  <nav class="proto-picker" aria-label="Prototype variants" data-position="top">
+    <span class="proto-picker-highlight" aria-hidden="true"></span>
+    <button class="proto-picker-item" data-active aria-current="true">Noche</button>
+    <button class="proto-picker-item">Cristal</button>
+    <button class="proto-picker-item">Color</button>
+    <span class="proto-picker-divider" aria-hidden="true"></span>
+    <button class="proto-picker-item proto-picker-replay" aria-label="Replay animation (R)">↻</button>
+  </nav>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/OrbitControls.js"></script>
+  <script src="vendor/BufferGeometryUtils.js"></script>
+  <script src="vendor/RoomEnvironment.js"></script>
+  <script type="module" src="js/prototipo.js"></script>
+</body>
+</html>
