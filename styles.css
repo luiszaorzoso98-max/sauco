@@ -805,3 +805,38 @@ body.en-obra #aviso.ver { opacity: 1; transform: translate(-50%, 0); }
   --vidrio-luz: inset 0 0 0 1px rgba(255, 255, 255, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.2); --vidrio-sombra: 0 10px 36px rgba(10, 20, 40, 0.4);
   --dorado-texto: #FFB37A;
 }
+
+/* =====================================================================
+   Barra de pestañas con gota de vidrio que sigue al dedo, y aparición continua
+   ===================================================================== */
+.barra { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.barra button { position: relative; z-index: 1; background: none !important; box-shadow: none !important; transition: color 200ms ease-out, transform 220ms var(--sale); }
+.barra button:active { transform: none; }
+.barra.toca button[aria-current="page"] { color: var(--texto-3); }
+.barra.toca button.sobre { color: var(--salvia); transform: translateY(-1px) scale(1.06); }
+.gota {
+  position: absolute; z-index: 0; left: 6px; top: 6px; bottom: 6px; width: 25%; border-radius: 999px; pointer-events: none;
+  background: color-mix(in srgb, var(--tarjeta-solida) 82%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(0, 0, 0, 0.04), 0 1px 5px rgba(0, 0, 0, 0.12);
+  translate: var(--gx, 0px) 0; scale: var(--gsx, 1) var(--gsy, 1);
+  transition: translate 420ms cubic-bezier(0.3, 1.32, 0.5, 1), scale 260ms var(--sale), background-color 220ms ease-out, box-shadow 220ms ease-out;
+}
+/* Al tocar, la gota se levanta: crece, se vuelve más transparente y hace de lente */
+.barra.toca .gota {
+  scale: calc(var(--gsx, 1) * 1.13) calc(var(--gsy, 1) * 1.2);
+  background: color-mix(in srgb, var(--tarjeta-solida) 34%, transparent);
+  -webkit-backdrop-filter: blur(3px) saturate(2.4) brightness(1.12); backdrop-filter: blur(3px) saturate(2.4) brightness(1.12);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 0 -2px 4px rgba(255, 255, 255, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 8px 22px rgba(20, 40, 60, 0.22);
+  transition: translate 160ms var(--sale), scale 200ms var(--sale), background-color 180ms ease-out, box-shadow 180ms ease-out;
+}
+.barra.toca.sigue .gota { transition: translate 0s, scale 200ms var(--sale), background-color 180ms ease-out, box-shadow 180ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .gota, .barra.toca .gota { transition: translate 0s, scale 0s; } }
+/* Aparición continua: lo que sale de pantalla se retira hacia el lado por el que sale y vuelve a entrar */
+.rv { transition: opacity 240ms ease-out, transform 280ms var(--sale); transition-delay: 0ms; will-change: opacity, transform; }
+.rv.rv-in { transition: opacity 380ms var(--sale), transform 520ms var(--sale); transition-delay: var(--rv-d, 0ms); }
+.rv:not(.rv-in) { transform: translateY(22px) scale(0.965); }
+.rv.rv-arriba:not(.rv-in) { transform: translateY(-22px) scale(0.965); }
+.rejilla button.rv:not(.rv-in) { transform: translateY(26px) scale(0.92); }
+.rejilla button.rv.rv-arriba:not(.rv-in) { transform: translateY(-26px) scale(0.92); }
+.rejilla button.rv img, .portada.rv img { transition: transform 700ms var(--sale); transition-delay: 0ms; }
+.rejilla button.rv:not(.rv-in) img, .portada.rv:not(.rv-in) img { transform: scale(1.14); }

@@ -267,11 +267,14 @@ function avanzarCamino() {
 
 // ---------- Hoja: sigue al dedo y, al soltarla, un muelle la lleva a una de sus dos alturas ----------
 const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
-// Lo marcado con .rv aparece cuando entra en pantalla, una sola vez
+// Lo marcado con .rv aparece al entrar en pantalla y se retira al salir, todas las veces
 const ojo = 'IntersectionObserver' in window && !reducido ? new IntersectionObserver(entradas => entradas.forEach(e => {
-  if (e.isIntersecting) { e.target.classList.add('rv-in'); ojo.unobserve(e.target); }
-}), { rootMargin: '0px 0px -6% 0px', threshold: 0.06 }) : null;
-function revelar(raiz) { raiz.querySelectorAll('.rv:not(.rv-in)').forEach(el => ojo ? ojo.observe(el) : el.classList.add('rv-in')); }
+  const el = e.target;
+  if (!el.isConnected) return ojo.unobserve(el);
+  if (e.isIntersecting) el.classList.add('rv-in');
+  else { el.classList.toggle('rv-arriba', e.boundingClientRect.top < 0); el.classList.remove('rv-in'); }   // se va por donde sale: hacia arriba o hacia abajo
+}), { rootMargin: '-5% 0px -7% 0px', threshold: 0 }) : null;
+function revelar(raiz) { raiz.querySelectorAll('.rv').forEach(el => ojo ? ojo.observe(el) : el.classList.add('rv-in')); }
 // Los anillos se dibujan desde cero
 function dibujarAnillos(raiz) {
   if (reducido) return;
@@ -366,12 +369,56 @@ function arrastreHoja() {
 }
 
 // ---------- Navegación ----------
+// La gota de vidrio de la barra se coloca bajo la pestaña activa
+function gota(p = estado.pantalla) {
+  const barra = $('.barra'), bs = $$('.barra button'), g = $('#gota');
+  const w = (barra.clientWidth - 12) / bs.length, i = Math.max(0, bs.findIndex(b => b.dataset.ir === p));
+  g.style.width = `${w}px`; g.style.setProperty('--gx', `${i * w}px`);
+}
+// Se puede mantener el dedo y deslizar: la gota lo sigue, se estira con la velocidad y al soltar cae en la pestaña más cercana
+function arrastreBarra() {
+  const barra = $('.barra'), bs = $$('.barra button'), g = $('#gota');
+  let a = null;
+  const mover = e => {
+    if (!a || e.pointerId !== a.id) return;
+    if (Math.abs(e.clientX - a.x0) > 6) a.movido = true;
+    const x = Math.max(0, Math.min(a.w * (bs.length - 1), e.clientX - a.izq - a.w / 2));
+    const v = (e.clientX - a.ux) / Math.max(1, e.timeStamp - a.ut); a.ux = e.clientX; a.ut = e.timeStamp;
+    const estira = reducido ? 0 : Math.min(0.24, Math.abs(v) * 0.13);
+    g.style.setProperty('--gx', `${x}px`); g.style.setProperty('--gsx', 1 + estira); g.style.setProperty('--gsy', 1 - estira * 0.45);
+    clearTimeout(a.reposo); a.reposo = setTimeout(() => { g.style.setProperty('--gsx', 1); g.style.setProperty('--gsy', 1); }, 70);
+    const i = Math.round(x / a.w);
+    if (i !== a.i) { a.i = i; bs.forEach((b, k) => b.classList.toggle('sobre', k === i)); if (a.movido) navigator.vibrate?.(6); }
+  };
+  barra.addEventListener('pointerdown', e => {
+    if (e.button) return;
+    const r = barra.getBoundingClientRect();
+    a = { id: e.pointerId, izq: r.left + 6, w: (r.width - 12) / bs.length, x0: e.clientX, ux: e.clientX, ut: e.timeStamp, movido: false, i: -1 };
+    try { barra.setPointerCapture(e.pointerId); } catch {}
+    barra.classList.add('toca');
+    a.sigue = setTimeout(() => barra.classList.add('sigue'), 170);   // primero va hasta el dedo; después lo sigue sin retraso
+    mover(e);
+  });
+  barra.addEventListener('pointermove', mover);
+  const fin = e => {
+    if (!a || e.pointerId !== a.id) return;
+    const i = a.i; clearTimeout(a.sigue); clearTimeout(a.reposo); a = null;
+    barra.classList.remove('toca', 'sigue'); bs.forEach(b => b.classList.remove('sobre'));
+    g.style.setProperty('--gsx', 1); g.style.setProperty('--gsy', 1);
+    estado.barraT = performance.now();
+    if (e.type === 'pointercancel' || i < 0) return gota();
+    if (bs[i].dataset.ir === estado.pantalla) { gota(); window.scrollTo({ top: 0, behavior: reducido ? 'instant' : 'smooth' }); } else ir(bs[i].dataset.ir);
+  };
+  barra.addEventListener('pointerup', fin); barra.addEventListener('pointercancel', fin);
+  window.addEventListener('resize', () => gota());
+}
 function ir(p, opciones = {}) {
   estado.pantalla = p;
   $$('.pantalla').forEach(s => { s.hidden = s.dataset.pantalla !== p; });
   $$('.barra button').forEach(b => { if (b.dataset.ir === p) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.body.classList.toggle('en-obra', p === 'obra');
   $('.barra').classList.remove('oculta');
+  gota(p);
   if (p === 'avance') pintarBloques(opciones.bloque);
   if (p === 'obra') { visor?.ajustar(); medirHoja(); }
   if (p === 'docs') requestAnimationFrame(avanzarCamino);
@@ -491,7 +538,7 @@ function eventos() {
       if (document.body.classList.contains('limpia')) return $('#ampliar').click();   // con solo la maqueta, el botón devuelve los paneles
       return menu(t.getAttribute('aria-expanded') === 'true' ? null : t.dataset.menu);
     }
-    if (t.dataset.ir) return ir(t.dataset.ir);
+    if (t.dataset.ir) { if (t.closest('.barra') && performance.now() - (estado.barraT || -1e9) < 600) return; return ir(t.dataset.ir); }   // el dedo ya lo ha resuelto la barra
     if (t.dataset.bloque) return ir('avance', { bloque: t.dataset.bloque });
     if (t.dataset.cap) { seleccionar(t.dataset.cap); if (estado.sel) { moverHoja(false); const k = estado.sel; setTimeout(() => visor?.enfocar(k), 150); } return; }
     if (t.dataset.ver) { ir('obra'); moverHoja(false); estado.sel = null; seleccionar(t.dataset.ver); const k = t.dataset.ver; setTimeout(() => visor?.enfocar(k), 150); return; }
@@ -603,7 +650,7 @@ async function iniciar() {
   $('#corte').innerHTML = NIVELES.slice().reverse().map(n => `<option value="${n}">${NOMBRE_NIVEL[n]}</option>`).join('');
 
   pintarResumen(); pintarCambios(); pintarCarrusel(); pintarGaleria(); pintarDocs();
-  eventos(); instalacion(); arrastreHoja();
+  eventos(); instalacion(); arrastreHoja(); arrastreBarra(); gota();
   document.body.classList.add('en-obra');
 
   try {
