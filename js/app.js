@@ -98,8 +98,34 @@ function pintarResumen() {
   $('#hero').innerHTML = `<strong class="c-num"><span id="gen-num">${pct(estado.genMostrado, 2)}</span><small>%</small></strong><span class="c-sub">${cuando}</span>`;
   const est = inf.simulacion || ENTREGA.estimada;
   $('#llaves').innerHTML = `<strong>${faltan.toLocaleString('es-ES')}</strong><span>días${est ? ' est.' : ''}</span>`;
-  $('#llaves').setAttribute('aria-label', `${faltan} días para las llaves${est ? ' (estimado)' : ''}`);
+  $('#llaves').setAttribute('aria-label', `${faltan} días para las llaves${est ? ' (estimado)' : ''}. Ver otras maneras de contarlo`);
+  pintarDias(faltan, !!inf.simulacion);
   contar(estado.genMostrado, inf.general, estado.durMes ?? 1400);
+}
+
+// Lo que falta para las llaves, contado de otras maneras: unas útiles y otras para tomárselo con humor.
+function pintarDias(n, sim) {
+  const num = (v, dec = 0) => v.toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  const semanas = n / 7, meses = n / 30.44;
+  const fila = ([v, que, nota]) => `<li><b>${v}</b><span>${que}${nota ? `<small>${nota}</small>` : ''}</span></li>`;
+  const serias = [
+    [num(meses, 1), 'meses', meses >= 12 ? `${num(n / 365.25, 1)} años, dicho rápido` : ''],
+    [num(Math.round(semanas)), 'semanas', ''],
+    [num(Math.floor(semanas)), 'fines de semana', 'para ir a ver cómo va la grúa'],
+    [num(Math.max(0, Math.round(meses))), 'informes de obra', 'uno al mes, si no se despistan'],
+    [num(Math.round(n / 29.53)), 'lunas llenas', ''],
+  ];
+  const comicas = [
+    [num(Math.floor(semanas)), 'tortillas de patata', 'una cada domingo, con cebolla'],
+    [num(Math.floor(semanas)), 'lunes', 'lo sentimos, también cuentan'],
+    [num(n * 2), 'cafés', 'a dos al día, sin contar los de la mudanza'],
+    [num(Math.round(n / 45)), 'visitas a Ikea', '«solo a mirar»'],
+    [num(n * 3), 'veces que te preguntarán «¿y la casa qué?»', 'cálculo conservador'],
+  ];
+  const cuando = sim ? 'Con el avance simulado' : `Entrega prevista: ${ENTREGA.fecha.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}${ENTREGA.estimada ? ' (estimada)' : ''}`;
+  $('#menu-dias').innerHTML = `<p class="dias-cab"><strong>${num(n)}</strong> días para las llaves<small>${cuando}</small></p>
+    <p class="menu-tit">O dicho de otra forma</p><ul class="dias-l">${serias.map(fila).join('')}</ul>
+    <p class="menu-tit">Para llevarlo con humor</p><ul class="dias-l humor">${comicas.map(fila).join('')}</ul>`;
 }
 
 // El avance general sube contando, al ritmo de la maqueta.

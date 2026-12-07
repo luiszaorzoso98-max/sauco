@@ -40,7 +40,7 @@
     @keyframes arranque-fuera { to { opacity: 0; visibility: hidden; } }
     @media (prefers-color-scheme: dark) { html, #arranque { background: #141712; } }
   </style>
-  <link rel="stylesheet" href="styles.css?v=0.9.23">
+  <link rel="stylesheet" href="styles.css?v=0.9.24">
 </head>
 <body>
   <div id="arranque" aria-hidden="true"><img src="iconos/sauco-s-180.png" alt="" width="84" height="84"></div>
@@ -57,7 +57,7 @@
             <button type="button" class="play" id="play" aria-pressed="false" aria-label="Reproducir la obra desde el principio"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.8v10.4a.6.6 0 0 0 .9.5l8.3-5.2a.6.6 0 0 0 0-1L5.4 2.3a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg></button>
             <div class="mes-c"><div class="hero-c" id="hero" aria-label="Avance general"></div><span class="mes-via" id="mes-via" aria-hidden="true"></span></div><select id="mes" hidden aria-hidden="true" tabindex="-1"></select>
           </div>
-          <div class="dias-c vidrio" id="llaves"></div>
+          <button type="button" class="dias-c vidrio" id="llaves" data-menu="menu-dias" aria-expanded="false" aria-controls="menu-dias"></button>
         </div>
         <div class="menu vidrio izq" id="menu-izq" role="group" aria-label="Novedades, bloques y estilos" inert>
           <button type="button" class="menu-fila" data-panel="mes" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l1.9 4.6 4.6 1.9-4.6 1.9L10 15.5l-1.9-4.6L3.5 9l4.6-1.9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 14.5v3M14.5 16h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Novedades del mes</span></button>
@@ -71,6 +71,7 @@
             <button type="button" data-estilo="nevada" aria-pressed="false"><i></i><span>Nevada</span></button>
           </div>
         </div>
+        <div class="menu vidrio dias" id="menu-dias" role="group" aria-label="Otras maneras de contar lo que falta" inert></div>
         <div class="menu vidrio der" id="menu-der" role="group" aria-label="Opciones de vista" inert>
           <button type="button" class="menu-fila" id="vista" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3 3 7l7 4 7-4zM3 11l7 4 7-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Vista en planta</span></button>
           <button type="button" class="menu-fila" id="momento" data-momento-actual="dia"><svg class="i-dia" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 1.8v2.2M10 16v2.2M1.8 10h2.2M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><svg class="i-atardecer" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 13a5 5 0 0 1 10 0M2 13h16M4 16.5h12M10 3v2.5M4.5 6.5l1.5 1.5M15.5 6.5 14 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><svg class="i-noche" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 12.6A6.5 6.5 0 0 1 7.4 4.5a6.5 6.5 0 1 0 8.1 8.1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Luz: de día</span></button>
@@ -204,6 +205,6 @@
   <script src="vendor/OrbitControls.js"></script>
   <script src="vendor/BufferGeometryUtils.js"></script>
   <script src="vendor/RoomEnvironment.js"></script>
-  <script type="module" src="js/app.js?v=0.9.23"></script>
+  <script type="module" src="js/app.js?v=0.9.24"></script>
 </body>
 </html>
