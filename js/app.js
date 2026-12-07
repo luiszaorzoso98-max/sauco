@@ -17,12 +17,14 @@ const HITOS = [
   { f:'2026-10-15', t:'Pólizas individuales del seguro de afianzamiento', d:'Garantía de las cantidades aportadas por cada socio.' },
   { f:'2026-09-17', t:'Comunicado de avances', d:'Estado de la promoción en septiembre.' },
   { f:'2026-08-06', t:'Actualización del estado de la promoción', d:'' },
+  { f:'2026-07-23', t:'Recibida la Etapa 1 de Los Berrocales', d:'El Ayuntamiento recibe la urbanización de la primera etapa del barrio. Fuente: losberrocales.es.' },
   { f:'2026-07-22', t:'Actualización del estado de la promoción', d:'' },
   { f:'2026-06-22', t:'Planta baja actualizada (junio 2026)', d:'Plano de la planta baja con los cambios de junio.' },
   { f:'2026-06-18', t:'Normas de la promoción', d:'Versión de diciembre de 2024.' },
   { f:'2026-06-15', t:'Licencia de obras', d:'Expediente 350/2026/19324.', clave:true },
   { f:'2026-05-26', t:'Actualización del estado de la promoción', d:'' },
   { f:'2026-04-17', t:'Acta y presentación de la asamblea general', d:'Asamblea general ordinaria del 23 de marzo de 2026.' },
+  { f:'2026-04-09', t:'Autorizado edificar a la vez que se urbaniza la Etapa 3', d:'Permite construir Sauco mientras se terminan las calles de su etapa. Fuente: losberrocales.es.' },
   { f:'2026-03-06', t:'Convocatoria de la asamblea general', d:'Con el escrito de delegación de voto.' },
 ];
 
@@ -635,6 +637,16 @@ function instalacion() {
   }
 }
 
+// Plano de situación: se carga aparte y se puede acercar a la manzana
+async function situacion() {
+  const caja = $('#sitio-mapa'), b = $('#sitio-zoom');
+  try { caja.insertAdjacentHTML('afterbegin', await (await fetch('datos/situacion.svg')).text()); } catch { caja.hidden = true; }
+  b.addEventListener('click', () => {
+    const cerca = caja.classList.toggle('cerca');
+    b.setAttribute('aria-pressed', String(cerca)); b.textContent = cerca ? 'Ver la etapa' : 'Ver la manzana';
+  });
+}
+
 // ---------- Arranque ----------
 async function iniciar() {
   try {
@@ -650,7 +662,7 @@ async function iniciar() {
   $('#corte').innerHTML = NIVELES.slice().reverse().map(n => `<option value="${n}">${NOMBRE_NIVEL[n]}</option>`).join('');
 
   pintarResumen(); pintarCambios(); pintarCarrusel(); pintarGaleria(); pintarDocs();
-  eventos(); instalacion(); arrastreHoja(); arrastreBarra(); gota();
+  eventos(); instalacion(); arrastreHoja(); arrastreBarra(); gota(); situacion();
   document.body.classList.add('en-obra');
 
   try {

@@ -50,6 +50,7 @@
         <div class="menu vidrio izq" id="menu-izq" role="group" aria-label="Novedades, bloques y estilos" inert>
           <button type="button" class="menu-fila" data-panel="mes" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l1.9 4.6 4.6 1.9-4.6 1.9L10 15.5l-1.9-4.6L3.5 9l4.6-1.9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 14.5v3M14.5 16h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Novedades del mes</span></button>
           <button type="button" class="menu-fila" data-panel="bloques" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="11" y="3" width="6" height="6" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="3" y="11" width="6" height="6" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="11" y="11" width="6" height="6" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><span>Avance por bloques</span></button>
+          <button type="button" class="menu-fila" data-panel="sitio" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5s5.2-4.6 5.2-8.6a5.2 5.2 0 0 0-10.4 0c0 4 5.2 8.6 5.2 8.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="10" cy="8.8" r="1.9" fill="currentColor"/></svg><span>Dónde está</span></button>
           <p class="menu-tit">Estilo de la maqueta</p>
           <div class="muestras" role="group" aria-label="Estilo de la maqueta">
             <button type="button" data-estilo="hiper" aria-pressed="true"><i></i><span>Hiperreal</span></button>
@@ -88,6 +89,24 @@
             <div class="seccion-titulo"><h2>Este mes</h2><span id="mes-etq" class="sutil"></span></div>
             <div id="cambios"></div>
             <section class="tarjeta instalar" id="instalar" hidden></section>
+          </section>
+          <section class="panel" data-panel="sitio" hidden>
+            <div class="seccion-titulo"><h2>Dónde está</h2><span class="sutil">Etapa 3 · Los Berrocales</span></div>
+            <div class="sitio-mapa" id="sitio-mapa"><button type="button" class="sitio-zoom" id="sitio-zoom" aria-pressed="false">Ver la manzana</button></div>
+            <dl class="sitio-datos">
+              <div><dt>Parcela</dt><dd>RC-6.10.1 y 6.10.2</dd></div>
+              <div><dt>Altura permitida</dt><dd>5 plantas + ático</dd></div>
+              <div><dt>Suelo</dt><dd>5.449 m²</dd></div>
+              <div><dt>Edificable</dt><dd>9.583 m²</dd></div>
+            </dl>
+            <p class="sitio-txt">Da a cuatro calles: al sur, la <b>Av. de Paloma Gómez Borrero</b>, el eje que lleva a la plaza central; al este, la <b>C. de Torrejón de Ardoz</b>, con rotonda en la esquina; al oeste, la <b>C. de Velilla de San Antonio</b>; y al norte, la <b>C. de Villaviciosa de Odón</b>. La A-3 y la M-50 quedan a 1,6 km en línea recta.</p>
+            <div class="sitio-urb">
+              <div class="sitio-urb-cab"><span>Urbanización de la Etapa 3</span><strong>80,8 %</strong></div>
+              <div class="sitio-barra"><i style="--p: 0.8077"></i></div>
+              <p>Recepción prevista en abril de 2027. Hasta entonces las calles siguen en obras.</p>
+            </div>
+            <a class="sitio-ir" href="https://www.google.com/maps/search/?api=1&amp;query=40.376608,-3.572306" target="_blank" rel="noopener">Abrir en Mapas</a>
+            <p class="sitio-fuente">Plano de parcelas de losberrocales.es y callejero © OpenStreetMap. Consultado el 7 dic 2026. Posición con ±10 m.</p>
           </section>
           <section class="panel" data-panel="bloques" hidden>
             <div class="seccion-titulo"><h2>Por bloques</h2><button type="button" class="enlace" data-ir="avance">Ver todo</button></div>

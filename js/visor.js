@@ -1,6 +1,6 @@
 // Visor 3D: maqueta de la promoción que se colorea con el avance de cada capítulo.
 // Usa THREE, OrbitControls, BufferGeometryUtils y RoomEnvironment (vendor/, cargados como scripts clásicos).
-import { C, PARCELA, NIVELES, CAPS, ENTORNO, PLANTAS, fachada, desplazar, POR_CLAVE, PISCINA } from './modelo.js';
+import { C, PARCELA, NIVELES, CAPS, ENTORNO, PLANTAS, fachada, desplazar, POR_CLAVE, PISCINA, SITIO } from './modelo.js';
 
 const T = window.THREE;
 const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -307,6 +307,27 @@ export class Visor {
       e.arboles.filter((_, i) => i % 2 === 0).map(([x, z], i) => [x, 0.14, z, 0.9, 0.95 + (i % 3) * 0.08, 0.9, i]));
     this._instancias(g, this.GEO.cipres, mat(0xffffff, { vertexColors: true, roughness: 1 }),
       e.arboles.filter((_, i) => i % 2 === 1).map(([x, z], i) => [x, 0.14, z, 1, 0.9 + (i % 3) * 0.12, 1, i]));
+    // Nombres reales de las calles, pintados en el asfalto, y rosa con el norte verdadero en el cruce noreste
+    const pintura = (ancho, alto, dibujar) => {
+      const cv = document.createElement('canvas'); cv.width = ancho; cv.height = alto; dibujar(cv.getContext('2d'));
+      const tx = new T.CanvasTexture(cv); tx.encoding = T.sRGBEncoding; tx.anisotropy = 8;
+      return new T.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0.82, depthWrite: false });
+    };
+    const rotulo = (txt, x, z, giro) => {
+      const pl = new T.Mesh(new T.PlaneGeometry(34, 2.4), pintura(1024, 72, c => {
+        c.font = '600 44px -apple-system, "Helvetica Neue", Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff';
+        c.fillText(txt.toUpperCase(), 512, 38, 1000);
+      }));
+      pl.position.copy(P(x, 0.05, z)); pl.rotation.set(-Math.PI / 2, 0, giro); pl.renderOrder = 2; g.add(pl);
+    };
+    rotulo(SITIO.calles.n, 62, -12.1, 0); rotulo(SITIO.calles.s, 17, 90.1, 0);
+    rotulo(SITIO.calles.o, -12.6, 62, -Math.PI / 2); rotulo(SITIO.calles.e, 90.1, 17, -Math.PI / 2);
+    const rosa = new T.Mesh(new T.PlaneGeometry(9, 9), pintura(256, 256, c => {
+      c.strokeStyle = c.fillStyle = '#fff'; c.lineWidth = 7; c.beginPath(); c.arc(128, 140, 92, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.moveTo(128, 62); c.lineTo(160, 196); c.lineTo(128, 172); c.lineTo(96, 196); c.closePath(); c.fill();
+      c.font = '700 50px -apple-system, "Helvetica Neue", Arial, sans-serif'; c.textAlign = 'center'; c.fillText('N', 128, 44);
+    }));
+    rosa.position.copy(P(87.25, 0.05, -9.25)); rosa.rotation.set(-Math.PI / 2, 0, SITIO.giroNorte * Math.PI / 180); rosa.renderOrder = 2; g.add(rosa);
     // Rotondas: anillo de asfalto, bordillo de ladrillo, isleta de césped con árboles y escultura
     e.rotondas.forEach(([x, z]) => {
       const disco = (r, alto, y, material, lados = 64) => { const d = new T.Mesh(new T.CylinderGeometry(r, r, alto, lados), material); d.position.copy(P(x, y, z)); d.receiveShadow = true; g.add(d); return d; };

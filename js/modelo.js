@@ -328,6 +328,15 @@ export const CAPS = [
 ];
 export const POR_CLAVE = Object.fromEntries(CAPS.map(c => [c.k, c]));
 
+// ---------- Situación real ----------
+// Manzana 6.10 de la Etapa 3 de Los Berrocales: parcelas RC-6.10.1 y RC-6.10.2 (la 6.10.3, en el centro del lado sur, es de otra promoción).
+// Sale de casar el plano de parcelas de losberrocales.es con OpenStreetMap (8 rotondas, error < 8 m; diciembre de 2026).
+// El «norte» de los ejes de este fichero es el de ese plano: el norte verdadero queda 32,5° a su izquierda.
+export const SITIO = {
+  lat: 40.376608, lon: -3.572306, giroNorte: 32.5,
+  calles: { n: 'C. de Villaviciosa de Odón', s: 'Av. de Paloma Gómez Borrero', o: 'C. de Velilla de San Antonio', e: 'C. de Torrejón de Ardoz' },
+};
+
 // ---------- Entorno fijo (no son capítulos): calles, manzanas vecinas, farolas, coches, árboles de calle y grúas ----------
 export const ENTORNO = {
   calles: [[-16,93.5,-15,-3.5],[-16,93.5,81,93.5],[-16,-3.5,-15,93.5],[81,93.5,-15,93.5]],   // [x0,x1,z0,z1]
@@ -339,6 +348,6 @@ export const ENTORNO = {
            [83,42,0,'#FFFFFF'],[22,83,1,'#6B7075'],[44,83,1,'#FFFFFF'],[66,83,1,'#B23A30'],[30,-5.5,1,'#E6E6E6'],[52,-5.5,1,'#3A3E42']],
   arboles: [[-1.8,4],[-1.8,22],[-1.8,40],[-1.8,60],[79.3,20],[79.3,42],[79.3,58],[20,79.3],[40,79.3],[60,79.3],[20,-1.8],[42,-1.8],[60,-1.8]],
   gruas: [[38, 33, 0.35], [62, 56, 2.2]],   // x, z, giro de la pluma
-  // Rotondas en los cruces de las esquinas noroeste (la del chaflán grande) y sureste, según el plano de situación
+  // Rotondas en las esquinas noroeste y sureste. La del sureste (Paloma Gómez Borrero con Torrejón de Ardoz) está en el plano oficial; la del noroeste no
   rotondas: [[-9.75, -9.25], [87.25, 87.25]],
 };
