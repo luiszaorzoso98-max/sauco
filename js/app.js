@@ -673,6 +673,11 @@ function instalacion() {
     guia.hidden = false; guia.scrollTop = 0;
     requestAnimationFrame(() => guia.classList.add('abierta'));
   };
+  // Si una captura no llega a la primera (pasa justo mientras la app se actualiza por debajo), se pide otra vez
+  guia.addEventListener('error', e => {
+    const im = e.target; if (im.tagName !== 'IMG' || im.dataset.otra) return;
+    im.dataset.otra = '1'; setTimeout(() => { im.src = `${im.getAttribute('src')}?r=1`; }, 1200);
+  }, true);
   guia.addEventListener('click', async e => {
     const b = e.target.closest('[data-guia]'); if (!b) return;
     if (b.dataset.guia === 'instalar' && evento) { evento.prompt(); const r = await evento.userChoice; evento = null; if (r.outcome === 'accepted') caja.hidden = true; }
