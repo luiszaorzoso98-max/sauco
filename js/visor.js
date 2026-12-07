@@ -14,9 +14,9 @@ export const ESTILOS = {
   // Hiperrealista: solo lo que ya está construido, sol duro, reflejos y sombras marcadas
   hiper:    { nombre: 'Hiperrealista', cielo: 0.12, sol: 0.62, exposicion: 1.05, entorno: 0.18, terreno: 0x8F9684, tierra: [0x8A6C47, 0x987950],
               arista: '#8E968F', opArista: 0, opAristaHecho: 0, fantasma: [0xF4F6F8, 0], opInst: 0, fov: 30, calle: true, plano: false },
-  // Clásico: la obra real con el edificio futuro en transparente
-  realista: { nombre: 'Clásico', cielo: 0.4, sol: 1.45, exposicion: 0.78, entorno: 0.55, terreno: 0xBDB8AC, tierra: [0x9C7F57, 0xAA8B60],
-              arista: '#8E968F', opArista: 0.16, opAristaHecho: 0, fantasma: [0xF4F6F8, 0.14], fov: 34, calle: true, plano: false },
+  // Maqueta: el edificio completo en blanco, cada capítulo con su color y la planta dibujada en el suelo
+  maqueta:  { nombre: 'Maqueta', cielo: 0.6, sol: 1.2, exposicion: 1, entorno: 0.6, terreno: 0xC9C3B1, tierra: [0xA88F68, 0xB49B74],
+              arista: '#6F786C', opArista: 0.42, opAristaHecho: 0.42, fantasma: [0xffffff, 0.06], opInst: 0.16, fov: 36, colorMaqueta: true, plano: true },
   // Neón: holograma de líneas luminosas sobre negro
   neon:     { nombre: 'Neón', cielo: 0.7, sol: 0.3, exposicion: 1.1, entorno: 0.12, terreno: 0x05070F, tierra: [0x0B1026, 0x080C1C],
               arista: '#35F2FF', opArista: 0.5, opAristaHecho: 1, fantasma: [0xFF3DCB, 0.05], opInst: 0.3, fov: 40, relleno: 0x0C1436, bruma: 0x05070F,
@@ -136,7 +136,7 @@ export class Visor {
     this.corte = NIVELES.length - 1;
     this.sucio = true;
     this.animaciones = new Set();
-    this.est = ESTILOS.realista;
+    this.est = ESTILOS.hiper;
 
     const movil = Math.min(screen.width, screen.height) < 600;
     const r = this.render = new T.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -363,7 +363,7 @@ export class Visor {
   seleccionar(k) { this.sel = k; this.pintar(); }
   cortar(nivel) { this.corte = NIVELES.indexOf(nivel); this.pintar(); }
   estilo(nombre) {
-    const s = this.est = ESTILOS[nombre] || ESTILOS.realista;
+    const s = this.est = ESTILOS[nombre] || ESTILOS.hiper;
     this.cielo.intensity = s.cielo; this.sol.intensity = s.sol; this.sol.castShadow = !s.sinSombras;
     this.render.toneMappingExposure = s.exposicion;
     this.escena.traverse(o => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; ms.forEach(mt => { if (mt.envMapIntensity !== undefined) mt.envMapIntensity = s.entorno; }); });

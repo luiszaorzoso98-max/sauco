@@ -80,15 +80,11 @@ function pintarResumen() {
   const d = prev ? inf.general - prev.general : null;
     const faltan = Math.max(0, Math.ceil((ENTREGA.fecha - Date.now()) / 864e5));
   // En las esquinas de abajo: la cifra de avance y los días que faltan para las llaves
-  const plazo = Math.min(1, Math.max(0, (Date.now() - INICIO_OBRA) / (ENTREGA.fecha - INICIO_OBRA))), L = 2 * Math.PI * 18;
   const sub = inf.simulacion ? `Simulación · ${faseDe(inf.general)}` : d == null ? 'Primer informe' : `${delta(d)} pts este mes`;
   const [mesNom, mesAno] = inf.etiqueta.split(' ');
   $('#mes-txt').textContent = inf.simulacion ? 'Sim.' : mesNom.slice(0, 3); $('#mes-ano').textContent = inf.simulacion ? 'ejemplo' : mesAno || '';
-  $('#hero').innerHTML = `<p class="h-cifra"><span id="gen-num">${pct(estado.genMostrado, 2)}</span><small>%</small></p><span class="dato-sub">${inf.simulacion ? sub : `de la obra · ${sub}`}</span>`;
-  $('#llaves').innerHTML = `
-    <div class="h-anillo" title="Plazo transcurrido"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18"/><circle class="arco" cx="22" cy="22" r="18" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - Math.max(0.02, plazo))}"/></svg>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m11 12 8.5-8.5M16 7l2.5 2.5M13.5 9.5l2 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></div>
-    <div><strong class="num">${faltan.toLocaleString('es-ES')} días</strong><span class="dato-sub">para las llaves${ENTREGA.estimada ? ' (est.)' : ''}</span></div>`;
+  $('#hero').innerHTML = `<strong class="c-num"><span id="gen-num">${pct(estado.genMostrado, 2)}</span><small>%</small></strong><span class="c-sub">${inf.simulacion ? sub : `obra hecha${d == null ? '' : ` · ${delta(d)} pts`}`}</span>`;
+  $('#llaves').innerHTML = `<strong class="c-num">${faltan.toLocaleString('es-ES')}<small>días</small></strong><span class="c-sub">para las llaves${ENTREGA.estimada ? ' (est.)' : ''}</span>`;
   contar(estado.genMostrado, inf.general, estado.durMes ?? 1400);
 }
 
@@ -304,14 +300,14 @@ function medirHoja() {
   ponerHoja(hoja.alta ? hoja.arriba : hoja.tope);
   hoja.lista = true;
   // Las etiquetas de la maqueta no se pintan detrás de la cabecera ni de los datos de abajo
-  const lienzo = $('#lienzo').getBoundingClientRect(), pie = $('.pie-obra').getBoundingClientRect();
-  if (visor && lienzo.height && pie.height) visor.margen = [46, lienzo.bottom - pie.top + 12];
+  const lienzo = $('#lienzo').getBoundingClientRect(), pie = $('.base-obra').getBoundingClientRect();
+  if (visor && lienzo.height && pie.height) visor.margen = [74, lienzo.bottom - pie.top + 12];
 }
 function moverHoja(alta, v0 = 0, rebote = false) {
   const el = $('#hoja'), fin = alta ? hoja.arriba : hoja.tope;
   hoja.alta = alta; el.dataset.hoja = alta ? 'alta' : 'baja';
   $('#tirador').setAttribute('aria-expanded', String(alta));
-  $$('.accesos [data-panel]').forEach(b => b.setAttribute('aria-pressed', String(alta && b.dataset.panel === hoja.panel)));
+  $$('.menu [data-panel]').forEach(b => b.setAttribute('aria-pressed', String(alta && b.dataset.panel === hoja.panel)));
   if (!alta) $('#detalle').scrollTop = 0;
   cancelAnimationFrame(hoja.id);
   if (reducido || !hoja.lista) return ponerHoja(fin);
@@ -441,8 +437,8 @@ function simular(activar) {
   $('#simulador').hidden = !activar;
   const b = $('#simular');
   b.setAttribute('aria-pressed', String(activar));
-  b.querySelector('span').textContent = activar ? 'Obra real' : 'Simular';
-  abanico(false);
+  b.querySelector('span').textContent = activar ? 'Salir' : 'Simular';
+  menu(null);
   $('#mes').disabled = activar;
   pintarSimulador();
   if (activar) moverHoja(false);
@@ -450,10 +446,10 @@ function simular(activar) {
   cambiarMes(estado.informes.length - 1, 2400);
   aviso(activar ? 'Mueve la barra naranja para simular' : 'De vuelta al último informe');
 }
-// Estilos de maqueta: cuatro círculos que se despliegan junto al botón
-function abanico(abrir) {
-  const b = $('#btn-estilo'), a = $('#abanico');
-  b.setAttribute('aria-expanded', String(abrir)); a.classList.toggle('abierto', abrir); a.inert = !abrir;
+// Menús de las esquinas: se abre uno cada vez; sin nombre, se cierran todos
+function menu(id) {
+  $$('.menu').forEach(m => { const si = m.id === id; m.classList.toggle('abierto', si); m.inert = !si; });
+  $$('[data-menu]').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.menu === id)));
 }
 function pintarSimulador() {
   $('#sim-pct').value = estado.simPct;
@@ -471,13 +467,13 @@ function moverSimulador(v) {
   });
 }
 // ---------- Estilo de la maqueta (prueba para elegir) ----------
-const NOMBRE_ESTILO = { hiper: 'Hiperrealista: solo lo construido', realista: 'Clásico', neon: 'Neón', boceto: 'Boceto a tinta' };
+const NOMBRE_ESTILO = { hiper: 'Hiperrealista: solo lo construido', maqueta: 'Maqueta: el edificio completo', neon: 'Neón', boceto: 'Boceto a tinta' };
 function ponerEstilo(nombre, avisar = true) {
-  if (!NOMBRE_ESTILO[nombre]) nombre = 'realista';
+  if (!NOMBRE_ESTILO[nombre]) nombre = 'hiper';
   if (avisar) aviso(NOMBRE_ESTILO[nombre]);
-  $$('.estilos button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.estilo === nombre)));
+  $$('button[data-estilo]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.estilo === nombre)));
   $('#maqueta').dataset.estilo = nombre;
-  $('#vista').setAttribute('aria-label', 'Cambiar a vista en planta'); $('#vista').setAttribute('aria-pressed', 'false');
+  $('#vista').setAttribute('aria-pressed', 'false'); $('#vista span').textContent = 'Vista en planta';
   visor?.estilo(nombre);
   try { localStorage.setItem('sauco.estilo', nombre); } catch {}
 }
@@ -489,7 +485,12 @@ function rellenarMeses() {
 function eventos() {
   document.addEventListener('click', ev => {
     const t = ev.target.closest('button, [data-ir]');
+    if (!ev.target.closest('.menu, [data-menu]')) menu(null);
     if (!t) return;
+    if (t.dataset.menu) {
+      if (document.body.classList.contains('limpia')) return $('#ampliar').click();   // con solo la maqueta, el botón devuelve los paneles
+      return menu(t.getAttribute('aria-expanded') === 'true' ? null : t.dataset.menu);
+    }
     if (t.dataset.ir) return ir(t.dataset.ir);
     if (t.dataset.bloque) return ir('avance', { bloque: t.dataset.bloque });
     if (t.dataset.cap) { seleccionar(t.dataset.cap); if (estado.sel) { moverHoja(false); const k = estado.sel; setTimeout(() => visor?.enfocar(k), 150); } return; }
@@ -499,14 +500,14 @@ function eventos() {
     if (t.id === 'play') return reproducir();
     if (t.id === 'info-leyenda') {
       const l = $('#leyenda'), ver = l.hidden;
-      l.hidden = !ver; t.setAttribute('aria-expanded', String(ver));
+      l.hidden = !ver; t.setAttribute('aria-expanded', String(ver)); menu(null);
       clearTimeout(estado.leyendaT); if (ver) estado.leyendaT = setTimeout(() => { l.hidden = true; t.setAttribute('aria-expanded', 'false'); }, 5000);
       return;
     }
     if (t.id === 'momento') {
       const orden = ['dia', 'atardecer', 'noche'], sig = orden[(orden.indexOf(visor?.mom || 'dia') + 1) % 3];
       visor?.momento(sig); $('#maqueta').dataset.momento = sig;
-      t.setAttribute('aria-label', { dia: 'Día', atardecer: 'Atardecer', noche: 'Noche' }[sig]); t.dataset.momentoActual = sig;
+      t.querySelector('span').textContent = { dia: 'Luz: de día', atardecer: 'Luz: atardecer', noche: 'Luz: de noche' }[sig]; t.dataset.momentoActual = sig;
       aviso({ dia: 'De día', atardecer: 'Al atardecer', noche: 'De noche' }[sig]); return;
     }
     if (t.id === 'resaltar') {
@@ -514,8 +515,8 @@ function eventos() {
       t.setAttribute('aria-pressed', String(on)); visor?.resaltarAvance(on);
       aviso(on ? 'Avance resaltado en naranja' : 'Obra tal cual, sin resaltar'); return;
     }
-    if (t.dataset.panel) { abanico(false); return abrirPanel(t.dataset.panel); }
-    if (t.dataset.estilo) { ponerEstilo(t.dataset.estilo); return abanico(false); }
+    if (t.dataset.panel) { menu(null); return abrirPanel(t.dataset.panel); }
+    if (t.dataset.estilo) return ponerEstilo(t.dataset.estilo);
     if (t.id === 'simular') return simular(!estado.sim);
     if (t.dataset.plegar !== undefined) {
       const extra = t.nextElementSibling, abierto = extra.hidden;
@@ -524,10 +525,9 @@ function eventos() {
     if (t.id === 'vista') {
       const planta = visor?.vistaActual !== 'planta';
       visor?.vista(planta ? 'planta' : 'aerea');
-      t.setAttribute('aria-pressed', String(planta)); t.setAttribute('aria-label', planta ? 'Cambiar a vista aérea' : 'Cambiar a vista en planta');
+      t.setAttribute('aria-pressed', String(planta)); t.querySelector('span').textContent = planta ? 'Vista aérea' : 'Vista en planta'; menu(null);
       aviso(planta ? 'Vista en planta' : 'Vista aérea'); return;
     }
-    if (t.id === 'btn-estilo') return abanico(t.getAttribute('aria-expanded') !== 'true');
     if (t.dataset.foto) return abrirFoto(+t.dataset.foto, t);
     if (t.id === 'foto-cerrar') return cerrarFoto();
     if (t.id === 'foto-ant') return abrirFoto(estado.foto - 1);
@@ -535,12 +535,13 @@ function eventos() {
     if (t.id === 'ampliar') {
       // Solo la maqueta: se retiran la cabecera, la hoja y la barra
       const on = document.body.classList.toggle('limpia');
-      t.setAttribute('aria-label', on ? 'Volver a mostrar los paneles' : 'Pantalla completa'); t.setAttribute('aria-pressed', String(on));
+      t.setAttribute('aria-pressed', String(on)); menu(null); if (on) aviso('Toca el botón de arriba a la derecha para volver');
       if (on) { if (visor) visor.margen = [58, 56]; } else medirHoja();
       return;
     }
   });
   $('#mes').addEventListener('change', e => cambiarMes(+e.target.value));
+  $('#lienzo').addEventListener('pointerdown', () => menu(null));
   let ultimaY = 0;
   window.addEventListener('scroll', () => {
     const y = window.scrollY, barra = $('.barra');
@@ -614,7 +615,7 @@ async function iniciar() {
     $('#cargando').classList.add('fuera');
     if (location.hostname === 'localhost') window.__visor = visor;   // solo para revisar en el Mac
     let guardado = null; try { guardado = localStorage.getItem('sauco.estilo'); } catch {}
-    if (guardado && guardado !== 'realista') ponerEstilo(guardado, false);
+    ponerEstilo(guardado || 'hiper', false);
   } catch (e) {
     $('#cargando').textContent = 'Este dispositivo no puede mostrar la maqueta 3D.';
     console.error(e);
