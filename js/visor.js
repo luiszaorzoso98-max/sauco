@@ -1,6 +1,6 @@
 // Visor 3D: maqueta de la promoción que se colorea con el avance de cada capítulo.
 // Usa THREE, OrbitControls, BufferGeometryUtils y RoomEnvironment (vendor/, cargados como scripts clásicos).
-import { C, PARCELA, NIVELES, CAPS, ENTORNO, PLANTAS, fachada, desplazar, POR_CLAVE, PISCINA, SITIO } from './modelo.js';
+import { C, PARCELA, NIVELES, CAPS, ENTORNO, PLANTAS, fachada, desplazar, POR_CLAVE, PISCINA, SITIO, NUCLEOS, YCUB } from './modelo.js';
 
 const T = window.THREE;
 const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -567,7 +567,7 @@ export class Visor {
       const tx = new T.CanvasTexture(cv); tx.encoding = T.sRGBEncoding; return tx;
     };
     this.portales = new T.Group();
-    [[29.7, 1.5, 'n'], [60.4, 1.5, 'n'], [2, 29.4, 'w'], [2, 59, 'w'], [77, 37.9, 'e'], [77, 64, 'e']].forEach(([x, z, lado], i) => {
+    [[2, 59, 'w'], [2, 29.4, 'w'], [29.7, 1.5, 'n'], [60.4, 1.5, 'n'], [77, 37.9, 'e'], [77, 64, 'e']].forEach(([x, z, lado], i) => {
       const g = new T.Group(), rot = { n: 0, w: Math.PI / 2, e: -Math.PI / 2 }[lado];
       const pieza = (w, h, d, px, py, pz, color, extra = {}) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), mat(color, extra)); b.position.set(px, py, pz); b.castShadow = true; g.add(b); };
       pieza(4.2, 0.22, 1.8, 0, 3.05, -0.9, 0x2D3034);                               // marquesina
@@ -889,6 +889,35 @@ export class Visor {
     }, dur, performance.now(), 'camara');
   }
   // Lleva la cámara a las piezas de un capítulo
+  // Mi casa: un volumen naranja en tu portal y tu planta, con una chincheta encima. Con «ver», la cámara va hasta él.
+  marcarCasa(portal, planta = 1, ver = false) {
+    if (this._casa) { this.escena.remove(this._casa); this._casa.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); this._casa = null; }
+    this.sucio = true;
+    if (!portal || !NUCLEOS[portal - 1]) return;
+    const [x, z] = NUCLEOS[portal - 1], pl = PLANTAS[planta] || PLANTAS[1], g = new T.Group(), naranja = 0xFF7A1A;
+    const geo = new T.BoxGeometry(13.4, pl.h - 0.12, 13.4);
+    const caja = new T.Mesh(geo, new T.MeshBasicMaterial({ color: naranja, transparent: true, opacity: 0.42, depthWrite: false }));
+    caja.position.copy(P(x, pl.y + pl.h / 2, z)); caja.renderOrder = 6; g.add(caja);
+    const borde = new T.LineSegments(new T.EdgesGeometry(geo), new T.LineBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.9 }));
+    borde.position.copy(caja.position); borde.renderOrder = 7; g.add(borde);
+    const asta = new T.Mesh(new T.CylinderGeometry(0.09, 0.09, YCUB + 6 - (pl.y + pl.h), 6), new T.MeshBasicMaterial({ color: naranja }));
+    asta.position.copy(P(x, (YCUB + 6 + pl.y + pl.h) / 2, z)); g.add(asta);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    const cx = cv.getContext('2d');
+    cx.fillStyle = '#FF7A1A'; cx.beginPath(); cx.arc(64, 64, 56, 0, Math.PI * 2); cx.fill();
+    cx.strokeStyle = '#fff'; cx.lineWidth = 7; cx.stroke();
+    cx.lineWidth = 8; cx.lineJoin = 'round'; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(36, 66); cx.lineTo(64, 40); cx.lineTo(92, 66); cx.moveTo(44, 62); cx.lineTo(44, 90); cx.lineTo(84, 90); cx.lineTo(84, 62); cx.stroke();
+    const tx = new T.CanvasTexture(cv); tx.encoding = T.sRGBEncoding;
+    const chincheta = new T.Sprite(new T.SpriteMaterial({ map: tx, depthTest: false })); chincheta.scale.set(5.4, 5.4, 1); chincheta.position.copy(P(x, YCUB + 8, z)); chincheta.renderOrder = 8; g.add(chincheta);
+    g.userData.caja = caja; this._casa = g; this.escena.add(g);
+    if (!ver) return;
+    const centro = caja.position.clone(), fuera = new T.Vector3(centro.x, 0, centro.z).normalize();
+    const pos = centro.clone().addScaledVector(fuera, 46).add(new T.Vector3(fuera.z * 18, 30, -fuera.x * 18));
+    const p0 = this.camara.position.clone(), o0 = this.ctrl.target.clone();
+    this.ctrl.autoRotate = false; this.vistaActual = 'foco';
+    this._anima(t => { const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; this.camara.position.lerpVectors(p0, pos, e); this.ctrl.target.lerpVectors(o0, centro, e); this.sucio = true; },
+      reducido ? 0 : 1300, performance.now(), 'camara');
+  }
   enfocar(k) {
     const caja = new T.Box3(), pt = new T.Vector3();
     (this.piezas[k] || []).forEach(pz => {
@@ -1000,6 +1029,7 @@ export class Visor {
       const t = Math.min(1, (ahora - a.t0) / a.dur); a.fn(t);
       if (t >= 1) this.animaciones.delete(a);
     });
+    if (this._casa && !reducido) { this._casa.userData.caja.material.opacity = 0.36 + 0.14 * Math.sin(ahora / 520); this.sucio = true; }
     if (!reducido) {
       // Latido de lo que está en obras y reflejo del agua de la piscina
       const pulso = 0.32 + 0.2 * Math.sin(ahora / 420);

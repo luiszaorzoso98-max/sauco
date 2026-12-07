@@ -40,7 +40,7 @@
     @keyframes arranque-fuera { to { opacity: 0; visibility: hidden; } }
     @media (prefers-color-scheme: dark) { html, #arranque { background: #141712; } }
   </style>
-  <link rel="stylesheet" href="styles.css?v=0.9.26">
+  <link rel="stylesheet" href="styles.css?v=0.9.30">
 </head>
 <body>
   <div id="arranque" aria-hidden="true"><img src="iconos/sauco-s-180.png" alt="" width="84" height="84"></div>
@@ -132,9 +132,13 @@
     <!-- AVANCE -->
     <main id="p-avance" class="pantalla" data-pantalla="avance" hidden>
       <header class="cabecera"><div><p class="antetitulo" id="av-ante"></p><h1 class="titulo">Avance</h1></div></header>
-      <section class="tarjeta av-hero rv" id="av-hero" aria-label="Avance general"></section>
-      <div id="bloques" class="bloques"></div>
-      <p class="nota">El avance de cada capítulo es el del informe de obra. El de cada bloque es la media de sus capítulos y sirve de orientación; el avance general es el que da el informe, ponderado por presupuesto.</p>
+      <div class="av-seg" id="av-seg" role="group" aria-label="Qué ver"><i aria-hidden="true"></i><button type="button" data-av="caps" aria-pressed="true">Capítulos</button><button type="button" data-av="hitos" aria-pressed="false">Hitos</button></div>
+      <div id="av-caps" class="av-vista">
+        <section class="tarjeta av-hero rv" id="av-hero" aria-label="Avance general"></section>
+        <div id="bloques" class="bloques"></div>
+        <p class="nota">El avance de cada capítulo es el del informe de obra. El de cada bloque es la media de sus capítulos y sirve de orientación; el avance general es el que da el informe, ponderado por presupuesto.</p>
+      </div>
+      <div id="av-hitos" class="av-vista" hidden><div id="docs"></div></div>
     </main>
 
     <!-- FOTOS -->
@@ -143,10 +147,10 @@
       <div id="galeria"></div>
     </main>
 
-    <!-- DOCUMENTOS -->
-    <main id="p-docs" class="pantalla" data-pantalla="docs" hidden>
-      <header class="cabecera"><div><p class="antetitulo">Cooperativa Terrazas del Edén</p><h1 class="titulo">Hitos</h1></div></header>
-      <div id="docs"></div>
+    <!-- MI CASA -->
+    <main id="p-casa" class="pantalla" data-pantalla="casa" hidden>
+      <header class="cabecera"><div><p class="antetitulo">Residencial Sauco</p><h1 class="titulo">Mi casa</h1></div></header>
+      <div id="casa" class="mc"></div>
     </main>
   </div>
 
@@ -185,7 +189,7 @@
     <button type="button" data-ir="avance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V11M12 19V5M19 19v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Avance</span></button>
     <button type="button" data-ir="fotos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10.5" r="1.6" fill="currentColor"/><path d="m4.5 17 5-4.5 3.5 3 2.5-2 4 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Fotos</span></button>
     <button type="button" class="principal" data-ir="obra" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Obra</span></button>
-    <button type="button" data-ir="docs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="7" cy="6" r="2.2" fill="currentColor"/><circle cx="7" cy="12" r="2.2" fill="currentColor"/><circle cx="7" cy="18" r="2.2" fill="currentColor"/><path d="M12 6h7M12 12h5M12 18h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Hitos</span></button>
+    <button type="button" data-ir="casa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15.5" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m11 12.6 8-8M16 7.6l2.4 2.4M13.6 10l1.8 1.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Mi casa</span></button>
     <button type="button" data-ir="barrio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-10.6a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10.3" r="2.3" fill="currentColor"/></svg><span>Barrio</span></button>
   </nav>
 
@@ -206,6 +210,6 @@
   <script src="vendor/OrbitControls.js"></script>
   <script src="vendor/BufferGeometryUtils.js"></script>
   <script src="vendor/RoomEnvironment.js"></script>
-  <script type="module" src="js/app.js?v=0.9.26"></script>
+  <script type="module" src="js/app.js?v=0.9.30"></script>
 </body>
 </html>

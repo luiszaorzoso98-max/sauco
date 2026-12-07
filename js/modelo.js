@@ -28,7 +28,7 @@ export const PLANTAS = [
   { id:'P4', y:12.6, h:3,   alas:ALAS },
 ];
 export const YCUB = 15.6, YSOT = -3.6, YEXC = -4.2;
-export const NUCLEOS = [[29.7,11],[60.4,13],[11,29.4],[11,59],[70.9,37.9],[70.9,64]];
+export const NUCLEOS = [[11,59],[11,29.4],[29.7,11],[60.4,13],[70.9,37.9],[70.9,64]];   // en el orden de los portales del proyecto: P1 a P6
 export const NIVELES = ['CIM','S','PB','P1','P2','P3','P4','CUB'];
 export const NOMBRE_NIVEL = { CIM:'Cimentación', S:'Sótano', PB:'Planta baja', P1:'Planta 1', P2:'Planta 2', P3:'Planta 3', P4:'Planta 4', CUB:'Todo' };
 const VUELO = 0.18;           // canto de forjado que asoma en fachada (los balcones son piezas aparte)

@@ -2,6 +2,7 @@
 import { CAPS, BLOQUES, POR_CLAVE, NIVELES, NOMBRE_NIVEL } from './modelo.js';
 import { Visor } from './visor.js';
 import { barrio, salirBarrio } from './barrio.js';
+import { casa, miCasa } from './casa.js';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -48,7 +49,7 @@ function simulacion(general) {
   return { n: '—', mes: 'simulacion', etiqueta: 'Simulación', general, simulacion: true, notas: {}, capitulos };
 }
 
-const estado = { informes: [], reales: [], mes: 0, sel: null, pantalla: 'obra', fotos: [], foto: 0, sim: false, simPct: 50, play: false, genMostrado: 0 };
+const estado = { informes: [], reales: [], mes: 0, sel: null, pantalla: 'obra', fotos: [], foto: 0, sim: false, simPct: 50, play: false, genMostrado: 0, avVista: 'caps', album: null };
 let visor = null;
 
 // ---------- Formato ----------
@@ -258,8 +259,9 @@ function pintarGaleria() {
 }
 // La foto se abre creciendo desde su miniatura
 function abrirFoto(i, origen) {
-  estado.foto = (i + estado.fotos.length) % estado.fotos.length;
-  const f = estado.fotos[estado.foto], visorF = $('#visor-foto'), img = $('#foto-img');
+  const lista = estado.album || estado.fotos;
+  estado.foto = (i + lista.length) % lista.length;
+  const f = lista[estado.foto], visorF = $('#visor-foto'), img = $('#foto-img');
   img.src = f.src; $('#foto-pie').textContent = f.pie;
   visorF.classList.remove('saliendo'); visorF.hidden = false;
   if (!origen || reducido || !img.animate) return;
@@ -275,6 +277,7 @@ function abrirFoto(i, origen) {
 function cerrarFoto() {
   const visorF = $('#visor-foto');
   if (visorF.hidden) return;
+  estado.album = null;
   if (reducido) { visorF.hidden = true; return; }
   visorF.classList.add('saliendo');
   setTimeout(() => { visorF.hidden = true; visorF.classList.remove('saliendo'); }, 180);
@@ -476,18 +479,36 @@ function arrastreBarra() {
   barra.addEventListener('pointerup', fin); barra.addEventListener('pointercancel', fin);
   window.addEventListener('resize', () => gota());
 }
+// Avance tiene dos vistas: los capítulos del informe y los hitos de la promoción
+function vistaAvance(v = 'caps') {
+  estado.avVista = v;
+  $('#av-caps').hidden = v !== 'caps'; $('#av-hitos').hidden = v !== 'hitos';
+  $$('#av-seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.av === v)));
+  $('#av-seg').classList.toggle('dos', v === 'hitos');
+  if (v === 'hitos') { revelar($('#docs')); requestAnimationFrame(avanzarCamino); }
+}
+// Lo que Mi casa necesita de la app: el informe en pantalla, moverse, avisar, ampliar fotos y marcar el piso en la maqueta
+const CTX_CASA = {
+  informe: () => informe(), ir: p => ir(p), aviso: t => aviso(t), revelar: r => revelar(r),
+  foto: (src, pie) => {
+    estado.album = $$('#casa [data-acc="foto"]').map(b => ({ src: b.dataset.src, pie: b.querySelector('img')?.alt || '' }));
+    abrirFoto(Math.max(0, estado.album.findIndex(f => f.src === src)), $(`#casa [data-src="${src}"] img`));
+  },
+  marcar: (portal, planta, ver) => { visor?.marcarCasa(portal, planta, ver); if (ver) { ir('obra'); aviso('Tu portal y tu planta, marcados en naranja'); } },
+};
 function ir(p, opciones = {}) {
   // En el simulador solo valen la maqueta y el avance: fotos, hitos y barrio son reales y darían lugar a error
-  if (estado.sim && ['fotos', 'docs', 'barrio'].includes(p)) { gota(); return aviso('Sal del simulador para ver fotos, hitos y barrio'); }
+  if (estado.sim && ['fotos', 'barrio'].includes(p)) { gota(); return aviso('Sal del simulador para ver fotos y barrio'); }
+  if (p === 'docs') { p = 'avance'; estado.avVista = 'hitos'; }   // los hitos viven ahora dentro de Avance
   estado.pantalla = p;
   $$('.pantalla').forEach(s => { s.hidden = s.dataset.pantalla !== p; });
   $$('.barra button').forEach(b => { if (b.dataset.ir === p) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   document.body.classList.toggle('en-obra', p === 'obra');
   $('.barra').classList.remove('oculta');
   gota(p);
-  if (p === 'avance') pintarBloques(opciones.bloque);
+  if (p === 'avance') { pintarBloques(opciones.bloque); vistaAvance(opciones.bloque ? 'caps' : estado.avVista); }
+  if (p === 'casa') casa(CTX_CASA);
   if (p === 'obra') { visor?.ajustar(); medirHoja(); }
-  if (p === 'docs') requestAnimationFrame(avanzarCamino);
   if (p === 'barrio') barrio(); else salirBarrio();
   window.scrollTo({ top: 0, behavior: 'instant' });
   if (opciones.bloque) requestAnimationFrame(() => document.querySelector(`.bloque[data-bloque="${opciones.bloque}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -693,12 +714,13 @@ function eventos() {
   let ultimaY = 0;
   window.addEventListener('scroll', () => {
     const y = window.scrollY, barra = $('.barra');
-    if (estado.pantalla === 'docs') avanzarCamino();
+    if (estado.pantalla === 'avance' && estado.avVista === 'hitos') avanzarCamino();
     if (estado.pantalla === 'obra' || Math.abs(y - ultimaY) < 6) return;
     barra.classList.toggle('oculta', y > ultimaY && y > 80);
     ultimaY = y;
   }, { passive: true });
   $('#corte').addEventListener('change', e => visor?.cortar(e.target.value));
+  $('#av-seg').addEventListener('click', e => { const b = e.target.closest('[data-av]'); if (b && b.dataset.av !== estado.avVista) { vistaAvance(b.dataset.av); window.scrollTo({ top: 0, behavior: 'instant' }); } });
   $('#sim-pct').addEventListener('input', e => moverSimulador(+e.target.value));
   document.addEventListener('keydown', e => {
     if (!$('#visor-foto').hidden) {
@@ -802,6 +824,7 @@ async function iniciar() {
 
   try {
     visor = new Visor($('#lienzo'), { alSeleccionar: k => seleccionar(k) });
+    { const mia = miCasa(); if (mia) visor.marcarCasa(mia.portal, mia.planta); }
     // Arranca en el mes anterior y crece hasta el último: se ve de un vistazo lo que ha avanzado.
     if (estado.mes > 0) visor.valores(informe(estado.mes - 1).capitulos, false);
     setTimeout(() => visor.valores(informe().capitulos), 500);
@@ -820,7 +843,7 @@ async function iniciar() {
   $('#arranque')?.classList.add('fuera');
 
   const p = new URLSearchParams(location.search).get('pantalla');
-  if (p && ['avance', 'fotos', 'docs', 'barrio'].includes(p)) ir(p);
+  if (p && ['avance', 'fotos', 'docs', 'barrio', 'casa'].includes(p)) ir(p);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 iniciar();
