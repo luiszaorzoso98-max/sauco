@@ -192,6 +192,12 @@ function pintarGaleria() {
   $('#galeria').innerHTML = (portada ? `<figure class="portada rv" style="margin:0"><img src="${portada}" alt="Render de Residencial Sauco terminado" loading="lazy"><figcaption>Así será Residencial Sauco</figcaption></figure>` : '') +
     informes.map(i => { const fotos = i.fotos || []; return `<section class="galeria-mes"><div class="seccion-titulo rv" style="margin:0 2px"><h2>${i.etiqueta}</h2><span class="pildora">${fotos.length} fotos</span></div>
       <div class="rejilla">${fotos.map((src, k) => `<button type="button" class="rv${k === 0 && fotos.length > 2 ? ' grande' : ''}" style="--rv-d:${(k % 2) * 70}ms" data-foto="${n++}"><img src="${src}" alt="Foto de obra de ${i.etiqueta.toLowerCase()}" loading="lazy"></button>`).join('')}</div></section>`; }).join('');
+  // Esqueleto mientras llega cada foto; al cargar, se funde sobre él
+  $$('#galeria img').forEach(img => {
+    img.decoding = 'async';
+    const lista = () => img.parentElement.classList.add('cargada');
+    if (img.complete && img.naturalWidth) lista(); else { img.addEventListener('load', lista, { once: true }); img.addEventListener('error', () => img.parentElement.classList.add('rota'), { once: true }); }
+  });
   revelar($('#galeria'));
 }
 // La foto se abre creciendo desde su miniatura

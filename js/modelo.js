@@ -338,16 +338,26 @@ export const SITIO = {
 };
 
 // ---------- Entorno fijo (no son capítulos): calles, manzanas vecinas, farolas, coches, árboles de calle y grúas ----------
+// Trama real de la Etapa 3 (plano de parcelas de losberrocales.es, llevado a la escala de esta maqueta): manzanas de 77,5 m,
+// calles de 17,7 m al norte y al oeste, y avenidas de 31,5 m al este y al sur, con una rotonda en su cruce.
+const TRAMO = [[-95.4, -17.7], [0, 77.5], [109.1, 186.8]];        // las tres manzanas de cada eje; la del centro es la nuestra
+const ACERA_X = [[-99.4, -13.6], [-4, 87.4], [99.4, 190.8]];      // hasta dónde llega la acera de cada una
+const ACERA_Z = [[-99.4, -13.6], [-4, 85.3], [101.3, 190.8]];     // la avenida del sur lleva dos calzadas y mediana
+// Chaflanes NO, NE, SE y SO de la manzana de la columna i y la fila j: el que mira a la rotonda es el grande
+const chaflanes = (i, j, grande, chico) => [i === 2 && j === 2, i === 1 && j === 2, i === 1 && j === 1, i === 2 && j === 1].map(r => r ? grande : chico);
+const trama = fn => [0, 1, 2].flatMap(j => [0, 1, 2].map(i => fn(i, j)));
 export const ENTORNO = {
-  calles: [[-16,93.5,-15,-3.5],[-16,93.5,81,93.5],[-16,-3.5,-15,93.5],[81,93.5,-15,93.5]],   // [x0,x1,z0,z1]
-  aceras: [[-20,97.5,-19,-15],[-20,97.5,93.5,97.5],[-20,-16,-19,97.5],[93.5,97.5,-19,97.5]],
-  manzanas: [[-80,-24,-75,-23,9],[-80,-24,-12,64,11],[-80,-24,101,150,9],[-12,64,-75,-23,11],[101,150,-75,-23,9],
-             [101,150,-12,64,10],[101,150,101,150,11],[-12,64,101,150,9],[-80,-24,70,92,8],[70,92,101,150,8]],
-  farolas: [[-1.5,10],[-1.5,30],[-1.5,50],[-1.5,70],[79,10],[79,30],[79,50],[79,70],[10,79],[30,79],[50,79],[70,79],[10,-1.5],[30,-1.5],[50,-1.5],[70,-1.5]],
-  coches: [[-5,20,0,'#FFFFFF'],[-5,26,0,'#8A9095'],[-5,44,0,'#B23A30'],[-5,58,0,'#1F2A36'],[83,15,0,'#E6E6E6'],[83,36,0,'#2F5D8A'],
-           [83,42,0,'#FFFFFF'],[22,83,1,'#6B7075'],[44,83,1,'#FFFFFF'],[66,83,1,'#B23A30'],[30,-5.5,1,'#E6E6E6'],[52,-5.5,1,'#3A3E42']],
-  arboles: [[-1.8,4],[-1.8,22],[-1.8,40],[-1.8,60],[79.3,20],[79.3,42],[79.3,58],[20,79.3],[40,79.3],[60,79.3],[20,-1.8],[42,-1.8],[60,-1.8]],
+  limite: [-101.4, 192.8],
+  rotonda: [93.4, 93.3, 24.5, 15.7],   // centro, radio exterior de la calzada y radio de la isleta
+  // Manzanas vecinas: [x0, x1, z0, z1, altura, chaflanes]. La fila norte es de VI + ático; el resto, de V + ático
+  manzanas: trama((i, j) => [...TRAMO[i], ...TRAMO[j], j === 0 ? 21.6 : 18.6, chaflanes(i, j, 13, 3)]).filter((_, k) => k !== 4),
+  aceras: trama((i, j) => [...ACERA_X[i], ...ACERA_Z[j], chaflanes(i, j, 20.7, 2)]),   // la quinta es la nuestra
+  farolas: [[-1.5,10],[-1.5,30],[-1.5,50],[-1.5,70],[79,10],[79,30],[79,50],[79,66],[10,79],[30,79],[50,79],[66,79],[10,-1.5],[30,-1.5],[50,-1.5],[70,-1.5]],
+  // Coches aparcados en la banda del lado contrario a la parcela (en la avenida del sur, junto a la acera)
+  coches: [[-12.5,20,0,'#FFFFFF'],[-12.5,26,0,'#8A9095'],[-12.5,48,0,'#B23A30'],[-12.5,58,0,'#1F2A36'],[98.2,15,0,'#E6E6E6'],[98.2,30,0,'#2F5D8A'],
+           [98.2,48,0,'#FFFFFF'],[20,86.3,1,'#6B7075'],[30,86.3,1,'#FFFFFF'],[52,86.3,1,'#B23A30'],[28,-12.5,1,'#E6E6E6'],[52,-12.5,1,'#3A3E42']],
+  arboles: [[-1.8,4],[-1.8,22],[-1.8,40],[-1.8,60],[79.3,20],[79.3,42],[79.3,58],[20,79.3],[40,79.3],[60,79.3],[20,-1.8],[42,-1.8],[60,-1.8],
+            [84.8,8],[10,83],[84.8,26],[28,83],[84.8,50],[50,83],[84.8,62],[62,83]],
   gruas: [[38, 33, 0.35], [62, 56, 2.2]],   // x, z, giro de la pluma
-  // Rotondas en las esquinas noroeste y sureste. La del sureste (Paloma Gómez Borrero con Torrejón de Ardoz) está en el plano oficial; la del noroeste no
-  rotondas: [[-9.75, -9.25], [87.25, 87.25]],
 };
+

@@ -110,20 +110,21 @@ function acabado(spec, cap) {
   return { roughness: 0.82, metalness: 0 };
 }
 
-// Recorrido de los coches: los cuatro carriles exteriores y, en las esquinas con rotonda, un arco alrededor de la isleta
-function recorridoTrafico([[nx, nz], [sx, sz]]) {
-  const L = [-12.5, 90], r = 10.5, arco = (cx, cz, a, b, out) => {
-    let a0 = Math.atan2(a[1] - cz, a[0] - cx), a1 = Math.atan2(b[1] - cz, b[0] - cx), da = a1 - a0;
+// Recorrido de los coches: vuelta a la manzana por el carril pegado a la parcela (se circula por la derecha) y,
+// en la esquina sureste, un cuarto de rotonda en sentido antihorario
+function recorridoTrafico([cx, cz, rExt, rIsla]) {
+  const n = -5.8, e = 90.9, s = 89.8, giro = 4, r = (rExt + rIsla) / 2, pts = [];
+  const arco = (ox, oz, radio, a, b, pasos) => {
+    const a0 = Math.atan2(a[1] - oz, a[0] - ox); let da = Math.atan2(b[1] - oz, b[0] - ox) - a0;
     if (da > Math.PI) da -= Math.PI * 2; if (da < -Math.PI) da += Math.PI * 2;
-    for (let i = 1; i <= 14; i++) { const ang = a0 + da * i / 14; out.push([cx + Math.cos(ang) * r, cz + Math.sin(ang) * r]); }
+    for (let i = 1; i <= pasos; i++) { const ang = a0 + da * i / pasos; pts.push([ox + Math.cos(ang) * radio, oz + Math.sin(ang) * radio]); }
   };
-  const corte = (c, carril) => Math.sqrt(Math.max(0, r * r - (carril - c) ** 2));
-  const nwSale = [nx + corte(nz, L[0]), L[0]], nwEntra = [L[0], nz + corte(nx, L[0])];
-  const seEntra = [L[1], sz - corte(sx, L[1])], seSale = [sx - corte(sz, L[1]), L[1]];
-  const pts = [nwSale, [L[1], L[0]], seEntra];
-  arco(sx, sz, seEntra, seSale, pts);
-  pts.push([L[0], L[1]], nwEntra);
-  arco(nx, nz, nwEntra, nwSale, pts);
+  pts.push([n + giro, n], [e - giro, n]);                                        // calle del norte, hacia el este
+  arco(e - giro, n + giro, giro, [e - giro, n], [e, n + giro], 6);                // baja por la avenida del este
+  const entra = [e, cz - Math.sqrt(r * r - (e - cx) ** 2)], sale = [cx - Math.sqrt(r * r - (s - cz) ** 2), s];
+  pts.push(entra); arco(cx, cz, r, entra, sale, 14);                              // rotonda: primera salida
+  pts.push([n + giro, s]); arco(n + giro, s - giro, giro, [n + giro, s], [n, s - giro], 6);   // avenida del sur, hacia el oeste
+  pts.push([n, n + giro]); arco(n + giro, n + giro, giro, [n, n + giro], [n + giro, n], 6);   // sube por la calle del oeste
   const acum = [0];
   for (let i = 1; i < pts.length; i++) acum.push(acum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   return { pts, acum, total: acum[acum.length - 1] };
@@ -282,21 +283,40 @@ export class Visor {
       const b = new T.Mesh(new T.BoxGeometry(r[1] - r[0], y1 - y0, r[3] - r[2]), material);
       b.position.copy(P((r[0] + r[1]) / 2, (y0 + y1) / 2, (r[2] + r[3]) / 2)); b.receiveShadow = true; grupo.add(b); return b;
     };
-    const asfalto = mat(0x5A5E62, { roughness: 0.95 }), acera = mat(0xD4CFC4);
-    e.calles.forEach(r => losa(r, -0.02, 0.01, asfalto));
-    e.aceras.forEach(r => losa(r, -0.02, 0.14, acera));
-    // Marcas viales: línea discontinua central y pasos de cebra frente a los accesos
+    const asfalto = mat(0x5A5E62, { roughness: 0.95 }), acera = mat(0xD4CFC4), cesped = mat(0x5A9A38, { roughness: 1 });
+    // Placa extruida a partir de un contorno en planta, con huecos: para el asfalto, las aceras y las manzanas con chaflán
+    const placa = (poli, y0, y1, material, huecos = []) => {
+      const camino = (pts, Clase) => { const s = new Clase(); pts.forEach(([x, z], i) => s[i ? 'lineTo' : 'moveTo'](x - C, C - z)); s.closePath(); return s; };
+      const forma = camino(poli, T.Shape); huecos.forEach(h => forma.holes.push(camino(h, T.Path)));
+      const geo = new T.ExtrudeGeometry(forma, { depth: y1 - y0, bevelEnabled: false }); geo.rotateX(-Math.PI / 2);
+      const pl = new T.Mesh(geo, material); pl.position.y = y0; pl.receiveShadow = true; g.add(pl); return pl;
+    };
+    const chaf = ([x0, x1, z0, z1], [no, ne, se, so], m = 0) => [[x0 - m + no, z0 - m], [x1 + m - ne, z0 - m], [x1 + m, z0 - m + ne], [x1 + m, z1 + m - se],
+      [x1 + m - se, z1 + m], [x0 - m + so, z1 + m], [x0 - m, z1 + m - so], [x0 - m, z0 - m + no]];
+    const [l0, l1] = e.limite, [rx, rz, rExt, rIsla] = e.rotonda;
+    placa([[l0, l0], [l1, l0], [l1, l1], [l0, l1]], -0.02, 0.01, asfalto, [PARCELA]);
+    e.aceras.forEach((a, i) => placa(chaf(a, a[4]), -0.02, 0.14, acera, i === 4 ? [PARCELA] : []));
+    // Mediana de la avenida del sur, cortada en los cruces y en la rotonda
+    [[l0, -15.6], [-2, rx - rExt - 2], [rx + rExt + 2, l1]].forEach(([a, b]) => losa([a, b, 92.3, 94.3], -0.02, 0.2, cesped));
+    // Marcas viales: eje de cada calle, carriles de la avenida y pasos de cebra frente a los accesos
     const marcas = [];
     const raya = (x, z, w, d) => marcas.push([x, 0.02, z, w, 0.02, d, 0]);
-    for (let x = -12; x < 92; x += 6) { raya(x, -9.25, 3, 0.15); raya(x, 87.25, 3, 0.15); }
-    for (let z = -12; z < 92; z += 6) { raya(-9.75, z, 0.15, 3); raya(87.25, z, 0.15, 3); }
-    for (let i = 0; i < 7; i++) { raya(36 + i * 1.1, 87.25, 0.55, 11); raya(36 + i * 1.1, -9.25, 0.55, 11); raya(-9.75, 36 + i * 1.1, 11, 0.55); raya(87.25, 36 + i * 1.1, 11, 0.55); }
+    const cruce = c => (c > -16 && c < -2) || (c > 84 && c < 103);
+    for (let c = l0 + 3; c < l1; c += 6) {
+      if (cruce(c)) continue;
+      raya(c, -7.6, 3, 0.15); raya(-7.6, c, 0.15, 3);
+      if (Math.abs(c - rx) > rExt + 3) raya(c, 97.8, 3, 0.15);
+      if (Math.abs(c - rz) > rExt + 3) raya(93.4, c, 0.15, 3);
+    }
+    for (let i = 0; i < 7; i++) { const c = 36 + i * 1.1; raya(c, -8.8, 0.55, 9); raya(-8.8, c, 9, 0.55); raya(93.4, c, 11.4, 0.55); raya(c, 88.8, 0.55, 6.4); raya(c, 97.8, 0.55, 6.4); }
     this._instancias(g, new T.BoxGeometry(1, 1, 1), mat(0xF4F4F0), marcas).castShadow = false;
-    // Manzanas vecinas: volúmenes claros con bandas de ventanas
+    // Manzanas vecinas con sus chaflanes: cuerpo con bandas de ventanas y ático retranqueado
     const tonos = [0xCFCBC2, 0xC6C2B8, 0xD4D0C8, 0xBFBBB2], vidrio = mat(0x9AA4AC, { roughness: 0.4, metalness: 0.2 });
     e.manzanas.forEach((r, i) => {
-      losa([r[0], r[1], r[2], r[3]], 0, r[4], mat(tonos[i % tonos.length], { roughness: 0.85 })).castShadow = true;
-      for (let y = 2.2; y < r[4] - 0.5; y += 3) losa([r[0] - 0.05, r[1] + 0.05, r[2] - 0.05, r[3] + 0.05], y, y + 1.2, vidrio);
+      const cuerpo = mat(tonos[i % tonos.length], { roughness: 0.85 }), alto = r[4] - 3;
+      placa(chaf(r, r[5]), 0, alto, cuerpo).castShadow = true;
+      placa(chaf(r, r[5], -3), alto, r[4], cuerpo).castShadow = true;
+      for (let y = 2.2; y < alto - 0.5; y += 3) placa(chaf(r, r[5], 0.05), y, y + 1.2, vidrio);
     });
     this._instancias(g, this.GEO.farola, mat(0xffffff, { vertexColors: true, roughness: 0.6 }),
       e.farolas.map(([x, z]) => [x, 0, z, 1, 1, 1, x < 0 ? 0 : x > 77 ? Math.PI : z > 77 ? Math.PI / 2 : -Math.PI / 2]));
@@ -320,28 +340,27 @@ export class Visor {
       }));
       pl.position.copy(P(x, 0.05, z)); pl.rotation.set(-Math.PI / 2, 0, giro); pl.renderOrder = 2; g.add(pl);
     };
-    rotulo(SITIO.calles.n, 62, -12.1, 0); rotulo(SITIO.calles.s, 17, 90.1, 0);
-    rotulo(SITIO.calles.o, -12.6, 62, -Math.PI / 2); rotulo(SITIO.calles.e, 90.1, 17, -Math.PI / 2);
+    rotulo(SITIO.calles.n, 62, -9.6, 0); rotulo(SITIO.calles.s, 17, 97.8, 0);
+    rotulo(SITIO.calles.o, -9.6, 62, -Math.PI / 2); rotulo(SITIO.calles.e, 95.6, 17, -Math.PI / 2);
     const rosa = new T.Mesh(new T.PlaneGeometry(9, 9), pintura(256, 256, c => {
       c.strokeStyle = c.fillStyle = '#fff'; c.lineWidth = 7; c.beginPath(); c.arc(128, 140, 92, 0, Math.PI * 2); c.stroke();
       c.beginPath(); c.moveTo(128, 62); c.lineTo(160, 196); c.lineTo(128, 172); c.lineTo(96, 196); c.closePath(); c.fill();
       c.font = '700 50px -apple-system, "Helvetica Neue", Arial, sans-serif'; c.textAlign = 'center'; c.fillText('N', 128, 44);
     }));
-    rosa.position.copy(P(87.25, 0.05, -9.25)); rosa.rotation.set(-Math.PI / 2, 0, SITIO.giroNorte * Math.PI / 180); rosa.renderOrder = 2; g.add(rosa);
-    // Rotondas: anillo de asfalto, bordillo de ladrillo, isleta de césped con árboles y escultura
-    e.rotondas.forEach(([x, z]) => {
-      const disco = (r, alto, y, material, lados = 64) => { const d = new T.Mesh(new T.CylinderGeometry(r, r, alto, lados), material); d.position.copy(P(x, y, z)); d.receiveShadow = true; g.add(d); return d; };
-      disco(13.5, 0.06, 0.04, asfalto);
-      disco(7.4, 0.26, 0.13, mat(0xB5563E));
-      disco(6.9, 0.32, 0.16, mat(0x5A9A38, { roughness: 1 }));
-      const marcas = [];
-      for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; marcas.push([x + Math.cos(a) * 10.4, 0.08, z + Math.sin(a) * 10.4, 1.1, 0.02, 0.14, -a + Math.PI / 2]); }
-      this._instancias(g, new T.BoxGeometry(1, 1, 1), mat(0xF4F4F0), marcas).castShadow = false;
+    rosa.position.copy(P(93.4, 0.05, -8.8)); rosa.rotation.set(-Math.PI / 2, 0, SITIO.giroNorte * Math.PI / 180); rosa.renderOrder = 2; g.add(rosa);
+    // Rotonda del cruce de las dos avenidas: bordillo de ladrillo, isleta de césped con árboles y escultura
+    {
+      const disco = (r, alto, y, material) => { const d = new T.Mesh(new T.CylinderGeometry(r, r, alto, 72), material); d.position.copy(P(rx, y, rz)); d.receiveShadow = true; g.add(d); return d; };
+      disco(rIsla + 0.5, 0.26, 0.13, mat(0xB5563E));
+      disco(rIsla, 0.32, 0.16, cesped);
+      const anillo = [], rc = (rExt + rIsla) / 2 + 2.2;
+      for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2; anillo.push([rx + Math.cos(a) * rc, 0.02, rz + Math.sin(a) * rc, 1.3, 0.02, 0.14, -a + Math.PI / 2]); }
+      this._instancias(g, new T.BoxGeometry(1, 1, 1), mat(0xF4F4F0), anillo).castShadow = false;
       this._instancias(g, this.GEO.arbol, mat(0xffffff, { vertexColors: true, roughness: 1 }),
-        [[2.8, 1.2], [-2.6, 2.4], [0.6, -3.4], [-3.2, -1.8]].map(([dx, dz], i) => [x + dx, 0.32, z + dz, 0.8, 0.85 + i * 0.06, 0.8, i]));
-      const escultura = new T.Mesh(new T.TorusKnotGeometry(0.9, 0.22, 64, 10), mat(0xD9D4C7, { roughness: 0.35, metalness: 0.5 }));
-      escultura.position.copy(P(x, 2.1, z)); escultura.castShadow = true; g.add(escultura);
-    });
+        [[5.5, 2.4], [-5.2, 4.8], [1.2, -7], [-7, -3.6], [7.5, -5.5], [-1, 9], [9.5, 6], [-10, 3]].map(([dx, dz], i) => [rx + dx, 0.32, rz + dz, 0.9, 0.9 + (i % 4) * 0.07, 0.9, i]));
+      const escultura = new T.Mesh(new T.TorusKnotGeometry(1.5, 0.36, 64, 10), mat(0xD9D4C7, { roughness: 0.35, metalness: 0.5 }));
+      escultura.position.copy(P(rx, 3.2, rz)); escultura.castShadow = true; g.add(escultura);
+    }
     this.escena.add(g);
     // Grúas torre: se ven mientras se levanta la estructura
     this.gruas = e.gruas.map(([x, z, giro]) => {
@@ -565,7 +584,7 @@ export class Visor {
     this.trafico = new T.InstancedMesh(this.GEO.coche, mat(0xffffff, { vertexColors: true, roughness: 0.35, metalness: 0.3 }), 4);
     ['#FFFFFF', '#2F5D8A', '#B23A30', '#8A9095'].forEach((c, i) => this.trafico.setColorAt(i, new T.Color(c)));
     this.trafico.castShadow = true; this.trafico.frustumCulled = false; this.escena.add(this.trafico);
-    this.recorrido = recorridoTrafico(ENTORNO.rotondas);
+    this.recorrido = recorridoTrafico(ENTORNO.rotonda);
     this._acopio(mat);
     this._efectos();
     this._m = new T.Matrix4(); this._q = new T.Quaternion(); this._eje = new T.Vector3(0, 1, 0); this._uno = new T.Vector3(1, 1, 1); this._obreroTam = new T.Vector3(1.5, 1.5, 1.5);   // un poco más grandes que la realidad para verlos en el móvil
@@ -788,10 +807,10 @@ export class Visor {
     }
     // Camión: recorre la calle sur y entra por la rampa
     if (this.camion.visible) {
-      const u = (t * 0.04) % 1, x = -14 + u * 108;
-      this.camion.position.copy(P(x, 0, 84.8)); this.camion.rotation.y = 0;
+      const u = (t * 0.04) % 1, x = -60 + u * 120;      // calzada sur de la avenida, hacia el este
+      this.camion.position.copy(P(x, 0, 97.8)); this.camion.rotation.y = 0;
     }
-    // Tráfico: cuatro coches dando la vuelta a la manzana, rodeando las rotondas
+    // Tráfico: cuatro coches dando la vuelta a la manzana y pasando por la rotonda
     if (this.trafico.visible) {
       const { pts, acum, total } = this.recorrido;
       for (let i = 0; i < 4; i++) {
