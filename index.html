@@ -51,12 +51,23 @@
           </label>
           </div>
         </header>
-        <div class="vistas entra" style="--i:1" role="group" aria-label="Vista">
-          <button type="button" data-vista="aerea" aria-pressed="true">Aérea</button>
-          <button type="button" data-vista="planta" aria-pressed="false">Planta</button>
+        <div class="accesos entra" style="--i:1" role="group" aria-label="Opciones de la maqueta">
+          <button type="button" class="pastilla" data-panel="mes" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 8.5h14M7 2.8v3M13 2.8v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Este mes</span></button>
+          <button type="button" class="pastilla" data-panel="bloques" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="11" y="3" width="6" height="6" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="3" y="11" width="6" height="6" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="11" y="11" width="6" height="6" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><span>Bloques</span></button>
+          <button type="button" class="pastilla" id="simular" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="8" cy="10" r="3" fill="currentColor"/></svg><span>Simular</span></button>
+          <div class="acceso-estilo">
+            <button type="button" class="pastilla" id="btn-estilo" aria-expanded="false" aria-controls="abanico"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8 3 6.6l7 3.8 7-3.8zM3 10.4l7 3.8 7-3.8M3 14l7 3.8 7-3.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Estilo</span></button>
+            <div class="estilos abanico" id="abanico" role="group" aria-label="Estilo de la maqueta" inert>
+              <button type="button" data-estilo="realista" aria-pressed="true" style="--n:0">Real</button>
+              <button type="button" data-estilo="maqueta" aria-pressed="false" style="--n:1">Maqueta</button>
+              <button type="button" data-estilo="plano" aria-pressed="false" style="--n:2">Plano</button>
+              <button type="button" data-estilo="isometrico" aria-pressed="false" style="--n:3">Iso</button>
+            </div>
+          </div>
         </div>
         <div class="reproduciendo" id="reproduciendo" aria-live="polite" hidden></div>
         <div class="maqueta-der entra" style="--i:2">
+          <button type="button" class="redondo" id="vista" aria-label="Cambiar a vista en planta"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3 3 7l7 4 7-4zM3 11l7 4 7-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
           <button type="button" class="redondo" id="momento" aria-label="Día" data-momento-actual="dia">
             <svg class="i-dia" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 1.8v2.2M10 16v2.2M1.8 10h2.2M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
             <svg class="i-atardecer" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 13a5 5 0 0 1 10 0M2 13h16M4 16.5h12M10 3v2.5M4.5 6.5l1.5 1.5M15.5 6.5 14 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
@@ -68,16 +79,19 @@
           <button type="button" class="redondo" id="resaltar" aria-pressed="true" aria-label="Resaltar el avance en naranja">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15.5 8 4l2.5 6 2-3L17 15.5z" fill="currentColor" opacity=".9"/></svg>
           </button>
+          <label class="redondo corte-boton" for="corte" title="Ver hasta la planta"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16h12M4 12h12M4 8h7M4 4h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="sr">Ver hasta la planta</span><select id="corte"></select></label>
           <button type="button" class="redondo" id="ampliar" aria-label="Pantalla completa">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           </button>
         </div>
         <div class="leyenda" id="leyenda" role="note" hidden><span><i class="l-pend"></i>Pendiente</span><span><i class="l-curso"></i>En obras</span><span><i class="l-hecho"></i>Hecho</span></div>
-        <div class="acciones" role="group" aria-label="Opciones de la maqueta">
-          <button type="button" class="pastilla" data-panel="mes" aria-pressed="false">Este mes</button>
-          <button type="button" class="pastilla" data-panel="bloques" aria-pressed="false">Bloques</button>
-          <button type="button" class="pastilla" id="simular" aria-pressed="false"><i></i>Simular</button>
-          <button type="button" class="pastilla" data-panel="estilo" aria-pressed="false">Estilo</button>
+        <div class="simulador vidrio" id="simulador" hidden>
+          <label for="sim-pct" id="sim-fase">Estructura</label>
+          <input type="range" id="sim-pct" min="0" max="100" step="1" value="50">
+        </div>
+        <div class="pie-obra entra" style="--i:3">
+          <div class="dato vidrio" id="hero" aria-label="Avance general"></div>
+          <div class="dato vidrio" id="llaves"></div>
         </div>
         <div class="ficha" id="ficha" hidden></div>
       </section>
@@ -85,11 +99,6 @@
       <section class="hoja vidrio" id="hoja" data-hoja="baja" aria-label="Avance de la obra">
         <div class="hoja-agarre" id="agarre">
           <button type="button" class="tirador" id="tirador" aria-expanded="false" aria-controls="detalle" aria-label="Ver el detalle del mes"><i></i></button>
-          <div id="hero"></div>
-          <div class="simulador" id="simulador" hidden>
-            <label for="sim-pct" class="sr">Simular la obra al</label>
-            <input type="range" id="sim-pct" min="0" max="100" step="1" value="50">
-          </div>
         </div>
         <div class="hoja-detalle" id="detalle">
           <section class="panel" data-panel="mes">
@@ -100,18 +109,6 @@
           <section class="panel" data-panel="bloques" hidden>
             <div class="seccion-titulo"><h2>Por bloques</h2><button type="button" class="enlace" data-ir="avance">Ver todo</button></div>
             <div class="carrusel" id="carrusel"></div>
-          </section>
-          <section class="panel" data-panel="estilo" hidden>
-            <div class="seccion-titulo"><h2>Estilo de la maqueta</h2></div>
-            <div class="estilos" role="group" aria-label="Estilo de la maqueta">
-              <button type="button" data-estilo="realista" aria-pressed="true">Realista</button>
-              <button type="button" data-estilo="maqueta" aria-pressed="false">Maqueta</button>
-              <button type="button" data-estilo="plano" aria-pressed="false">Plano</button>
-              <button type="button" data-estilo="isometrico" aria-pressed="false">Isométrico</button>
-            </div>
-            <div class="seccion-titulo"><h2>Ver hasta la planta</h2></div>
-            <label class="corte" for="corte"><span class="sr">Ver hasta la planta</span><select id="corte"></select>
-              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
           </section>
         </div>
       </section>

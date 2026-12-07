@@ -79,19 +79,15 @@ function pintarResumen() {
   const inf = informe(), prev = informe(estado.mes - 1);
   const d = prev ? inf.general - prev.general : null;
     const faltan = Math.max(0, Math.ceil((ENTREGA.fecha - Date.now()) / 864e5));
-  // Lo que asoma de la hoja: la cifra, el plazo y 20 tramos (cada uno, un 5 % de la obra)
+  // En las esquinas de abajo: la cifra de avance y los días que faltan para las llaves
   const plazo = Math.min(1, Math.max(0, (Date.now() - INICIO_OBRA) / (ENTREGA.fecha - INICIO_OBRA))), L = 2 * Math.PI * 18;
-  const sub = inf.simulacion ? faseDe(inf.general).replace(/^./, c => c.toUpperCase()) : d == null ? 'Primer informe' : `${delta(d)} pts este mes`;
+  const sub = inf.simulacion ? `Simulación · ${faseDe(inf.general)}` : d == null ? 'Primer informe' : `${delta(d)} pts este mes`;
   $('#cab-informe').textContent = inf.simulacion ? 'Simulación de ejemplo' : `Informe nº ${inf.n} · ${inf.etiqueta.toLowerCase()}`;
-  $('#hero').innerHTML = `
-    <div class="h-fila">
-      <p class="h-cifra"><span id="gen-num">${pct(estado.genMostrado, 2)}</span><small>%</small></p>
-      <div class="h-txt"><strong>de la obra hecha</strong><small>${sub}</small></div>
-      <div class="h-anillo" title="Plazo transcurrido"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18"/><circle class="arco" cx="22" cy="22" r="18" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - Math.max(0.02, plazo))}"/></svg>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m11 12 8.5-8.5M16 7l2.5 2.5M13.5 9.5l2 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></div>
-    </div>
-    <div class="tramos" role="progressbar" aria-valuenow="${inf.general}" aria-valuemin="0" aria-valuemax="100" aria-label="Avance general">${Array.from({ length: 20 }, (_, i) => `<i><b style="transform:scaleX(${Math.max(0, Math.min(1, inf.general / 5 - i))})"></b></i>`).join('')}</div>
-    <p class="h-pie"><span><b>${faltan.toLocaleString('es-ES')}</b> días para las llaves</span><span>${ENTREGA.estimada ? 'Entrega estimada' : 'Entrega'} · <b>${ENTREGA.fecha.toLocaleDateString('es-ES', { month: 'short', year: 'numeric' }).replace('.', '')}</b></span></p>`;
+  $('#hero').innerHTML = `<p class="h-cifra"><span id="gen-num">${pct(estado.genMostrado, 2)}</span><small>%</small></p><span class="dato-sub">${inf.simulacion ? sub : `de la obra · ${sub}`}</span>`;
+  $('#llaves').innerHTML = `
+    <div class="h-anillo" title="Plazo transcurrido"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18"/><circle class="arco" cx="22" cy="22" r="18" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - Math.max(0.02, plazo))}"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m11 12 8.5-8.5M16 7l2.5 2.5M13.5 9.5l2 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></div>
+    <div><strong class="num">${faltan.toLocaleString('es-ES')} días</strong><span class="dato-sub">para las llaves${ENTREGA.estimada ? ' (est.)' : ''}</span></div>`;
   contar(estado.genMostrado, inf.general, estado.durMes ?? 1400);
 }
 
@@ -298,24 +294,23 @@ function medirHoja() {
   const el = $('#hoja'), barra = $('.barra').getBoundingClientRect();
   if (!el.offsetHeight) return;
   const hueco = Math.max(84, Math.min(140, innerHeight - barra.top + 8));
-  const asoma = $('#detalle').offsetTop + hueco;
-  hoja.tope = Math.max(0, el.offsetHeight - asoma);
+  hoja.tope = el.offsetHeight + 48;               // en reposo, escondida del todo bajo la pantalla
   // Altura abierta: la justa para el contenido del panel
   const panel = $(`.panel[data-panel="${hoja.panel}"]`);
-  hoja.arriba = Math.max(0, Math.min(hoja.tope - 80, hoja.tope - (panel ? panel.offsetHeight + 34 : 0)));
-  $('#maqueta').style.setProperty('--asoma', asoma + 'px');
+  const alto = $('#detalle').offsetTop + 16 + (panel ? panel.offsetHeight : 0) + 18 + hueco;
+  hoja.arriba = Math.max(0, el.offsetHeight - alto);
   cancelAnimationFrame(hoja.id);
   ponerHoja(hoja.alta ? hoja.arriba : hoja.tope);
   hoja.lista = true;
-  // Las etiquetas de la maqueta no se pintan detrás de la cabecera ni de la hoja
-  const lienzo = $('#lienzo').getBoundingClientRect(), cab = $('.cab-obra').getBoundingClientRect();
-  if (visor && lienzo.height) visor.margen = [cab.bottom - lienzo.top + 34, lienzo.bottom - (innerHeight - asoma) + 12];
+  // Las etiquetas de la maqueta no se pintan detrás de la cabecera ni de los datos de abajo
+  const lienzo = $('#lienzo').getBoundingClientRect(), cab = $('.cab-obra').getBoundingClientRect(), pie = $('.pie-obra').getBoundingClientRect();
+  if (visor && lienzo.height && pie.height) visor.margen = [cab.bottom - lienzo.top + 34, lienzo.bottom - pie.top + 12];
 }
 function moverHoja(alta, v0 = 0, rebote = false) {
   const el = $('#hoja'), fin = alta ? hoja.arriba : hoja.tope;
   hoja.alta = alta; el.dataset.hoja = alta ? 'alta' : 'baja';
   $('#tirador').setAttribute('aria-expanded', String(alta));
-  $$('.acciones [data-panel]').forEach(b => b.setAttribute('aria-pressed', String(alta && b.dataset.panel === hoja.panel)));
+  $$('.accesos [data-panel]').forEach(b => b.setAttribute('aria-pressed', String(alta && b.dataset.panel === hoja.panel)));
   if (!alta) $('#detalle').scrollTop = 0;
   cancelAnimationFrame(hoja.id);
   if (reducido || !hoja.lista) return ponerHoja(fin);
@@ -445,7 +440,8 @@ function simular(activar) {
   $('#simulador').hidden = !activar;
   const b = $('#simular');
   b.setAttribute('aria-pressed', String(activar));
-  b.innerHTML = activar ? '<i></i>Obra real' : '<i></i>Simular';
+  b.querySelector('span').textContent = activar ? 'Obra real' : 'Simular';
+  abanico(false);
   $('#mes').disabled = activar;
   pintarSimulador();
   if (activar) moverHoja(false);
@@ -453,10 +449,16 @@ function simular(activar) {
   cambiarMes(estado.informes.length - 1, 2400);
   aviso(activar ? 'Mueve la barra naranja para simular' : 'De vuelta al último informe');
 }
+// Estilos de maqueta: cuatro círculos que se despliegan junto al botón
+function abanico(abrir) {
+  const b = $('#btn-estilo'), a = $('#abanico');
+  b.setAttribute('aria-expanded', String(abrir)); a.classList.toggle('abierto', abrir); a.inert = !abrir;
+}
 function pintarSimulador() {
   $('#sim-pct').value = estado.simPct;
   $('#sim-pct').setAttribute('aria-valuetext', `${estado.simPct} %, ${faseDe(estado.simPct)}`);
   $('#sim-pct').style.setProperty('--lleno', `${estado.simPct}%`);
+  $('#sim-fase').textContent = faseDe(estado.simPct).replace(/^./, c => c.toUpperCase());
 }
 // Mover la barra: la maqueta sigue al dedo; se repinta como mucho una vez por fotograma.
 function moverSimulador(v) {
@@ -471,7 +473,7 @@ function moverSimulador(v) {
 function ponerEstilo(nombre) {
   $$('.estilos button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.estilo === nombre)));
   $('#maqueta').dataset.estilo = nombre;
-  $$('.vistas button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vista === 'aerea')));
+  $('#vista').setAttribute('aria-label', 'Cambiar a vista en planta'); $('#vista').setAttribute('aria-pressed', 'false');
   visor?.estilo(nombre);
   try { localStorage.setItem('sauco.estilo', nombre); } catch {}
 }
@@ -508,17 +510,20 @@ function eventos() {
       t.setAttribute('aria-pressed', String(on)); visor?.resaltarAvance(on);
       aviso(on ? 'Avance resaltado en naranja' : 'Obra tal cual, sin resaltar'); return;
     }
-    if (t.dataset.panel) return abrirPanel(t.dataset.panel);
-    if (t.dataset.estilo) return ponerEstilo(t.dataset.estilo);
+    if (t.dataset.panel) { abanico(false); return abrirPanel(t.dataset.panel); }
+    if (t.dataset.estilo) { ponerEstilo(t.dataset.estilo); return abanico(false); }
     if (t.id === 'simular') return simular(!estado.sim);
     if (t.dataset.plegar !== undefined) {
       const extra = t.nextElementSibling, abierto = extra.hidden;
       extra.hidden = !abierto; t.setAttribute('aria-expanded', String(abierto)); return;
     }
-    if (t.dataset.vista) {
-      $$('.vistas button').forEach(b => b.setAttribute('aria-pressed', String(b === t)));
-      return visor?.vista(t.dataset.vista);
+    if (t.id === 'vista') {
+      const planta = visor?.vistaActual !== 'planta';
+      visor?.vista(planta ? 'planta' : 'aerea');
+      t.setAttribute('aria-pressed', String(planta)); t.setAttribute('aria-label', planta ? 'Cambiar a vista aérea' : 'Cambiar a vista en planta');
+      aviso(planta ? 'Vista en planta' : 'Vista aérea'); return;
     }
+    if (t.id === 'btn-estilo') return abanico(t.getAttribute('aria-expanded') !== 'true');
     if (t.dataset.foto) return abrirFoto(+t.dataset.foto, t);
     if (t.id === 'foto-cerrar') return cerrarFoto();
     if (t.id === 'foto-ant') return abrirFoto(estado.foto - 1);
@@ -613,7 +618,6 @@ async function iniciar() {
 
   // La hoja sube desde abajo hasta su altura de reposo
   medirHoja();
-  if (!reducido && hoja.tope) { ponerHoja(hoja.tope + 160); moverHoja(false); }
 
   const p = new URLSearchParams(location.search).get('pantalla');
   if (p && ['avance', 'fotos', 'docs'].includes(p)) ir(p);

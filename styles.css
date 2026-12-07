@@ -540,20 +540,6 @@ body.limpia .maqueta { --asoma: var(--sal) !important; }
   .entra { animation: none !important; }
 }
 
-/* ---------- Simulación integrada: la barra de avance de la hoja se convierte en el mando ---------- */
-#hero { display: contents; }
-.hoja-agarre { display: flex; flex-direction: column; }
-.tirador { order: 0; } .h-fila { order: 1; } .tramos, .simulador { order: 2; } .h-pie { order: 3; }
-.hoja .simulador { padding: 0; margin: 4px 0 -6px; border-radius: 0; background: none; box-shadow: none; animation: none; display: block; }
-.hoja .simulador[hidden] { display: none; }
-.simulador input[type="range"] { display: block; touch-action: none; }
-.simulador input[type="range"]::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -9px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22), 0 0 0 3px var(--dorado); transition: transform 160ms ease-out; }
-.simulador input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
-body.en-sim .tramos { display: none; }
-body.en-sim .cab-txt small { color: var(--dorado-texto); font-weight: 600; }
-/* En Obra el aviso va en la cabecera; la franja naranja queda para las demás pestañas */
-body.en-obra #franja { display: none; }
-body.en-sim.en-obra .maqueta { --arriba: calc(var(--sat) + 10px); }
 
 /* =====================================================================
    Avance, Fotos e Hitos — lo que entra en pantalla aparece, y el camino de hitos se va construyendo
@@ -609,22 +595,68 @@ body.en-sim.en-obra .maqueta { --arriba: calc(var(--sat) + 10px); }
   .rv, .rv img, .paso-ico { opacity: 1 !important; transform: none !important; transition: none !important; }
 }
 
+
 /* =====================================================================
-   Pantalla inicial limpia: la maqueta y cuatro opciones; cada una abre su panel en la hoja
+   Obra a pantalla completa: la maqueta ocupa el 100 % y los accesos van en los bordes
    ===================================================================== */
-.acciones { position: absolute; z-index: 2; left: 12px; right: 12px; bottom: calc(var(--asoma) + 12px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.acciones .pastilla { justify-content: center; padding: 0 6px; height: 40px; font-size: 13px; font-weight: 650; white-space: nowrap; }
-.acciones .pastilla[data-panel][aria-pressed="true"] { background: var(--texto); color: var(--fondo); }
+.escena { top: 0; height: 100%; }
+/* Columna izquierda: accesos */
+.accesos { position: absolute; z-index: 3; left: 12px; top: calc(var(--arriba) + 66px); display: grid; gap: 8px; justify-items: start; }
+.accesos .pastilla { height: 40px; padding: 0 14px 0 11px; gap: 7px; font-size: 13px; font-weight: 650; white-space: nowrap; }
+.accesos .pastilla svg { width: 18px; height: 18px; }
+.accesos .pastilla[data-panel][aria-pressed="true"], #btn-estilo[aria-expanded="true"] { background: var(--texto); color: var(--fondo); }
+.accesos #simular[aria-pressed="true"] { background: var(--dorado); color: #fff; }
+/* Estilos: cuatro círculos que salen del botón hacia la derecha */
+.acceso-estilo { position: relative; display: flex; align-items: center; }
+.abanico { position: absolute; left: calc(100% + 8px); top: 50%; display: flex; gap: 6px; margin: -25px 0 0; padding: 0; overflow: visible; pointer-events: none; }
+.abanico.abierto { pointer-events: auto; }
+.abanico button {
+  flex: none; width: 50px; height: 50px; padding: 0; border-radius: 99px; font-size: 10.5px; font-weight: 700; letter-spacing: -0.01em;
+  background: var(--vidrio); color: var(--texto); -webkit-backdrop-filter: var(--vidrio-filtro); backdrop-filter: var(--vidrio-filtro);
+  box-shadow: var(--vidrio-luz), 0 6px 20px rgba(30, 50, 70, 0.14);
+  opacity: 0; transform: translateX(-14px) scale(0.9); transform-origin: left center;
+  transition: opacity 160ms ease-out, transform 200ms var(--sale), background-color 200ms ease-out, color 200ms ease-out;
+}
+.abanico.abierto button { opacity: 1; transform: none; transition-delay: calc(var(--n) * 35ms); }
+.abanico.abierto button:active { transform: scale(0.94); transition-delay: 0ms; }
+.abanico button[aria-pressed="true"] { background: var(--texto); color: var(--fondo); }
+/* Columna derecha */
+.maqueta-der { gap: 7px; }
+#vista[aria-pressed="true"] { background: var(--texto); color: var(--fondo); }
+.corte-boton { position: relative; padding: 0; justify-content: center; cursor: pointer; }
+.corte-boton select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; }
+/* Esquinas de abajo: avance y llaves */
+.pie-obra { position: absolute; z-index: 2; left: 12px; right: 12px; bottom: calc(max(var(--sal), 20px) + 74px); display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; pointer-events: none; }
+.dato { border-radius: 22px; padding: 10px 16px 11px; display: grid; gap: 1px; min-width: 0; }
+.dato .h-cifra { font-size: 38px; }
+.dato .h-cifra small { font-size: 19px; }
+.dato-sub { font-size: 11.5px; font-weight: 600; color: var(--texto-2); white-space: nowrap; }
+#hero .dato-sub { color: var(--dorado-texto); }
+#llaves { display: flex; align-items: center; gap: 10px; padding: 9px 14px 9px 10px; }
+#llaves .h-anillo { width: 38px; height: 38px; }
+#llaves .h-anillo > svg:last-child { width: 16px; height: 16px; }
+#llaves strong { display: block; font: 700 16px/1.2 var(--f-numero); }
+/* Simulación: una barra fina sobre los datos */
+.simulador.vidrio {
+  position: absolute; z-index: 3; left: 12px; right: 12px; bottom: calc(max(var(--sal), 20px) + 158px); margin: 0; padding: 0 16px 0 18px; height: 48px; border-radius: 99px;
+  display: flex; align-items: center; gap: 12px; background: var(--vidrio); box-shadow: var(--vidrio-luz), var(--vidrio-sombra); animation: aparece 220ms var(--sale); transform-origin: bottom center;
+}
+.simulador.vidrio[hidden] { display: none; }
+#sim-fase { flex: none; width: 76px; font-size: 13px; font-weight: 650; color: var(--dorado-texto); }
+.simulador.vidrio input[type="range"] { flex: 1; min-width: 0; touch-action: none; }
+.simulador input[type="range"]::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -9px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22), 0 0 0 3px var(--dorado); }
+body.en-sim .cab-txt small { color: var(--dorado-texto); font-weight: 600; }
+body.en-obra #franja { display: none; }
+body.en-sim.en-obra .maqueta { --arriba: calc(var(--sat) + 10px); }
+.ficha { bottom: calc(max(var(--sal), 20px) + 152px); }
+body.en-sim .ficha { bottom: calc(max(var(--sal), 20px) + 216px); }
+/* La hoja solo aparece al abrir un panel */
+.hoja-agarre { padding-bottom: 4px; }
+.hoja-detalle { box-shadow: none; padding-top: 8px; }
 .panel { display: flex; flex-direction: column; gap: 10px; flex: none; }
 .panel[hidden] { display: none; }
-.panel .seccion-titulo + .estilos, .panel .seccion-titulo { margin-top: 0; }
-.panel .seccion-titulo ~ .seccion-titulo { margin-top: 10px; }
-.hoja .estilos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0; overflow: visible; }
-.hoja .estilos button { padding: 13px 12px; border-radius: 16px; font-size: 14px; box-shadow: none; background: var(--tarjeta); color: var(--texto); transition: background-color 200ms ease-out, color 200ms ease-out, transform 160ms ease-out; }
-.hoja .estilos button:active { transform: scale(0.97); }
-.hoja .estilos button[aria-pressed="true"] { background: var(--texto); color: var(--fondo); }
-.hoja .corte { position: relative; height: 46px; padding: 0; border-radius: 16px; background: var(--tarjeta); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.hoja .corte select { width: 100%; height: 100%; padding: 0 36px 0 14px; font-size: 14px; font-weight: 600; }
-.hoja .corte svg { position: absolute; right: 14px; width: 12px; height: 12px; pointer-events: none; color: var(--texto-2); }
+.panel .seccion-titulo { margin-top: 0; }
 .hoja #mes-etq { font-size: 12.5px; }
-.h-pie span:last-child { text-align: right; }
+body.limpia .pie-obra, body.limpia .accesos { opacity: 0; visibility: hidden; pointer-events: none; }
+.pie-obra, .accesos { transition: opacity 220ms ease-out; }
+@media (max-height: 640px) { .maqueta-der .redondo, .maqueta-der .corte-boton { width: 38px; height: 38px; } .accesos .pastilla { height: 36px; } }
