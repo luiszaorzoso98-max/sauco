@@ -462,32 +462,61 @@ const espera = ms => new Promise(r => { estado.esperaId = setTimeout(r, ms); });
 async function reproducir() {
   if (estado.play) return parar();
   estado.play = true;
-  const btn = $('#play'), cartel = $('#reproduciendo');
+  const btn = $('#play'), rotular = txt => { const el = $('#hero .c-sub'); if (el && el.textContent !== txt) el.textContent = txt; };   // la fase se lee junto al porcentaje
   btn.setAttribute('aria-pressed', 'true'); btn.setAttribute('aria-label', 'Parar');
   btn.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3" width="3.2" height="10" rx=".8" fill="currentColor"/><rect x="9.3" y="3" width="3.2" height="10" rx=".8" fill="currentColor"/></svg>';
   $('#mes').disabled = true;
   seleccionar(null);
   moverHoja(false);
-  // Dura según lo construido: unos 3 s con la obra recién empezada y hasta 13 s con el edificio entero.
-  // La cámara gira lo justo (de un cuarto de vuelta a tres cuartos), no una vuelta por informe.
+  // Dura según lo construido: unos 5 s con la obra recién empezada y unos 16 s con el edificio entero.
+  // La cámara gira lo justo (de un cuarto de vuelta a tres cuartos).
   const total = estado.informes.length, fin = Math.max(0.01, estado.informes[total - 1].general);
-  const dur = Math.round(2600 + Math.min(100, fin) * 104);
-  visor?.orbitar(dur + 500, 0.25 + 0.5 * Math.min(100, fin) / 100);
-  // Arranque: la parcela intacta
-  visor?.valores({}, false); estado.genMostrado = 0;
-  cartel.textContent = 'Inicio de obra'; cartel.hidden = false;
-  await espera(500);
-  for (let i = 0, antes = 0; i < total && estado.play; i++) {
-    const inf = estado.informes[i];
-    // Cada informe ocupa la parte del tiempo que le toca por lo que avanzó la obra en él
-    const tramo = Math.max(650, dur * Math.max(0, inf.general - antes) / fin); antes = inf.general;
-    cartel.textContent = inf.simulacion ? 'Simulación' : inf.etiqueta;
-    cambiarMes(i, tramo * 0.9);
-    await espera(tramo);
-  }
-  parar();
+  const intro = 1700, gIntro = Math.min(fin, 0.5), dur = Math.round(3000 + Math.min(100, fin) * 110);
+  const turno = estado.playN = (estado.playN || 0) + 1;
+  cancelAnimationFrame(contar.id); visor?.orbitar(intro + dur + 500, 0.25 + 0.5 * Math.min(100, fin) / 100);
+  // Arranque: la parcela limpia. Primero se monta la obra (valla, casetas, grúas, cuadrillas) y luego avanza por fases.
+  visor?.valores({}, false); visor?.asentar(); visor?.rodaje(true); estado.genMostrado = 0;
+  rotular('Inicio de obra');
+  await espera(350);
+  const t0 = performance.now();
+  await new Promise(listo => {
+    const paso = ahora => {
+      if (!estado.play || estado.playN !== turno) return listo();
+      const t = ahora - t0, g = t < intro ? gIntro * t / intro : gIntro + (fin - gIntro) * Math.min(1, (t - intro) / dur);
+      const [caps, rotulo] = capitulosEn(g);
+      visor?.valores(caps, false);
+      estado.genMostrado = g; const num = $('#gen-num'); if (num) num.textContent = pct(g, 2);
+      rotular(t < intro ? 'Se monta la obra' : rotulo);
+      if (t >= intro + dur) return listo();
+      requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
+  });
+  if (estado.play && estado.playN === turno) { await espera(900); if (estado.playN === turno) parar(true); }
 }
-function parar() {
+// Estado de cada capítulo cuando la obra iba por el g % general: entre informes reales se interpola,
+// y en la simulación se sigue el calendario de obra, de modo que las fases se suceden en su orden.
+const FASES = [['MOVIMIENTO DE TIERRAS', 'Movimiento de tierras'], ['CIMENTACION', 'Cimentación'], ['ESTRUCTURAS', 'Estructura'], ['ALBAÑILERIA', 'Fachadas y tabiquería'],
+  ['INSTALACIONES DE ELECTRICIDAD', 'Instalaciones'], ['SOLADOS Y ALICATADOS', 'Acabados'], ['URBANIZACION', 'Urbanización y jardines']];
+function capitulosEn(g) {
+  let antes = { general: 0, capitulos: {} }, caps = {}, rotulo = '';
+  const infs = estado.informes;
+  for (const inf of infs) {
+    if (g > inf.general && inf !== infs[infs.length - 1]) { antes = inf; continue; }
+    const w = inf.general > antes.general ? Math.max(0, Math.min(1, (g - antes.general) / (inf.general - antes.general))) : 1;
+    if (inf.simulacion) {
+      const s = simulacion(g).capitulos, s0 = simulacion(antes.general).capitulos;
+      Object.keys(s).forEach(k => { caps[k] = Math.max(0, Math.min(100, s[k] + ((antes.capitulos[k] || 0) - s0[k]) * (1 - w))); });
+      rotulo = (FASES.find(([k]) => caps[k] > 0 && caps[k] < 100) || [0, 'Simulación'])[1];   // la fase más temprana que sigue abierta
+    } else {
+      new Set([...Object.keys(antes.capitulos), ...Object.keys(inf.capitulos)]).forEach(k => { const a = antes.capitulos[k] || 0; caps[k] = a + ((inf.capitulos[k] || 0) - a) * w; });
+      rotulo = inf.etiqueta;
+    }
+    break;
+  }
+  return [caps, rotulo];
+}
+function parar(completo = false) {
   clearTimeout(estado.esperaId);
   const seguia = estado.play;
   estado.play = false;
@@ -495,9 +524,9 @@ function parar() {
   btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-label', 'Reproducir la obra desde el principio');
   btn.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.8v10.4a.6.6 0 0 0 .9.5l8.3-5.2a.6.6 0 0 0 0-1L5.4 2.3a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>';
   $('#mes').disabled = estado.sim;
-  setTimeout(() => { $('#reproduciendo').hidden = true; }, seguia ? 600 : 0);
-  // Si se para a mitad, se salta al último informe para no dejar la maqueta a medias.
-  if (seguia && estado.mes !== estado.informes.length - 1) cambiarMes(estado.informes.length - 1, 700);
+  visor?.rodaje(false);
+  // Al acabar (o si se para a mitad) queda el último informe, sin dejar la maqueta a medias.
+  if (seguia) cambiarMes(estado.informes.length - 1, completo ? 0 : 700);
 }
 
 // ---------- Simulación ----------

@@ -505,10 +505,12 @@ export class Visor {
     const enObra = (v['MOVIMIENTO DE TIERRAS'] || 0) > 0 || (v['CIMENTACION'] || 0) > 0;
     this.calle.visible = !!est.calle; this.rejilla.visible = !!est.rejilla;
     if (this.fx) { this.fx.globos.visible = !!est.globos; this.fx.nubes.visible = !!est.nubes; this.fx.drones.visible = !!est.drones; this.fx.escaner.visible = !!est.escaner; this.fx.nieve.visible = !!est.nieve; }
-    this.gruas.forEach(g => { g.visible = enObra && (v['ESTRUCTURAS'] || 0) < 99.5 && !est.abstracto; });
-    this.valla.visible = enObra && (v['URBANIZACION'] || 0) < 99.5 && !!est.calle;
+    this.gruas.forEach(g => { g.userData.quiere = enObra && (v['ESTRUCTURAS'] || 0) < 99.5 && !est.abstracto; });
+    this.valla.userData.quiere = enObra && (v['URBANIZACION'] || 0) < 99.5 && !!est.calle;
     this._enObra = enObra;
-    this._obra(enObra);
+    // Durante la reproducción la obra se recoloca unas 8 veces por segundo, no en cada fotograma
+    const ahora = performance.now();
+    if (!this.rodando || ahora - (this._obraT || 0) > 120) { this._obraT = ahora; this._obra(enObra); }
     this.sucio = true;
   }
 
@@ -701,17 +703,17 @@ export class Visor {
     // Cuadrilla junto al acopio y las casetas mientras dura el arranque de la obra
     const arranque = enObra && (v['ESTRUCTURAS'] || 0) < 30;
     if (arranque) { capActual = null; add(41 - C, 0, 66.5 - C, 2.2, 3); add(24 - C, 0, 67 - C, 1.6, 2); add(52 - C, 0, 69 - C, 1.2, 2); }
-    this.acopio.visible = arranque && !this.est.abstracto;   // si no hay frente claro, un corrillo en el patio
+    this.acopio.userData.quiere = arranque && !this.est.abstracto;   // si no hay frente claro, un corrillo en el patio
     this.puestos = this.est.abstracto ? [] : puestos;
-    this.obreros.count = this.puestos.length;
-    this.excavadora.visible = !!frente && !this.est.abstracto;
-    if (frente) this.excavadora.position.set(frente[0], -4.9, frente[1]);
+    if (reducido) this.obreros.count = this.puestos.length;
+    this.excavadora.userData.quiere = !!frente && !this.est.abstracto;
+    if (frente) this._frente = frente;
     const tierras = (v['MOVIMIENTO DE TIERRAS'] || 0) < 100 || (v['CIMENTACION'] || 0) < 100;
-    this.camion.visible = enObra && tierras && !!this.est.calle;
-    this.casetas.visible = enObra && (v['URBANIZACION'] || 0) < 99.5 && !!this.est.calle;
+    this.camion.userData.quiere = enObra && tierras && !!this.est.calle;
+    this.casetas.userData.quiere = enObra && (v['URBANIZACION'] || 0) < 99.5 && !!this.est.calle;
     this.trafico.visible = !!this.est.calle;
     const hormigon = ['CIMENTACION', 'ESTRUCTURAS'].some(k => (v[k] || 0) > 0 && (v[k] || 0) < 100);
-    this.hormigonera.visible = hormigon && !!this.est.calle;
+    this.hormigonera.userData.quiere = hormigon && !!this.est.calle;
     // Andamios: rodean las alas cuya fachada (albañilería o paneles) está a medias, hasta la planta en curso
     const andamios = [], m = new T.Matrix4(), q = new T.Quaternion(), eje = new T.Vector3(0, 1, 0);
     const conAndamio = new Map();
@@ -735,7 +737,7 @@ export class Visor {
       });
     });
     andamios.slice(0, 3000).forEach((it, i) => { q.setFromAxisAngle(eje, it[6]); m.compose(P(it[0], it[1], it[2]), q, new T.Vector3(it[3], it[4], it[5])); this.andamios.setMatrixAt(i, m); });
-    this.andamios.count = Math.min(3000, andamios.length); this.andamios.instanceMatrix.needsUpdate = true;
+    this._andQ = Math.min(3000, andamios.length); this.andamios.count = reducido ? this._andQ : Math.min(this._andQ, Math.floor(this._andN || 0)); this.andamios.instanceMatrix.needsUpdate = true;
     // Chispas: junto a los obreros que trabajan en altura (estructura, cerrajería)
     this.soldadores = ['ESTRUCTURAS', 'CERRAJERIA'].some(k => (v[k] || 0) > 0 && (v[k] || 0) < 100) ? this.puestos.filter(o => o.y > 0.3).slice(0, 12) : [];
     this.chispas.visible = this.soldadores.length > 0;
@@ -796,17 +798,28 @@ export class Visor {
       });
     }
     // Obreros: van y vienen por su tajo, con un leve balanceo al andar
-    this.puestos.forEach((o, i) => {
-      const s = Math.sin(t * 0.45 + o.fase), dir = Math.cos(t * 0.45 + o.fase);
-      q.setFromAxisAngle(eje, dir > 0 ? Math.PI / 2 : -Math.PI / 2);
-      m.compose(new T.Vector3(o.x + s * o.rango, o.y + Math.abs(Math.sin(t * 5 + o.fase)) * 0.09, o.z), q, this._obreroTam);
+    const dt = Math.min(0.1, Math.max(0, t - (this._tMover ?? t))); this._tMover = t;
+    const nOb = this.puestos.length, antesOb = Math.floor(this._obN || 0);
+    this._obN = nOb > (this._obN || 0) ? Math.min(nOb, (this._obN || 0) + dt * 9) : nOb;   // llegan de uno en uno
+    const vivos = Math.floor(this._obN), acerca = 1 - Math.exp(-dt * 2.6), pos = this._obPos || (this._obPos = []), meta = this._v3 || (this._v3 = new T.Vector3());
+    this.obreros.count = vivos;
+    for (let i = 0; i < vivos; i++) {
+      const o = this.puestos[i], s = Math.sin(t * 0.45 + o.fase), dir = Math.cos(t * 0.45 + o.fase);
+      const c = pos[i] || (pos[i] = new T.Vector3());
+      if (i >= antesOb) c.copy(P(39 + (i % 5) * 0.9, 0, 72.5 + (i % 3) * 0.8));   // salen de las casetas
+      meta.set(o.x + s * o.rango, o.y, o.z);
+      const dx = meta.x - c.x, dz = meta.z - c.z, lejos = dx * dx + dz * dz > 6;
+      c.lerp(meta, acerca);
+      q.setFromAxisAngle(eje, lejos ? Math.atan2(dx, dz) : dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+      meta.copy(c); meta.y += Math.abs(Math.sin(t * (lejos ? 9 : 5) + o.fase)) * 0.09;
+      m.compose(meta, q, this._obreroTam);
       this.obreros.setMatrixAt(i, m);
-    });
+    }
     if (this.puestos.length) this.obreros.instanceMatrix.needsUpdate = true;
     // Grúas: la pluma gira despacio y la carga sube y baja
     this.gruas.forEach((g, i) => {
       if (!g.visible) return;
-      g.rotation.y = g.userData.giro + Math.sin(t * 0.12 + i * 2) * 0.9;
+      g.rotation.y = g.userData.giro + Math.sin(t * 0.12 + i * 2) * 0.9 * (g.userData.pres ?? 1);
       const y = 26 + Math.sin(t * 0.35 + i) * 9, alto = 44 - y;
       g.userData.carga.position.y = y; g.userData.cable.position.y = y + alto / 2; g.userData.cable.scale.y = alto / 20;
     });
@@ -816,8 +829,16 @@ export class Visor {
       this.excavadora.userData.brazo.rotation.z = -0.25 + Math.sin(t * 1.3) * 0.35;
     }
     // Camión: recorre la calle sur y entra por la rampa
+    {
+      // Entra por el extremo de la calle cuando hace falta y se va al terminar su pasada
+      const cam = this.camion, ud = cam.userData;
+      if (ud.quiere && !cam.visible) { cam.visible = true; ud.t0 = t; }
+      const u = ((t - (ud.t0 || 0)) * (this.rodando ? 0.11 : 0.04)) % 1;
+      if (!ud.quiere && cam.visible && u < (ud.u ?? 0)) cam.visible = false;
+      ud.u = u;
+    }
     if (this.camion.visible) {
-      const u = (t * 0.04) % 1, x = -60 + u * 120;      // calzada sur de la avenida, hacia el este
+      const u = this.camion.userData.u, x = -60 + u * 120;      // calzada sur de la avenida, hacia el este
       this.camion.position.copy(P(x, 0, 97.8)); this.camion.rotation.y = 0;
     }
     // Tráfico: cuatro coches dando la vuelta a la manzana y pasando por la rotonda
@@ -926,6 +947,47 @@ export class Visor {
     // Solo gira sola desde la vista aérea
     this._espera = setTimeout(() => { if (this.vistaActual === 'aerea') { this.ctrl.autoRotate = true; this.ctrl.autoRotateSpeed = 0.3; } }, 8000);
   }
+  // Entrada orgánica de lo de obra: la valla se levanta, las casetas se montan, las grúas se izan una tras otra,
+  // la excavadora y la hormigonera llegan rodando y el andamio se arma tramo a tramo.
+  _presencia(dt) {
+    const paso = (o, seg, puede = true) => {
+      const u = o.userData, q = !!u.quiere;
+      let p = u.pres ?? 0;
+      if (reducido) p = q ? 1 : 0;
+      else if (q) { if (puede) p = Math.min(1, p + dt / seg); }
+      else p = Math.max(0, p - dt / (seg * 0.45));
+      u.pres = p; o.visible = p > 0.001;
+      return 1 - Math.pow(1 - p, 3);
+    };
+    this.valla.scale.y = Math.max(0.001, paso(this.valla, 0.7));
+    const montada = (this.valla.userData.pres || 0) > 0.5 || !this.valla.userData.quiere;
+    this.casetas.scale.y = Math.max(0.001, paso(this.casetas, 0.8, montada));
+    this.acopio.scale.y = Math.max(0.001, paso(this.acopio, 0.8, montada));
+    this.gruas.forEach((g, i) => {
+      const e = paso(g, 1.5, montada && (i === 0 || (this.gruas[i - 1].userData.pres || 0) > 0.75));
+      g.scale.set(1, Math.max(0.001, e), 1);
+    });
+    const h = this.hormigonera, hb = h.userData.base || (h.userData.base = h.position.clone());
+    const eh = paso(h, 1.1, montada); h.position.set(hb.x, hb.y, hb.z + (1 - eh) * 24);
+    const x = this.excavadora, antes = x.visible, ex = paso(x, 0.9, montada);
+    if (x.visible && this._frente) {
+      if (!antes) x.position.copy(P(41, 0, 76));   // entra por la puerta de obra y baja al tajo
+      const k = reducido ? 1 : 1 - Math.exp(-dt * 2.2);
+      x.position.x += (this._frente[0] - x.position.x) * k; x.position.y += (-4.9 - x.position.y) * k; x.position.z += (this._frente[1] - x.position.z) * k;
+      x.scale.setScalar(0.55 + 0.45 * ex);
+    }
+    if (reducido) this.camion.visible = !!this.camion.userData.quiere;
+    const q = this._andQ || 0;
+    this._andN = q > (this._andN || 0) ? Math.min(q, (this._andN || 0) + dt * Math.max(260, q / 1.1)) : q;
+    if (!reducido) this.andamios.count = Math.floor(this._andN);
+  }
+  // Deja lo de obra en su sitio sin transición (para empezar el play con la parcela limpia)
+  asentar() {
+    [this.valla, this.casetas, this.acopio, this.hormigonera, this.excavadora, ...this.gruas].forEach(o => { o.userData.pres = o.userData.quiere ? 1 : 0; });
+    this.camion.visible = false; this._obN = 0; this._andN = this._andQ || 0;
+    this._presencia(0); this.sucio = true;
+  }
+  rodaje(si) { this.rodando = si; if (!si) this.pintar(); }
   _anima(fn, dur, t0, id) {
     this.animaciones.forEach(a => { if (a.id === id) this.animaciones.delete(a); });
     if (!dur) { fn(1); return; }
@@ -948,6 +1010,7 @@ export class Visor {
       const brillo = 0.16 + 0.07 * Math.sin(ahora / 900);
       this.aguas.forEach(mt => { if (!mt.emissive.equals(DORADO)) { mt.emissive.setHex(0x0A93C2); mt.emissiveIntensity = brillo; } });
     }
+    this._presencia(Math.min(0.1, Math.max(0, (ahora - (this._tPres ?? ahora)) / 1000))); this._tPres = ahora;
     if (!reducido) this._mover(ahora / 1000);
     const cambio = this.ctrl.update();
     if (this.camara.position.y < 1.2) this.camara.position.y = 1.2;
