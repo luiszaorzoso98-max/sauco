@@ -70,7 +70,7 @@ function elegir(i, ir) {
   const enlace = /^https:\/\//.test(e.u || '') ? `<a href="${esc(e.u)}" target="_blank" rel="noopener noreferrer">Más información</a>` : '';
   f.innerHTML = `<button type="button" class="ba-x" aria-label="Cerrar">✕</button>
     <p class="ba-tipo"><i class="c-${e.c}${e.s === 'Finalizada' ? ' s-fin' : e.s ? ' s-obra' : ''}"></i>${esc(tipo)}</p><h3>${esc(e.n)}</h3>
-    ${estado ? `<p class="ba-est">${esc(estado)}</p>` : ''}${e.d ? `<p class="ba-d">${esc(e.d)}</p>` : ''}
+    ${estado ? `<p class="ba-est">${esc(estado)}</p>` : ''}${e.yo ? '<p class="ba-d">Parcelas RC-6.10.1 y 6.10.2 · 100 viviendas VPPL de 2 y 3 dormitorios · Obra iniciada el 27 de octubre de 2026</p>' : e.d ? `<p class="ba-d">${esc(e.d)}</p>` : ''}
     <p class="ba-pie"><span>${e.yo ? 'Aquí está Residencial Sauco' : `A ${dist(lejos(e))} de Sauco`}</span>${enlace}</p>`;
   f.classList.add('abierta');
   if (ir) { const [x, y] = centro(e); volar({ x: x / 2, y: y / 2 + lejos(e) * 0.12, w: Math.max(900, lejos(e) * 2.7) }); }

@@ -1,6 +1,6 @@
 // Servicio de trabajo: guarda la app en el dispositivo para que funcione sin conexión.
 // Al publicar una versión nueva (o un informe nuevo), cambia VERSION para que los móviles se actualicen.
-const VERSION = 'sauco-0.9.14';
+const VERSION = 'sauco-0.9.15';
 const ARCHIVOS = [
   './', './index.html', './styles.css', './manifest.webmanifest', './plano_pb.jpg',
   './js/app.js', './js/modelo.js', './js/visor.js',
@@ -26,12 +26,19 @@ self.addEventListener('fetch', ev => {
   const pet = ev.request, url = new URL(pet.url);
   if (pet.method !== 'GET' || url.origin !== location.origin) return;
   const clave = claveDe(pet.url);
-  ev.respondWith(
-    fetch(pet, { cache: 'no-cache' })
-      .then(res => {
-        if (res.ok && res.type === 'basic') { const copia = res.clone(); caches.open(VERSION).then(c => c.put(clave, copia)); }
-        return res;
-      })
-      .catch(() => caches.match(clave).then(r => r ?? caches.match(claveDe(new URL('./index.html', self.registration.scope).href)))),
-  );
+  const guardar = res => {
+    if (res.ok && res.type === 'basic') { const copia = res.clone(); caches.open(VERSION).then(c => c.put(clave, copia)); }
+    return res;
+  };
+  // Librerías, iconos y fotos no cambian sin cambiar de nombre o de versión: primero la copia guardada, sin esperar a la red
+  if (/\/(vendor|iconos|fotos)\//.test(url.pathname)) {
+    return ev.respondWith(caches.match(clave).then(r => r ?? fetch(pet).then(guardar)));
+  }
+  // El resto, red primero para tener siempre lo último; si la red tarda más de 3 s o falla, la copia guardada
+  const red = fetch(pet, { cache: 'no-cache' }).then(guardar);
+  const copia = () => caches.match(clave).then(r => r ?? caches.match(claveDe(new URL('./index.html', self.registration.scope).href)));
+  ev.respondWith(Promise.race([
+    red,
+    new Promise(ok => setTimeout(ok, 3000)).then(() => caches.match(clave)).then(r => r ?? red),
+  ]).catch(copia));
 });

@@ -29,9 +29,21 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="iconos/sauco-s-192.png">
   <link rel="apple-touch-icon" href="iconos/sauco-s-180.png">
+  <style>
+    /* Lo mínimo para que el arranque no sea una pantalla en blanco mientras baja el resto */
+    html { background: #F4EFE6; }
+    #arranque { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #F4EFE6; transition: opacity .35s ease-out; }
+    #arranque img { width: 84px; height: 84px; border-radius: 22.5%; box-shadow: 0 8px 24px rgba(34, 38, 30, .16); }
+    #arranque.fuera { opacity: 0; pointer-events: none; }
+    /* Si el programa no llega a arrancar, la portada se retira sola para no tapar el aviso */
+    #arranque { animation: arranque-fuera .4s 12s forwards; }
+    @keyframes arranque-fuera { to { opacity: 0; visibility: hidden; } }
+    @media (prefers-color-scheme: dark) { html, #arranque { background: #141712; } }
+  </style>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div id="arranque" aria-hidden="true"><img src="iconos/sauco-s-180.png" alt="" width="84" height="84"></div>
   <div id="franja" role="status" hidden><span>Simulación de ejemplo, no son datos reales</span><button type="button" data-accion="salir-sim">Salir</button></div>
   <div id="app">
     <!-- OBRA -->

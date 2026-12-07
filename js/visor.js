@@ -155,7 +155,7 @@ export class Visor {
     this.camara = new T.PerspectiveCamera(this.est.fov, 1, 2, 3000);
     this.ctrl = new T.OrbitControls(this.camara, lienzo);
     Object.assign(this.ctrl, { enableDamping: true, dampingFactor: 0.09, maxPolarAngle: Math.PI * 0.54, minDistance: 8, maxDistance: 650, rotateSpeed: 0.7, zoomSpeed: 0.9, panSpeed: 0.8 });
-    this.ctrl.addEventListener('change', () => { this._bruma(); this.sucio = true; });
+    this.ctrl.addEventListener('change', () => { this._bruma(); this._rotulos(); this.sucio = true; });
     this.ctrl.addEventListener('start', () => this._parado(false));
     this.ctrl.addEventListener('end', () => this._parado(true));
 
@@ -190,7 +190,7 @@ export class Visor {
 
     this.GEO = geometrias();
     this._construir();
-    this._entorno();
+    this._entorno(); this._rotulos();
     this._animados();
     this._toque();
     this.vista('aerea', false);
@@ -340,8 +340,9 @@ export class Visor {
         c.fillText(txt.toUpperCase(), 512, 38, 1000);
       }));
       pl.position.copy(P(x, 0.05, z)); pl.rotation.set(-Math.PI / 2, 0, giro); pl.renderOrder = 2; g.add(pl);
+      (this.rotulos ??= []).push({ pl, giro });
     };
-    rotulo(SITIO.calles.n, 62, -9.6, 0); rotulo(SITIO.calles.s, 17, 97.8, 0);
+    rotulo(SITIO.calles.n, 62, -9.6, 0); rotulo(SITIO.calles.s, 17, 99.6, 0);
     rotulo(SITIO.calles.o, -9.6, 62, -Math.PI / 2); rotulo(SITIO.calles.e, 95.6, 17, -Math.PI / 2);
     const rosa = new T.Mesh(new T.PlaneGeometry(9, 9), pintura(256, 256, c => {
       c.strokeStyle = c.fillStyle = '#fff'; c.lineWidth = 7; c.beginPath(); c.arc(128, 140, 92, 0, Math.PI * 2); c.stroke();
@@ -423,6 +424,14 @@ export class Visor {
   }
 
   // La bruma empieza detrás del edificio, esté la cámara cerca o lejos (en pantallas altas y en Boceto se aleja mucho)
+  // Los nombres de las calles están pintados en el suelo: se giran media vuelta para leerse siempre desde donde está la cámara
+  _rotulos() {
+    const c = this.camara.position;
+    (this.rotulos || []).forEach(r => {
+      const p = r.pl.position, alReves = (c.x - p.x) * -Math.sin(r.giro) + (c.z - p.z) * -Math.cos(r.giro) > 0;
+      r.pl.rotation.z = r.giro + (alReves ? Math.PI : 0);
+    });
+  }
   _bruma() {
     const d = this.camara.position.distanceTo(this.ctrl.target), f = this.escena.fog;
     if (f) { const n = this.est.niebla; f.near = n ? d - 90 : d + 140; f.far = n ? d + 420 : d + 980; }

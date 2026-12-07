@@ -244,7 +244,7 @@ function pintarDocs() {
       d: `${i.etiqueta} · ${en} ${en === 1 ? 'capítulo' : 'capítulos'} en marcha`, valor: `${pct(i.general, 2)} %`, i }; }),
     ...HITOS.filter(h => !/^Informe de obra/.test(h.t)).map(h => ({ f: h.f, tipo: h.clave ? 'clave' : 'doc', t: h.t, d: h.d })),
   ].sort((a, b) => b.f.localeCompare(a.f));
-  const dias = Math.max(0, Math.round((Date.now() - INICIO_OBRA) / 864e5));
+  const dias = Math.max(0, Math.floor((Date.now() - INICIO_OBRA) / 864e5));   // días completos desde el acta de replanteo
   const mesDe = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase());
   const dia = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
   let mes = '';
@@ -665,7 +665,7 @@ async function iniciar() {
     estado.reales = (await r.json()).informes || [];
   } catch { estado.reales = []; }
   estado.informes = [...estado.reales];
-  if (!estado.informes.length) { $('#hero').innerHTML = '<p class="vacio">Todavía no hay informes de obra cargados.</p>'; return; }
+  if (!estado.informes.length) { $('#arranque')?.classList.add('fuera'); $('#hero').innerHTML = '<p class="vacio">Todavía no hay informes de obra cargados.</p>'; return; }
   estado.mes = estado.informes.length - 1;
 
   rellenarMeses();
@@ -693,6 +693,7 @@ async function iniciar() {
 
   // La hoja sube desde abajo hasta su altura de reposo
   medirHoja();
+  $('#arranque')?.classList.add('fuera');
 
   const p = new URLSearchParams(location.search).get('pantalla');
   if (p && ['avance', 'fotos', 'docs', 'barrio'].includes(p)) ir(p);
