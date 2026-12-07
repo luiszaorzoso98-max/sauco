@@ -174,10 +174,18 @@ function pintarBloques(abierto) {
   $('#av-ante').textContent = `Informe nº ${inf.n} · ${inf.etiqueta}`;
   const abiertos = new Set($$('.bloque[open]').map(d => d.dataset.bloque));
   if (abierto) abiertos.add(abierto);
-  $('#bloques').innerHTML = BLOQUES.map(b => {
+  const prev = informe(estado.mes - 1), dGen = prev ? inf.general - prev.general : null, activos = CAPS.filter(c => val(c.k) > 0).length;
+  $('#av-hero').innerHTML = `
+    <div class="h-fila">
+      <p class="h-cifra">${pct(inf.general, 2)}<small>%</small></p>
+      <div class="h-txt"><strong>de la obra hecha</strong><small>${inf.simulacion ? 'Simulación' : dGen == null ? 'Primer informe' : `${delta(dGen)} pts este mes`}</small></div>
+    </div>
+    <div class="tramos" aria-hidden="true">${Array.from({ length: 20 }, (_, i) => `<i><b style="transform:scaleX(${Math.max(0, Math.min(1, inf.general / 5 - i))})"></b></i>`).join('')}</div>
+    <p class="h-pie"><span><b>${activos}</b> de 32 capítulos en marcha</span><span><b>${BLOQUES.filter(b => mediaBloque(b.id, estado.mes) > 0).length}</b> de ${BLOQUES.length} bloques</span></p>`;
+  $('#bloques').innerHTML = BLOQUES.map((b, n) => {
     const caps = capsDe(b.id), v = mediaBloque(b.id, estado.mes);
     const enMarcha = caps.filter(c => val(c.k) > 0).length;
-    return `<details class="bloque" data-bloque="${b.id}" ${abiertos.has(b.id) ? 'open' : ''}>
+    return `<details class="bloque rv" style="--rv-d:${n * 45}ms" data-bloque="${b.id}" ${abiertos.has(b.id) ? 'open' : ''}>
       <summary>${anillo(v)}<div><h3>${b.nombre}</h3><p>${enMarcha ? `${enMarcha} de ${caps.length} capítulos en marcha` : `${caps.length} capítulos · sin empezar`}</p></div>${chev}</summary>
       <div class="cuerpo"><p class="desc">${b.texto}</p>
         ${caps.map(c => {
@@ -198,6 +206,7 @@ function pintarBloques(abierto) {
       </div>
     </details>`;
   }).join('');
+  revelar($('#p-avance')); dibujarAnillos($('#bloques'));
 }
 
 // ---------- Fotos ----------
@@ -206,33 +215,98 @@ function pintarGaleria() {
   const portada = informes.find(i => i.portada)?.portada;
   estado.fotos = informes.flatMap(i => (i.fotos || []).map((src, n) => ({ src, pie: `${i.etiqueta} · foto ${n + 1} de ${i.fotos.length}` })));
   let n = 0;
-  $('#galeria').innerHTML = (portada ? `<figure class="portada" style="margin:0"><img src="${portada}" alt="Render de Residencial Sauco terminado" loading="lazy"><figcaption>Así será Residencial Sauco</figcaption></figure>` : '') +
-    informes.map(i => `<section class="galeria-mes"><div class="seccion-titulo" style="margin:0 2px"><h2>${i.etiqueta}</h2><span class="sutil">Informe nº ${i.n}</span></div>
-      <div class="rejilla">${(i.fotos || []).map(src => `<button type="button" data-foto="${n++}"><img src="${src}" alt="Foto de obra de ${i.etiqueta.toLowerCase()}" loading="lazy"></button>`).join('')}</div></section>`).join('');
+  $('#galeria').innerHTML = (portada ? `<figure class="portada rv" style="margin:0"><img src="${portada}" alt="Render de Residencial Sauco terminado" loading="lazy"><figcaption>Así será Residencial Sauco</figcaption></figure>` : '') +
+    informes.map(i => { const fotos = i.fotos || []; return `<section class="galeria-mes"><div class="seccion-titulo rv" style="margin:0 2px"><h2>${i.etiqueta}</h2><span class="pildora">${fotos.length} fotos</span></div>
+      <div class="rejilla">${fotos.map((src, k) => `<button type="button" class="rv${k === 0 && fotos.length > 2 ? ' grande' : ''}" style="--rv-d:${(k % 2) * 70}ms" data-foto="${n++}"><img src="${src}" alt="Foto de obra de ${i.etiqueta.toLowerCase()}" loading="lazy"></button>`).join('')}</div></section>`; }).join('');
+  revelar($('#galeria'));
 }
-function abrirFoto(i) {
+// La foto se abre creciendo desde su miniatura
+function abrirFoto(i, origen) {
   estado.foto = (i + estado.fotos.length) % estado.fotos.length;
-  const f = estado.fotos[estado.foto];
-  $('#foto-img').src = f.src; $('#foto-pie').textContent = f.pie; $('#visor-foto').hidden = false;
+  const f = estado.fotos[estado.foto], visorF = $('#visor-foto'), img = $('#foto-img');
+  img.src = f.src; $('#foto-pie').textContent = f.pie;
+  visorF.classList.remove('saliendo'); visorF.hidden = false;
+  if (!origen || reducido || !img.animate) return;
+  const desde = origen.getBoundingClientRect();
+  const crecer = () => {
+    const a = img.getBoundingClientRect(); if (!a.width || !desde.width) return;
+    const e = Math.max(desde.width / a.width, desde.height / a.height);
+    img.animate([{ transform: `translate(${desde.left + desde.width / 2 - (a.left + a.width / 2)}px, ${desde.top + desde.height / 2 - (a.top + a.height / 2)}px) scale(${e})`, borderRadius: '16px' }, { transform: 'none', borderRadius: '12px' }],
+      { duration: 340, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+  };
+  if (img.complete && img.naturalWidth) crecer(); else img.addEventListener('load', crecer, { once: true });
+}
+function cerrarFoto() {
+  const visorF = $('#visor-foto');
+  if (visorF.hidden) return;
+  if (reducido) { visorF.hidden = true; return; }
+  visorF.classList.add('saliendo');
+  setTimeout(() => { visorF.hidden = true; visorF.classList.remove('saliendo'); }, 180);
 }
 
-// ---------- Documentos ----------
+// ---------- Hitos: un camino que se va construyendo al bajar ----------
+const ICO_PASO = {
+  informe: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19v-7M12 19V6M18 19v-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  clave: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 5h10l-2 3.5 2 3.5H6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  doc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20zM14 3.5v4h4M10 12.5h5M10 16h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
 function pintarDocs() {
-  const informes = [...estado.reales].reverse();
   const comentarios = i => Object.entries(i.notas || {}).map(([k, t]) => `<li><b>${esc(POR_CLAVE[k]?.n || k)}</b>${esc(t)}</li>`).join('');
+  // Fecha de cada informe: la del comunicado que lo envió o, si no consta, los primeros días del mes siguiente
+  const fechaInforme = i => HITOS.find(h => new RegExp(`^Informe de obra nº ${i.n}\\b`).test(h.t))?.f
+    ?? (([a, m]) => new Date(Date.UTC(a, m, 6)).toISOString().slice(0, 10))(i.mes.split('-').map(Number));
+  const pasos = [
+    ...estado.reales.map(i => { const en = CAPS.filter(c => (i.capitulos[c.k] || 0) > 0).length; return { f: fechaInforme(i), sinDia: !HITOS.some(h => new RegExp(`^Informe de obra nº ${i.n}\\b`).test(h.t)), tipo: 'informe', t: `Informe de obra nº ${i.n}`,
+      d: `${i.etiqueta} · ${en} ${en === 1 ? 'capítulo' : 'capítulos'} en marcha`, valor: `${pct(i.general, 2)} %`, i }; }),
+    ...HITOS.filter(h => !/^Informe de obra/.test(h.t)).map(h => ({ f: h.f, tipo: h.clave ? 'clave' : 'doc', t: h.t, d: h.d })),
+  ].sort((a, b) => b.f.localeCompare(a.f));
+  const dias = Math.max(0, Math.round((Date.now() - INICIO_OBRA) / 864e5));
+  const mesDe = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase());
+  const dia = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
+  let mes = '';
   $('#docs').innerHTML = `
-    <p class="nota" style="margin:-6px 2px 0">La historia de la promoción, de lo más reciente a lo más antiguo: informes de obra, comunicados y trámites.</p>
-    <ol class="linea-tiempo tarjeta">
-      ${informes.map(i => `<li class="hito clave"><span class="punto"></span><div class="hito-texto"><time datetime="${i.mes}">${esc(i.etiqueta)}</time>
-        <strong>Informe de obra nº ${i.n}</strong><p>Avance general ${pct(i.general, 2)} % · ${(n => `${n} ${n === 1 ? 'capítulo' : 'capítulos'}`)(CAPS.filter(c => (i.capitulos[c.k] || 0) > 0).length)} en marcha</p>
-        ${Object.keys(i.notas || {}).length ? `<details class="comentarios"><summary>Lo que dice el informe (${Object.keys(i.notas).length})</summary><ul>${comentarios(i)}</ul></details>` : ''}
-      </div></li>`).join('')}
-      ${HITOS.filter(h => !/^Informe de obra/.test(h.t)).map(h => `<li class="hito ${h.clave ? 'clave' : ''}"><span class="punto"></span><div class="hito-texto"><time datetime="${h.f}">${fecha(h.f)}</time><strong>${esc(h.t)}</strong>${h.d ? `<p>${esc(h.d)}</p>` : ''}</div></li>`).join('')}
-    </ol>`;
+    <section class="tarjeta h-resumen rv">
+      <div><strong class="num">${dias}</strong><span>días de obra</span></div>
+      <div><strong class="num">${estado.reales.length}</strong><span>informes</span></div>
+      <div><strong class="num">${pasos.length}</strong><span>hitos</span></div>
+    </section>
+    <div class="camino" id="camino">
+      <span class="camino-via" aria-hidden="true"><b id="camino-relleno"></b></span>
+      ${pasos.map(p => `${p.f.slice(0, 7) !== mes ? (mes = p.f.slice(0, 7), `<h2 class="camino-mes rv">${mesDe(p.f)}</h2>`) : ''}
+      <article class="paso ${p.tipo} rv">
+        <span class="paso-ico" aria-hidden="true">${ICO_PASO[p.tipo]}</span>
+        <div class="paso-cuerpo tarjeta">
+          <div class="paso-cab"><time datetime="${p.sinDia ? p.f.slice(0, 7) : p.f}">${p.sinDia ? mesDe(p.f).toLowerCase() : dia(p.f)}</time>${p.valor ? `<span class="pildora dorada num">${p.valor}</span>` : p.tipo === 'clave' ? '<span class="pildora">Hito clave</span>' : ''}</div>
+          <strong>${esc(p.t)}</strong>${p.d ? `<p>${esc(p.d)}</p>` : ''}
+          ${p.i && Object.keys(p.i.notas || {}).length ? `<details class="comentarios"><summary>Lo que dice el informe (${Object.keys(p.i.notas).length})</summary><ul>${comentarios(p.i)}</ul></details>` : ''}
+        </div>
+      </article>`).join('')}
+    </div>`;
+  revelar($('#docs'));
+}
+// La vía del camino se rellena hasta donde se ha bajado
+function avanzarCamino() {
+  const c = $('#camino'), r = c?.getBoundingClientRect();
+  if (!r || !r.height) return;
+  const fin = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+  const p = reducido || fin ? 1 : Math.max(0, Math.min(1, (innerHeight * 0.7 - r.top) / r.height));
+  $('#camino-relleno').style.transform = `scaleY(${p.toFixed(4)})`;
 }
 
 // ---------- Hoja: sigue al dedo y, al soltarla, un muelle la lleva a una de sus dos alturas ----------
 const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Lo marcado con .rv aparece cuando entra en pantalla, una sola vez
+const ojo = 'IntersectionObserver' in window && !reducido ? new IntersectionObserver(entradas => entradas.forEach(e => {
+  if (e.isIntersecting) { e.target.classList.add('rv-in'); ojo.unobserve(e.target); }
+}), { rootMargin: '0px 0px -6% 0px', threshold: 0.06 }) : null;
+function revelar(raiz) { raiz.querySelectorAll('.rv:not(.rv-in)').forEach(el => ojo ? ojo.observe(el) : el.classList.add('rv-in')); }
+// Los anillos se dibujan desde cero
+function dibujarAnillos(raiz) {
+  if (reducido) return;
+  const arcos = [...raiz.querySelectorAll('.anillo .arco')], fin = arcos.map(a => a.getAttribute('stroke-dashoffset'));
+  arcos.forEach(a => { a.style.transition = 'none'; a.setAttribute('stroke-dashoffset', a.getAttribute('stroke-dasharray')); });
+  requestAnimationFrame(() => requestAnimationFrame(() => arcos.forEach((a, i) => { a.style.transition = ''; a.setAttribute('stroke-dashoffset', fin[i]); })));
+}
 const hoja = { y: 0, tope: 0, alta: false, id: 0, lista: false };
 function ponerHoja(y) {
   hoja.y = y;
@@ -314,6 +388,7 @@ function ir(p, opciones = {}) {
   $('.barra').classList.remove('oculta');
   if (p === 'avance') pintarBloques(opciones.bloque);
   if (p === 'obra') { visor?.ajustar(); medirHoja(); }
+  if (p === 'docs') requestAnimationFrame(avanzarCamino);
   window.scrollTo({ top: 0, behavior: 'instant' });
   if (opciones.bloque) requestAnimationFrame(() => document.querySelector(`.bloque[data-bloque="${opciones.bloque}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
 }
@@ -449,8 +524,8 @@ function eventos() {
       $$('.vistas button').forEach(b => b.setAttribute('aria-pressed', String(b === t)));
       return visor?.vista(t.dataset.vista);
     }
-    if (t.dataset.foto) return abrirFoto(+t.dataset.foto);
-    if (t.id === 'foto-cerrar') { $('#visor-foto').hidden = true; return; }
+    if (t.dataset.foto) return abrirFoto(+t.dataset.foto, t);
+    if (t.id === 'foto-cerrar') return cerrarFoto();
     if (t.id === 'foto-ant') return abrirFoto(estado.foto - 1);
     if (t.id === 'foto-sig') return abrirFoto(estado.foto + 1);
     if (t.id === 'ampliar') {
@@ -465,6 +540,7 @@ function eventos() {
   let ultimaY = 0;
   window.addEventListener('scroll', () => {
     const y = window.scrollY, barra = $('.barra');
+    if (estado.pantalla === 'docs') avanzarCamino();
     if (estado.pantalla === 'obra' || Math.abs(y - ultimaY) < 6) return;
     barra.classList.toggle('oculta', y > ultimaY && y > 80);
     ultimaY = y;
@@ -473,7 +549,7 @@ function eventos() {
   $('#sim-pct').addEventListener('input', e => moverSimulador(+e.target.value));
   document.addEventListener('keydown', e => {
     if (!$('#visor-foto').hidden) {
-      if (e.key === 'Escape') $('#visor-foto').hidden = true;
+      if (e.key === 'Escape') cerrarFoto();
       if (e.key === 'ArrowLeft') abrirFoto(estado.foto - 1);
       if (e.key === 'ArrowRight') abrirFoto(estado.foto + 1);
     } else if (e.key === 'Escape' && document.body.classList.contains('limpia')) $('#ampliar').click();

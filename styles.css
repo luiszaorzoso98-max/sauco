@@ -554,3 +554,57 @@ body.en-sim .cab-txt small { color: var(--dorado-texto); font-weight: 600; }
 /* En Obra el aviso va en la cabecera; la franja naranja queda para las demás pestañas */
 body.en-obra #franja { display: none; }
 body.en-sim.en-obra .maqueta { --arriba: calc(var(--sat) + 10px); }
+
+/* =====================================================================
+   Avance, Fotos e Hitos — lo que entra en pantalla aparece, y el camino de hitos se va construyendo
+   ===================================================================== */
+.rv { opacity: 0; transform: translateY(16px) scale(0.98); transition: opacity 320ms var(--sale), transform 440ms var(--sale); transition-delay: var(--rv-d, 0ms); }
+.rv.rv-in { opacity: 1; transform: none; }
+
+/* Avance */
+.av-hero { padding: 16px 20px 16px; }
+.av-hero .h-cifra { font-size: 52px; }
+
+/* Fotos: la primera de cada mes, grande; las imágenes se asientan al entrar */
+.rejilla button { border-radius: 20px; box-shadow: var(--sombra); }
+.rejilla button.grande { grid-column: 1 / -1; aspect-ratio: 16 / 10; }
+.rejilla button.rv img, .portada.rv img { transform: scale(1.1); transition: transform 900ms var(--sale); transition-delay: var(--rv-d, 0ms); }
+.rejilla button.rv-in img, .portada.rv-in img { transform: none; }
+.rejilla button.rv-in:active img { transform: scale(0.97); transition-duration: 160ms; transition-delay: 0ms; }
+.portada { border-radius: 28px; }
+.galeria-mes .seccion-titulo { align-items: center; }
+.visor-foto { transition: opacity 180ms ease-out; background: rgba(10, 12, 9, 0.9); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.visor-foto.saliendo { opacity: 0; }
+.visor-foto .cerrar, .visor-foto .flecha { transition: transform 160ms ease-out; }
+.visor-foto .cerrar:active { transform: scale(0.94); }
+.visor-foto .flecha:active { transform: translateY(-50%) scale(0.94); }
+
+/* Hitos */
+.h-resumen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 16px 18px; }
+.h-resumen strong { display: block; font: 300 34px/1.05 var(--f-texto); letter-spacing: -0.03em; }
+.h-resumen span { font-size: 12.5px; color: var(--texto-2); }
+.h-resumen > div + div { padding-left: 14px; box-shadow: inset 1px 0 0 var(--linea); }
+.camino { position: relative; display: grid; gap: 12px; padding-bottom: 6px; }
+.camino-via { position: absolute; left: 19px; top: 8px; bottom: 26px; width: 2px; border-radius: 2px; background: var(--linea); overflow: hidden; }
+.camino-via b { display: block; width: 100%; height: 100%; background: linear-gradient(180deg, var(--dorado), var(--salvia-2)); transform: scaleY(0); transform-origin: top; will-change: transform; }
+.camino-mes { position: relative; margin: 10px 0 0 52px; font: 600 13px/1.3 var(--f-texto); letter-spacing: .06em; text-transform: uppercase; color: var(--texto-2); }
+.paso { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: start; }
+.paso-ico {
+  width: 40px; height: 40px; border-radius: 99px; display: grid; place-items: center; background: var(--tarjeta-solida); color: var(--salvia);
+  box-shadow: 0 0 0 4px var(--fondo-ico, rgba(255, 255, 255, 0.55)), 0 2px 8px rgba(30, 50, 70, 0.12);
+  transform: scale(0.8); transition: transform 420ms var(--sale) 80ms;
+}
+.paso.rv-in .paso-ico { transform: none; }
+.paso-ico svg { width: 20px; height: 20px; }
+.paso.informe .paso-ico, .paso.clave .paso-ico { background: var(--dorado); color: #fff; }
+.paso-cuerpo { padding: 14px 16px; border-radius: 20px; display: grid; gap: 3px; min-width: 0; }
+.paso-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
+.paso-cab time { font-size: 12.5px; font-weight: 650; color: var(--texto-3); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.paso-cab .pildora { padding: 3px 9px; font-size: 12px; }
+.paso-cuerpo strong { font-size: 15.5px; font-weight: 650; line-height: 1.3; }
+.paso-cuerpo p { font-size: 13.5px; color: var(--texto-2); line-height: 1.4; }
+@media (prefers-color-scheme: dark) { .paso-ico { --fondo-ico: rgba(20, 23, 18, 0.7); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rv, .rv img, .paso-ico { opacity: 1 !important; transform: none !important; transition: none !important; }
+}
