@@ -254,9 +254,9 @@ export const CAPS = [
   { k:'VIDRIERIA Y TRANSLUCIDOS', n:'Vidrios', g:'envol', c:'#4F6577', cm:'#5EC2EE', op:0.85, vidrio:true,
     q:'Vidrios de ventanas, puertas de terraza y escaparates, planta a planta.', p:() =>
       PLANTAS.map(p => ({ t:'inst', geo:'caja', nivel:p.id, fantasma:false, items: fachada(p).filter(m => m.tipo !== 'ciego' && m.tipo !== 'grafito').map(m =>
-        m.tipo === 'escaparate' ? en(m, 0.08, p.y + 1.55, m.ancho * 0.76, 2.55, 0.04)
-        : m.tipo === 'terraza' ? en(m, 0.15, p.y + 1.25, m.ancho * 0.78, 2.25, 0.04)
-        : en(m, 0.11, p.y + 1.45, 1.55, 1.75, 0.04)) })) },
+        m.tipo === 'escaparate' ? en(m, 0.13, p.y + 1.55, m.ancho * 0.76, 2.55, 0.04)
+        : m.tipo === 'terraza' ? en(m, 0.18, p.y + 1.25, m.ancho * 0.78, 2.25, 0.04)
+        : en(m, 0.16, p.y + 1.45, 1.55, 1.75, 0.04)) })) },
 
   { k:'INSTALACIONES DE ELECTRICIDAD', n:'Electricidad', g:'inst', c:'#FFC21F', q:'Lámina en el garaje y en cada planta.', p:() => laminas('INSTALACIONES DE ELECTRICIDAD') },
   { k:'INSTALACIONES DE TELECOMUNICACIONES', n:'Telecomunicaciones', g:'inst', c:'#9B5DE5', q:'Lámina en cada planta.', p:() => laminas('INSTALACIONES DE TELECOMUNICACIONES') },

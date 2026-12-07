@@ -454,11 +454,6 @@ body.en-sim .maqueta { --arriba: calc(var(--sat) + 54px); }
 .maqueta-izq { left: 12px; bottom: calc(var(--asoma) + 12px); z-index: 2; }
 .maqueta-pie { right: 12px; bottom: calc(var(--asoma) + 12px); z-index: 2; }
 .ficha { left: 12px; right: 12px; bottom: calc(var(--asoma) + 60px); z-index: 3; border-radius: 24px; box-shadow: var(--vidrio-luz), var(--vidrio-sombra); background: var(--vidrio); }
-.simulador {
-  position: absolute; z-index: 3; left: 12px; right: 12px; bottom: calc(var(--asoma) + 60px); margin: 0; border-radius: 24px;
-  background: var(--vidrio); box-shadow: var(--vidrio-luz), var(--vidrio-sombra), inset 0 0 0 2px var(--dorado-suave);
-}
-body.en-sim .ficha { bottom: calc(var(--asoma) + 196px); }
 .etiqueta { box-shadow: var(--vidrio-luz), 0 4px 14px rgba(0, 0, 0, 0.15); }
 
 /* ---------- Hoja: asoma con la cifra y se sube para ver el detalle ---------- */
@@ -544,3 +539,18 @@ body.limpia .maqueta { --asoma: var(--sal) !important; }
 @media (prefers-reduced-motion: reduce) {
   .entra { animation: none !important; }
 }
+
+/* ---------- Simulación integrada: la barra de avance de la hoja se convierte en el mando ---------- */
+#hero { display: contents; }
+.hoja-agarre { display: flex; flex-direction: column; }
+.tirador { order: 0; } .h-fila { order: 1; } .tramos, .simulador { order: 2; } .h-pie { order: 3; }
+.hoja .simulador { padding: 0; margin: 4px 0 -6px; border-radius: 0; background: none; box-shadow: none; animation: none; display: block; }
+.hoja .simulador[hidden] { display: none; }
+.simulador input[type="range"] { display: block; touch-action: none; }
+.simulador input[type="range"]::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -9px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22), 0 0 0 3px var(--dorado); transition: transform 160ms ease-out; }
+.simulador input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
+body.en-sim .tramos { display: none; }
+body.en-sim .cab-txt small { color: var(--dorado-texto); font-weight: 600; }
+/* En Obra el aviso va en la cabecera; la franja naranja queda para las demás pestañas */
+body.en-obra #franja { display: none; }
+body.en-sim.en-obra .maqueta { --arriba: calc(var(--sat) + 10px); }

@@ -143,7 +143,7 @@ export class Visor {
     // Reflejos suaves de un entorno de estudio: dan volumen a vidrios, agua y fachadas
     e.environment = new T.PMREMGenerator(r).fromScene(new T.RoomEnvironment(), 0.04).texture;
 
-    this.camara = new T.PerspectiveCamera(this.est.fov, 1, 0.5, 4000);
+    this.camara = new T.PerspectiveCamera(this.est.fov, 1, 2, 3000);
     this.ctrl = new T.OrbitControls(this.camara, lienzo);
     Object.assign(this.ctrl, { enableDamping: true, dampingFactor: 0.09, maxPolarAngle: Math.PI * 0.54, minDistance: 8, maxDistance: 650, rotateSpeed: 0.7, zoomSpeed: 0.9, panSpeed: 0.8 });
     this.ctrl.addEventListener('change', () => { this.sucio = true; });
@@ -210,6 +210,8 @@ export class Visor {
         const opBase = s.agua ? 0.86 : cap.op ?? 1;
         const mat = new T.MeshStandardMaterial({ color: pz.real, transparent: opBase < 1, opacity: opBase, ...acabado(s, cap), envMapIntensity: 0.9,
           vertexColors: s.t === 'inst' && CON_COLOR.has(s.geo) });
+        // El vidrio va pegado a su marco: se adelanta en profundidad para que no se pisen (salían rayas en los cristales)
+        if (cap.vidrio) Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
         if (s.agua) this.aguas.push(mat);
         if (s.t === 'box' || s.t === 'prisma') {
           let geo, aristas, pos;
@@ -466,7 +468,7 @@ export class Visor {
     PLANTAS.slice(1).forEach(p => fachada(p).forEach((mo, i) => {
       if (mo.tipo === 'grafito' || mo.tipo === 'ciego' || ((i * 37 + p.y * 13) % 10) > 4) return;
       const alto = mo.tipo === 'terraza' ? 2.1 : 1.6;
-      ventanas.push([mo.x + mo.n[0] * 0.17, p.y + (mo.tipo === 'terraza' ? 1.25 : 1.45), mo.z + mo.n[1] * 0.17, mo.tipo === 'terraza' ? mo.ancho * 0.74 : 1.42, alto, 0.02, mo.rot]);
+      ventanas.push([mo.x + mo.n[0] * 0.24, p.y + (mo.tipo === 'terraza' ? 1.25 : 1.45), mo.z + mo.n[1] * 0.24, mo.tipo === 'terraza' ? mo.ancho * 0.74 : 1.42, alto, 0.02, mo.rot]);
     }));
     this.luces = this._instancias(this.escena, new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial({ color: 0xFFCF85, fog: false }), ventanas);
     this.luces.castShadow = false;

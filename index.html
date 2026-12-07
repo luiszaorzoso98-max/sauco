@@ -77,11 +77,6 @@
         <div class="maqueta-pie">
           <label class="corte" for="corte"><span class="sr">Ver hasta la planta</span><select id="corte"></select></label>
         </div>
-        <div class="simulador vidrio" id="simulador" hidden>
-        <div class="sim-cab"><label for="sim-pct">Simular la obra al</label><output id="sim-valor" for="sim-pct" class="num">50 %</output></div>
-        <input type="range" id="sim-pct" min="0" max="100" step="1" value="50">
-        <div class="sim-atajos"><button type="button" data-sim="10">Cimientos</button><button type="button" data-sim="35">Estructura</button><button type="button" data-sim="65">Fachadas</button><button type="button" data-sim="90">Acabados</button><button type="button" data-sim="100">Entrega</button></div>
-      </div>
         <div class="ficha" id="ficha" hidden></div>
       </section>
 
@@ -89,6 +84,10 @@
         <div class="hoja-agarre" id="agarre">
           <button type="button" class="tirador" id="tirador" aria-expanded="false" aria-controls="detalle" aria-label="Ver el detalle del mes"><i></i></button>
           <div id="hero"></div>
+          <div class="simulador" id="simulador" hidden>
+            <label for="sim-pct" class="sr">Simular la obra al</label>
+            <input type="range" id="sim-pct" min="0" max="100" step="1" value="50">
+          </div>
         </div>
         <div class="hoja-detalle" id="detalle">
           <section class="resumen" id="resumen"></section>

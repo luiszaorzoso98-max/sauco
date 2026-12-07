@@ -49,6 +49,7 @@ const estado = { informes: [], reales: [], mes: 0, sel: null, pantalla: 'obra', 
 let visor = null;
 
 // ---------- Formato ----------
+const faseDe = v => v < 15 ? 'cimientos' : v < 45 ? 'estructura' : v < 75 ? 'fachadas' : v < 96 ? 'acabados' : 'entrega';
 const pct = (v, dec = 1) => (v ?? 0).toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec });
 const delta = v => (v > 0 ? '+' : '') + pct(v, 1);
 const fecha = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -82,7 +83,7 @@ function pintarResumen() {
   const faltan = Math.max(0, Math.ceil((ENTREGA.fecha - Date.now()) / 864e5));
   // Lo que asoma de la hoja: la cifra, el plazo y 20 tramos (cada uno, un 5 % de la obra)
   const plazo = Math.min(1, Math.max(0, (Date.now() - INICIO_OBRA) / (ENTREGA.fecha - INICIO_OBRA))), L = 2 * Math.PI * 18;
-  const sub = inf.simulacion ? 'Simulación' : d == null ? 'Primer informe' : `${delta(d)} pts este mes`;
+  const sub = inf.simulacion ? faseDe(inf.general).replace(/^./, c => c.toUpperCase()) : d == null ? 'Primer informe' : `${delta(d)} pts este mes`;
   $('#cab-informe').textContent = inf.simulacion ? 'Simulación de ejemplo' : `Informe nº ${inf.n} · ${inf.etiqueta.toLowerCase()}`;
   $('#hero').innerHTML = `
     <div class="h-fila">
@@ -277,7 +278,7 @@ function arrastreHoja() {
   let ini = null, hist = [];
   const goma = (x, dim) => (x * dim * 0.55) / (dim + 0.55 * Math.abs(x));   // resistencia progresiva en los extremos
   zona.addEventListener('pointerdown', ev => {
-    if (ev.button > 0) return;
+    if (ev.button > 0 || ev.target.closest('input')) return;   // la barra de simulación se mueve sola
     cancelAnimationFrame(hoja.id);                 // se puede coger en pleno movimiento
     ini = { y: ev.clientY, y0: hoja.y, movido: 0 }; hist = [[ev.timeStamp, ev.clientY]];
     zona.setPointerCapture(ev.pointerId);
@@ -381,11 +382,11 @@ function simular(activar) {
   if (activar) moverHoja(false);
   medirHoja();
   cambiarMes(estado.informes.length - 1, 2400);
-  aviso(activar ? 'Mueve la barra para elegir el porcentaje' : 'De vuelta al último informe');
+  aviso(activar ? 'Mueve la barra naranja para simular' : 'De vuelta al último informe');
 }
 function pintarSimulador() {
   $('#sim-pct').value = estado.simPct;
-  $('#sim-valor').textContent = `${estado.simPct} %`;
+  $('#sim-pct').setAttribute('aria-valuetext', `${estado.simPct} %, ${faseDe(estado.simPct)}`);
   $('#sim-pct').style.setProperty('--lleno', `${estado.simPct}%`);
 }
 // Mover la barra: la maqueta sigue al dedo; se repinta como mucho una vez por fotograma.
@@ -470,7 +471,6 @@ function eventos() {
   }, { passive: true });
   $('#corte').addEventListener('change', e => visor?.cortar(e.target.value));
   $('#sim-pct').addEventListener('input', e => moverSimulador(+e.target.value));
-  $$('[data-sim]').forEach(b => b.addEventListener('click', () => moverSimulador(+b.dataset.sim)));
   document.addEventListener('keydown', e => {
     if (!$('#visor-foto').hidden) {
       if (e.key === 'Escape') $('#visor-foto').hidden = true;
