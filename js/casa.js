@@ -12,7 +12,6 @@ const c = SITIO.calles, N = SITIO.giroNorte;   // la cara «norte» de la maquet
 const ALA_PORTAL = ['Ala oeste', 'Ala oeste', 'Ala norte', 'Ala norte', 'Ala este', 'Ala este, esquina sur'];
 // Del plano del proyecto (marzo de 2026): ascensor de cada portal, entrada principal a pie y puerta del garaje
 const ASCENSOR = [[13.1, 62], [8.6, 28.9], [29, 8.7], [62.3, 13], [73, 37.3], [69.2, 67.5]];
-const ENTRADA = [7.5, 7.5];
 // Altura del suelo de cada planta sobre la acera: el 1.º está a 5,17 m (dato del departamento técnico); 3 m por planta
 const ALTURA = [0, 5.17, 8.17, 11.17, 14.17];
 // A dónde puede mirar una vivienda de cada portal (rumbo real, en grados desde el norte)
@@ -35,18 +34,18 @@ const poli = pts => pts.map(p => p.map(v => +v.toFixed(2)).join(',')).join(' ');
 
 // ---------- Ficha ----------
 function formulario() {
-  const radio = (nombre, valor, texto, marcado) => `<label><input type="radio" name="${nombre}" value="${valor}" ${marcado ? 'checked' : ''} required><span>${texto}</span></label>`;
+  const sel = (nombre, ops, valor, vacio) => `<select name="${nombre}" ${vacio ? '' : 'required'}><option value="">${vacio || 'Elige'}</option>${ops.map(([v, t]) => `<option value="${v}" ${String(valor ?? '') === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   return `<form class="tarjeta mc-form rv" id="mc-form">
     <h2>${yo.portal ? 'Tu casa' : '¿Cuál es tu casa?'}</h2>
-    <p class="mc-txt">Con tu portal y tu planta te enseñamos dónde cae, cómo va la obra a tu altura, el sol que te da y el camino hasta tu plaza y tu trastero.</p>
-    <fieldset><legend>Portal</legend><div class="mc-ops">${NUCLEOS.map((_, i) => radio('portal', i + 1, i + 1, yo.portal === i + 1)).join('')}</div></fieldset>
-    <fieldset><legend>Planta</legend><div class="mc-ops">${PLANTA.map((t, i) => radio('planta', i, t, yo.planta === i)).join('')}</div></fieldset>
-    <div class="mc-campos">
-      <label>Letra<input name="letra" maxlength="2" autocapitalize="characters" autocomplete="off" placeholder="A" value="${esc(yo.letra)}"></label>
-      <label>Plaza<input name="plaza" maxlength="7" autocomplete="off" placeholder="n.º" value="${esc(yo.plaza)}"></label>
+    <p class="mc-txt">Con tu portal y tu planta te enseñamos dónde cae, el sol que te da y el camino hasta tu plaza y tu trastero.</p>
+    <div class="mc-campos dos">
+      <label>Portal${sel('portal', NUCLEOS.map((_, i) => [i + 1, `Portal ${i + 1} · ${ALA_PORTAL[i].toLowerCase()}`]), yo.portal)}</label>
+      <label>Planta${sel('planta', PLANTA.map((t, i) => [i, t]), yo.planta)}</label>
+      <label>Letra${sel('letra', [...'ABCDEFGH'].map(l => [l, l]), yo.letra, 'Sin letra')}</label>
+      <label>Tipo de vivienda${sel('tipo', [['1A', '1A · 3 dormitorios, en esquina']], yo.tipo, 'Otro o no lo sé')}</label>
+      <label>Plaza de garaje<input name="plaza" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="n.º (o 10-11)" value="${esc(yo.plaza)}"></label>
       <label>Trastero<input name="trastero" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="n.º" value="${esc(yo.trastero)}"></label>
     </div>
-    <label class="mc-check"><input type="checkbox" name="tipo" value="1A" ${yo.tipo === '1A' ? 'checked' : ''}><span>Mi vivienda es del tipo 1A (3 dormitorios, en esquina)</span></label>
     <div class="mc-fila"><button type="submit" class="mc-boton">Guardar</button>${yo.portal ? '<button type="button" class="mc-boton suave" data-acc="cancelar">Cancelar</button><button type="button" class="mc-enlace peligro" data-acc="borrar">Borrar mis datos</button>' : ''}</div>
     <p class="mc-priv">🔒 Se guarda solo en este móvil. No se envía ni se publica.</p>
   </form>`;
@@ -88,38 +87,6 @@ function donde() {
   </section>`;
 }
 
-// ---------- La obra a tu altura ----------
-function obraMia() {
-  const caps = ctx.informe?.()?.capitulos || {}, p = yo.planta;
-  const media = (...ks) => ks.reduce((s, k) => s + (caps[k] || 0), 0) / ks.length;
-  // Lo que se hace planta a planta llega a la tuya cuando el capítulo pasa de p/5 y la deja lista en (p+1)/5.
-  // La estructura cuenta además el sótano y la cubierta: siete forjados; el tuyo tiene suelo y techo en el p+2.
-  const tramo = (v, de, a) => ({ v, de, a, hecho: v >= a - 0.05, f: Math.max(0, Math.min(1, (v - de) / (a - de))) });
-  const porPlanta = v => tramo(v, p * 20, (p + 1) * 20);
-  const pasos = [
-    { n: 'Estructura', q: 'Suelo y techo de tu planta hormigonados', ...tramo(caps.ESTRUCTURAS || 0, (p + 1) / 7 * 100, (p + 2) / 7 * 100) },
-    { n: 'Fachada', q: 'Ladrillo y paneles que cierran tu vivienda', ...porPlanta(media('ALBAÑILERIA', 'PREFABRICADOS')) },
-    { n: 'Ventanas', q: 'Carpintería exterior y vidrios', ...porPlanta(media('CARPINTERIA EXTERIOR', 'VIDRIERIA Y TRANSLUCIDOS')) },
-    { n: 'Instalaciones', q: 'Luz, agua y clima dentro de casa', ...porPlanta(media('INSTALACIONES DE ELECTRICIDAD', 'INSTALACIONES DE FONTANERIA', 'INSTALACIONES DE CLIMATIZACION')) },
-    { n: 'Suelos y baños', q: 'Solados, alicatados y sanitarios', ...porPlanta(media('SOLADOS Y ALICATADOS', 'APARATOS SANITARIOS')) },
-    { n: 'Puertas y pintura', q: 'Lo último antes de las llaves', ...porPlanta(media('CARPINTERIA INTERIOR', 'PINTURAS')) },
-  ];
-  const ahora = pasos.find(s => !s.hecho), hechos = pasos.filter(s => s.hecho).length;
-  const titular = !ahora ? 'Tu casa está terminada por dentro'
-    : ahora.f > 0 ? `Ahora mismo: ${ahora.n.toLowerCase()} en tu planta`
-    : hechos ? `Hecho: ${pasos[hechos - 1].n.toLowerCase()}. Lo siguiente, ${ahora.n.toLowerCase()}`
-    : (caps.ESTRUCTURAS || 0) > 0 ? 'La estructura aún no ha llegado a tu planta' : 'Todavía se trabaja bajo tierra';
-  return `<section class="tarjeta mc-obra rv">
-    <h3>La obra a tu altura</h3>
-    <p class="mc-titular">${titular}</p>
-    <ol class="mc-pasos">${pasos.map(s => `<li class="${s.hecho ? 'hecho' : s.f > 0 ? 'marcha' : ''}">
-      <span class="mc-aro" style="--f:${s.hecho ? 1 : s.f.toFixed(3)}" aria-hidden="true">${s.hecho ? '✓' : ''}</span>
-      <div><strong>${s.n}</strong><small>${s.q}</small></div>
-      <em>${s.hecho ? 'Hecho' : s.f > 0 ? `${num(s.f * 100)} %` : 'Pendiente'}</em></li>`).join('')}</ol>
-    <p class="nota">Estimación: reparte el avance de cada capítulo del informe de abajo arriba, planta a planta. El informe no detalla por vivienda.</p>
-  </section>`;
-}
-
 // ---------- Sol ----------
 // Posición del sol (fórmulas del Almanaque Astronómico, error < 0,5°): acimut desde el norte y altura, en grados
 function solEn(fecha) {
@@ -132,40 +99,58 @@ function solEn(fecha) {
   const az = Math.atan2(-Math.sin(h), Math.tan(dec) * Math.cos(lat) - Math.sin(lat) * Math.cos(h));
   return [((az / rad) + 360) % 360, alt / rad];
 }
+const ESTACIONES = [['Invierno', '21 dic', 11, 21, 1], ['Primavera y otoño', '21 mar', 2, 21, 1], ['Verano', '21 jun', 5, 21, 2]];
+let estacion = (m => (m === 11 || m < 2 ? 0 : m >= 5 && m <= 7 ? 2 : 1))(new Date().getMonth());
 function sol() {
   const ops = FACHADAS[yo.portal - 1], f = ops[Math.min(yo.mira || 0, ops.length - 1)], rad = Math.PI / 180;
   // En el patio, el ala de enfrente (a unos 42 m) tapa el sol bajo; a la calle basta con que asome
   const minimo = f.patio ? Math.max(3, Math.atan((ALTURA[4] + 3.3 - (ALTURA[yo.planta] + 1.5)) / 42) / rad) : 3;
-  const año = new Date().getFullYear(), H0 = 6, H1 = 22;
+  const año = new Date().getFullYear(), H0 = 5, H1 = 22;
   const hora = m => `${Math.floor(m / 60)}:${String(Math.round(m % 60)).padStart(2, '0')}`;
-  const dias = [['Invierno', '21 dic', 11, 21, 1], ['Primavera y otoño', '21 mar', 2, 21, 1], ['Verano', '21 jun', 5, 21, 2]].map(([n, d, mes, dia, utc]) => {
-    const tramos = []; let abierto = null, total = 0;
+  const dura = t => (t ? `${Math.floor(t / 60)} h${t % 60 ? ` ${t % 60} min` : ''}` : 'Sin sol');
+  const dias = ESTACIONES.map(([n, d, mes, dia, utc]) => {
+    const tramos = [], cielo = []; let abierto = null, total = 0;
     for (let m = H0 * 60; m <= H1 * 60; m += 5) {
       const [az, alt] = solEn(Date.UTC(año, mes, dia, 0, m - utc * 60));
       const da = alt > minimo && Math.cos((az - f.r) * rad) > 0.12;
+      if (alt > 0) cielo.push({ m, az, alt, da });
       if (da && abierto === null) abierto = m;
       if ((!da || m === H1 * 60) && abierto !== null) { tramos.push([abierto, m]); total += m - abierto; abierto = null; }
     }
-    return { n, d, tramos, total };
+    return { n, d, tramos, total, cielo };
   });
-  const [inv, , ver] = dias;
+  const [inv, , ver] = dias, x = dias[estacion];
   const lectura = inv.total >= 240 ? 'Sol generoso en invierno: casa luminosa y templada cuando más se agradece.'
     : ver.total >= 300 && inv.total < 90 ? 'Poco sol directo en invierno y bastante en verano: toldos o estores para las tardes de julio.'
     : inv.total < 60 ? 'Casi sin sol directo en invierno: luz suave y pareja todo el día, fresca en verano.'
     : 'Sol repartido: un rato cada día todo el año.';
+  // El dibujo: el edificio visto desde arriba y el camino del sol a su alrededor (más cerca cuanto más alto está)
+  const C = 38.75, hacia = (r, d, o = [C, C]) => [o[0] + d * Math.sin((r - N) * rad), o[1] - d * Math.cos((r - N) * rad)];
+  const enCielo = p => hacia(p.az, 66 - p.alt * 0.18);
+  const alas = Object.values(PLANTAS[1].alas), nuc = NUCLEOS[yo.portal - 1], F = hacia(f.r, 7.4, nuc), T = hacia(f.r + 90, 7, [0, 0]);   // centro de tu fachada y vector a lo largo de ella
+  const enteras = x.cielo.filter(p => p.m % 60 === 0), sale = x.cielo[0], pone = x.cielo[x.cielo.length - 1];
+  const luz = x.tramos.map(([a, b]) => x.cielo.filter(p => p.m >= a && p.m <= b));
   return `<section class="tarjeta mc-sol rv">
     <h3>El sol en tu casa</h3>
     <div class="mc-ops chicas" role="group" aria-label="Hacia dónde miras">${ops.map((o, i) => `<button type="button" data-acc="mira" data-i="${i}" aria-pressed="${o === f}">${esc(o.n)}</button>`).join('')}</div>
     <p class="mc-titular">Miras al ${viento(f.r)} <span class="mc-brujula" style="--r:${(f.r % 360).toFixed(1)}deg" aria-hidden="true"><i></i></span></p>
-    <div class="mc-dias">${dias.map(x => `<div class="mc-dia">
-      <div class="mc-dia-cab"><strong>${x.n}</strong><span>${x.total ? `${Math.floor(x.total / 60)} h ${x.total % 60 ? `${x.total % 60} min` : ''} de sol directo` : 'sin sol directo'}</span></div>
-      <div class="mc-barra">${x.tramos.map(([a, b], i) => `<b style="left:${((a - H0 * 60) / ((H1 - H0) * 60) * 100).toFixed(2)}%;width:${((b - a) / ((H1 - H0) * 60) * 100).toFixed(2)}%;--i:${i}"></b>`).join('')}</div>
-      <small>${x.tramos.length ? x.tramos.map(([a, b]) => `de ${hora(a)} a ${hora(b)}`).join(' y ') : `el ${x.d} el sol no llega a esta fachada`}</small>
-    </div>`).join('')}
-      <div class="mc-horas" aria-hidden="true"><span>6 h</span><span>10 h</span><span>14 h</span><span>18 h</span><span>22 h</span></div>
-    </div>
+    <svg class="mc-plano mc-cielo" viewBox="-36 -36 149.5 149.5" role="img" aria-label="El edificio desde arriba con el recorrido del sol en ${x.n.toLowerCase()}: ${x.total ? `${dura(x.total)} de sol directo en tu fachada` : 'sin sol directo en tu fachada'}">
+      <polyline class="s-arco" points="${poli(x.cielo.map(enCielo))}"/>
+      ${enteras.filter(p => p.da).map(p => `<line class="s-rayo" x1="${enCielo(p)[0].toFixed(1)}" y1="${enCielo(p)[1].toFixed(1)}" x2="${F[0].toFixed(1)}" y2="${F[1].toFixed(1)}"/>`).join('')}
+      ${luz.map(l => `<polyline class="s-luz" points="${poli(l.map(enCielo))}"/>`).join('')}
+      <polygon class="p-parcela" points="${poli(PARCELA)}"/>
+      ${alas.map(a => `<polygon class="p-ala" points="${poli(a)}"/>`).join('')}
+      <rect class="p-agua" x="42" y="29.5" width="11.5" height="17" rx="1.5"/>
+      <line class="s-fachada" x1="${(F[0] - T[0]).toFixed(1)}" y1="${(F[1] - T[1]).toFixed(1)}" x2="${(F[0] + T[0]).toFixed(1)}" y2="${(F[1] + T[1]).toFixed(1)}"/>
+      <g class="p-portal mio"><circle cx="${nuc[0]}" cy="${nuc[1]}" r="3.6"/><text x="${nuc[0]}" y="${nuc[1] + 1.5}">${yo.portal}</text></g>
+      ${enteras.map((p, i) => { const [px, py] = enCielo(p), [tx, ty] = hacia(p.az, 73.5 - p.alt * 0.18); return `<g class="s-hora ${p.da ? 'da' : ''}" style="--i:${i}"><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${p.da ? 2.5 : 1.7}"/>${p.m % 120 === 0 ? `<text x="${tx.toFixed(1)}" y="${(ty + 1.3).toFixed(1)}">${p.m / 60} h</text>` : ''}</g>`; }).join('')}
+      <g class="p-norte" transform="translate(-27 -25) rotate(${-N})"><path d="M0 -5 L2.4 3 L0 1.4 L-2.4 3Z"/><text y="-6">N</text></g>
+    </svg>
+    <div class="mc-ops chicas mc-est" role="group" aria-label="Estación">${dias.map((d, i) => `<button type="button" data-acc="estacion" data-i="${i}" aria-pressed="${i === estacion}"><strong>${d.n}</strong><small>${dura(d.total)}</small></button>`).join('')}</div>
+    <p class="mc-titular">${x.total ? `${dura(x.total)} de sol directo` : 'Sin sol directo'} <small class="mc-cuando">${x.tramos.length ? x.tramos.map(([a, b]) => `de ${hora(a)} a ${hora(b)}`).join(' y ') : `el ${x.d} el sol no llega a esta fachada`}</small></p>
+    <p class="mc-leyenda"><span>☀️ Sale a las ${hora(sale.m)} y se pone a las ${hora(pone.m)}</span><span><i class="l-sol"></i>Horas con sol en tu fachada</span><span><i class="l-fachada"></i>Tu fachada</span></p>
     <p class="mc-txt">${lectura}</p>
-    <p class="nota">Hora oficial, calculado para la fachada entera${f.patio ? ' y descontando la sombra del ala de enfrente' : ''}. No cuenta balcones, vecinos ni los edificios de otras parcelas.</p>
+    <p class="nota">Hora oficial, día ${x.d}, calculado para la fachada entera${f.patio ? ' y descontando la sombra del ala de enfrente' : ''}. El sol se dibuja más cerca del edificio cuanto más alto está. No cuenta balcones, vecinos ni los edificios de otras parcelas.</p>
   </section>`;
 }
 
@@ -182,10 +167,10 @@ const CARRILES = [
 const PUERTA_GARAJE = [58.8, 77.5];
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const largo = pts => pts.slice(1).reduce((t, p, i) => t + dist(pts[i], p), 0);
-const RED = (() => {
+const hazRed = lineas => {
   const nodos = [], vec = [], idx = new Map();
   const nodo = p => { const k = p.map(v => v.toFixed(1)).join(); if (!idx.has(k)) { idx.set(k, nodos.length); nodos.push(p); vec.push([]); } return idx.get(k); };
-  CARRILES.forEach(l => {
+  lineas.forEach(l => {
     let ant = nodo(l[0]);
     for (let i = 1; i < l.length; i++) {
       const a = l[i - 1], b = l[i], n = Math.max(1, Math.ceil(dist(a, b)));
@@ -193,58 +178,104 @@ const RED = (() => {
     }
   });
   return { nodos, vec };
-})();
-// El camino más corto por los carriles entre dos puntos cualesquiera del garaje
-function camino(A, B) {
-  const cerca = p => RED.nodos.reduce((m, q, i) => (dist(p, q) < dist(p, RED.nodos[m]) ? i : m), 0);
-  const a = cerca(A), b = cerca(B), D = RED.nodos.map(() => Infinity), prev = [], pend = new Set(RED.nodos.keys());
+};
+const RED_COCHE = hazRed(CARRILES);
+// Por dónde se anda en planta baja, calcado del plano (en píxeles de la lámina): acceso principal, borde del patio,
+// la entrada a cada portal y los pasillos de los trasteros (ala norte junto al portal 4 y ala oeste junto al portal 1)
+const lamina = ([x, y]) => [+(x * 0.0595 - 0.89).toFixed(1), +(y * 0.0595 - 2.08).toFixed(1)];
+const PASILLOS = [
+  [[150, 150], [200, 215], [250, 300], [285, 350], [340, 360]],
+  [[340, 360], [500, 350], [650, 350], [993, 340], [1045, 350]],
+  [[1045, 350], [1065, 670], [1065, 1090]],
+  [[340, 360], [335, 480], [335, 700], [335, 1012], [335, 1095]],
+  [[335, 1095], [700, 1100], [1065, 1090]],
+  [[500, 350], [500, 200]], [[335, 480], [215, 490], [190, 515]], [[1065, 670], [1215, 665]], [[1065, 1090], [1100, 1095], [1180, 1150]],
+  [[335, 1012], [250, 1012], [237, 1012], [131, 1012], [75, 1012]], [[237, 1012], [237, 1060]],
+  [[131, 795], [131, 1012], [131, 1095]], [[250, 860], [250, 1012]],
+  [[993, 100], [993, 150], [993, 265], [993, 340]], [[993, 265], [1040, 262]],
+  [[775, 150], [993, 150], [1075, 150]], [[850, 265], [993, 265]],
+].map(l => l.map(lamina));
+const RED_PIE = hazRed(PASILLOS);
+const ENTRADA = PASILLOS[0][0];
+// El camino más corto por la red (carriles o pasillos) entre dos puntos cualesquiera
+function camino(red, A, B) {
+  const cerca = p => red.nodos.reduce((m, q, i) => (dist(p, q) < dist(p, red.nodos[m]) ? i : m), 0);
+  const a = cerca(A), b = cerca(B), D = red.nodos.map(() => Infinity), prev = [], pend = new Set(red.nodos.keys());
   D[a] = 0;
   while (pend.size) {
     let u = -1; pend.forEach(i => { if (u < 0 || D[i] < D[u]) u = i; });
     pend.delete(u); if (u === b || D[u] === Infinity) break;
-    RED.vec[u].forEach(([w, d]) => { if (D[u] + d < D[w]) { D[w] = D[u] + d; prev[w] = u; } });
+    red.vec[u].forEach(([w, d]) => { if (D[u] + d < D[w]) { D[w] = D[u] + d; prev[w] = u; } });
   }
-  const pts = [B]; for (let u = b; u !== undefined; u = prev[u]) pts.push(RED.nodos[u]);
+  const pts = [B]; for (let u = b; u !== undefined; u = prev[u]) pts.push(red.nodos[u]);
   return [...pts, A].reverse();
+}
+// Dónde cae cada plaza y cada trastero según su número. El plano que tenemos no viene numerado, así que la tabla está
+// vacía: mientras no haya un plano numerado, cada vecino toca el suyo una vez y queda guardado en su móvil.
+const PLAZAS = {}, TRASTEROS = {};
+const numeros = t => (String(t || '').match(/\d+/g) || []).map(Number);
+const sitio = (tabla, texto, guardado) => {
+  const ps = numeros(texto).map(n => tabla[n]).filter(Boolean);
+  return ps.length ? [ps.reduce((t, p) => t + p[0], 0) / ps.length, ps.reduce((t, p) => t + p[1], 0) / ps.length] : guardado || null;
+};
+const miPunto = marca => (marca === 'pPlaza' ? sitio(PLAZAS, yo.plaza, yo.pPlaza) : sitio(TRASTEROS, yo.trastero, yo.pTrastero));
+// Hacia dónde corre el carril más cercano: las plazas se dibujan atravesadas a él
+function rumboCarril(p) {
+  let mejor = Infinity, ang = 0;
+  CARRILES.forEach(l => l.slice(1).forEach((b, i) => {
+    const a = l[i], dx = b[0] - a[0], dy = b[1] - a[1], k = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)));
+    const d = dist(p, [a[0] + dx * k, a[1] + dy * k]);
+    if (d < mejor) { mejor = d; ang = Math.atan2(dy, dx) * 180 / Math.PI; }
+  }));
+  return ang;
 }
 const tiempo = s => s < 60 ? `${Math.max(5, Math.round(s / 5) * 5)} s` : `${Math.floor(s / 60)} min${Math.round(s % 60 / 10) * 10 ? ` ${Math.round(s % 60 / 10) * 10} s` : ''}`;
 function rutas() {
   const asc = ASCENSOR[yo.portal - 1], coche = ruta === 'coche', sube = ALTURA[yo.planta] + 3.2;
   const lineas = [], pasos = []; let total = 0;
-  const marca = coche ? 'pPlaza' : 'pTrastero', punto = yo[marca], que = coche ? 'plaza' : 'trastero';
+  const marca = coche ? 'pPlaza' : 'pTrastero', punto = miPunto(marca), que = coche ? 'plaza' : 'trastero', n = esc(coche ? yo.plaza : yo.trastero);
+  const toca = situando || (punto ? null : marca);   // sin situar todavía: el plano espera tu toque
   if (coche) {
-    const rodando = camino(PUERTA_GARAJE, punto || asc), dR = largo(rodando);
+    const rodando = camino(RED_COCHE, PUERTA_GARAJE, punto || asc), dR = largo(rodando);
     lineas.push(['coche', rodando]);
     pasos.push(['Entrada del garaje', `En ${c.s}; la puerta queda unos 4,5 m hacia dentro de la fachada`]);
-    pasos.push([punto ? `Rampa y carriles hasta tu plaza${yo.plaza ? ` ${esc(yo.plaza)}` : ''}` : `Rampa y carriles hasta el ascensor del portal ${yo.portal}`, `${num(dR)} m · ${tiempo(dR / 2.8)} en coche`]);
+    pasos.push([punto ? `Rampa y carriles hasta tu plaza${n ? ` ${n}` : ''}` : `Rampa y carriles hasta el ascensor del portal ${yo.portal}`, `${num(dR)} m · ${tiempo(dR / 2.8)} en coche`]);
     total += dR / 2.8;
-    if (punto) { const pie = dist(punto, asc) < 12 ? [punto, asc] : camino(punto, asc), d = largo(pie); lineas.push(['pie', pie]); pasos.push([`A pie hasta el ascensor del portal ${yo.portal}`, `${num(d)} m · ${tiempo(d / 1.3)}`]); total += d / 1.3; }
+    if (punto) { const pie = dist(punto, asc) < 12 ? [punto, asc] : camino(RED_COCHE, punto, asc), d = largo(pie); lineas.push(['pie', pie]); pasos.push([`A pie hasta el ascensor del portal ${yo.portal}`, `${num(d)} m · ${tiempo(d / 1.3)}`]); total += d / 1.3; }
     pasos.push([`Ascensor hasta el ${PLANTA[yo.planta].toLowerCase()}`, `Unos ${num(sube)} m de subida · ${tiempo(18 + sube)}`]); total += 18 + sube;
   } else {
-    const d0 = dist(ENTRADA, asc) * 1.25;
-    lineas.push(['calle', [ENTRADA, asc]]);
+    const calle = camino(RED_PIE, ENTRADA, punto || asc), d0 = largo(calle);
+    lineas.push(['calle', calle]);
     pasos.push(['Entrada principal', `Chaflán de ${c.n} con ${c.o}`]);
-    pasos.push([`Por el patio hasta el portal ${yo.portal}`, `Unos ${num(d0)} m · ${tiempo(d0 / 1.3)}`]); total += d0 / 1.3;
-    if (punto) { const d = dist(asc, punto) * 1.3; lineas.push(['pie', [asc, punto]]); pasos.push([`Hasta tu trastero${yo.trastero ? ` ${esc(yo.trastero)}` : ''}, en planta baja`, `Unos ${num(d)} m · ${tiempo(d / 1.3)}`]); total += d / 1.3; }
-    if (yo.planta > 0) pasos.push(['Desde casa', `Ascensor del ${PLANTA[yo.planta].toLowerCase()} a la planta baja${punto ? ` y ${tiempo(dist(asc, punto) * 1.3 / 1.3)} andando` : ''}: no hace falta salir a la calle`]);
+    pasos.push([punto ? `Por el patio y el pasillo de trasteros hasta el tuyo${n ? `, el ${n}` : ''}` : `Por el patio hasta el portal ${yo.portal}`, `Unos ${num(d0)} m · ${tiempo(d0 / 1.3)}`]); total += d0 / 1.3;
+    if (punto) {
+      const casa = camino(RED_PIE, asc, punto), d = largo(casa); lineas.push(['pie', casa]);
+      pasos.push(['Desde casa', `${yo.planta > 0 ? `Ascensor del ${PLANTA[yo.planta].toLowerCase()} a la planta baja y unos` : 'Unos'} ${num(d)} m andando (${tiempo(d / 1.3)})`]);
+    }
   }
   const fondo = coche ? '<image href="casa/garaje.jpg" x="-1.08" y="-2.36" width="79.83" height="80.83" preserveAspectRatio="none"/>' : '<image href="casa/baja.jpg" x="-0.89" y="-2.08" width="82.8" height="81" preserveAspectRatio="none"/>';
+  // Lo tuyo, coloreado sobre el plano: la plaza atravesada al carril (dos si es doble) o el cuarto del trastero
+  const dobles = coche ? Math.min(2, Math.max(1, numeros(yo.plaza).length)) : 1;
+  const mio = !punto ? '' : coche
+    ? `<g class="r-mia" transform="translate(${punto[0]} ${punto[1]}) rotate(${(rumboCarril(punto) + 90).toFixed(1)})">${Array.from({ length: dobles }, (_, i) => `<rect x="-2.35" y="${((i - (dobles - 1) / 2) * 2.4 - 1.15).toFixed(2)}" width="4.7" height="2.3" rx="0.3"/>`).join('')}</g>`
+    : `<g class="r-mia"><rect x="${(punto[0] - 1.25).toFixed(2)}" y="${(punto[1] - 1.25).toFixed(2)}" width="2.5" height="2.5" rx="0.3"/></g>`;
   return `<section class="tarjeta mc-rutas rv">
     <h3>El camino a lo tuyo</h3>
     <div class="mc-ops chicas" role="group" aria-label="Qué ruta"><button type="button" data-acc="ruta" data-r="coche" aria-pressed="${coche}">🚗 En coche a tu plaza</button><button type="button" data-acc="ruta" data-r="pie" aria-pressed="${!coche}">📦 A pie a tu trastero</button></div>
-    ${situando ? `<p class="mc-aviso">Toca en el plano dónde cae tu ${que} (la tienes señalada en el plano de tu contrato). <button type="button" class="mc-enlace" data-acc="situar" data-q="">Cancelar</button></p>` : ''}
-    <div class="mc-lamina"><svg class="mc-plano real ${situando ? 'situando' : ''}" id="mc-sotano" viewBox="-1.5 -2.5 80.5 82" role="img" aria-label="${coche ? 'Plano del garaje con la ruta' : 'Plano de planta baja con la ruta'}">
+    ${toca ? `<p class="mc-aviso">Toca en el plano dónde cae tu ${que}${n ? ` ${n}` : ''}: se colorea y el camino se dibuja solo. Solo hay que hacerlo una vez. ${situando ? '<button type="button" class="mc-enlace" data-acc="situar" data-q="">Cancelar</button>' : ''}</p>` : ''}
+    <div class="mc-lamina"><svg class="mc-plano real ${toca ? 'situando' : ''}" id="mc-sotano" viewBox="-1.5 -2.5 80.5 82" role="img" aria-label="${coche ? 'Plano del garaje con la ruta' : 'Plano de planta baja con la ruta'}">
       ${fondo}
+      ${mio}
       ${lineas.map(([cls, pts], i) => `<polyline class="r-halo ${cls}" points="${poli(pts)}"/><polyline class="r-via ${cls}" pathLength="1" style="--i:${i}" points="${poli(pts)}"/>`).join('')}
       ${coche ? `<g class="r-puerta"><circle cx="58.8" cy="76" r="2.4"/></g>` : `<g class="r-puerta"><circle cx="${ENTRADA[0]}" cy="${ENTRADA[1]}" r="2.4"/></g>`}
       <g class="p-portal mio"><circle cx="${asc[0]}" cy="${asc[1]}" r="3.4"/><text x="${asc[0]}" y="${asc[1] + 1.5}">${yo.portal}</text></g>
-      ${punto ? `<g class="r-punto"><circle cx="${punto[0]}" cy="${punto[1]}" r="3.4"/><text x="${punto[0]}" y="${punto[1] + 1.5}">${coche ? 'P' : 'T'}</text></g>` : ''}
+      ${punto ? `<circle class="r-aro" cx="${punto[0]}" cy="${punto[1]}" r="4.6"/>` : ''}
     </svg></div>
-    <p class="mc-leyenda"><span><i class="l-portal"></i>Tu ascensor</span><span><i class="l-punto"></i>Tu ${que}</span><span><i class="l-puerta"></i>${coche ? 'Entrada del garaje' : 'Entrada principal'}</span></p>
-    ${situando ? '' : `<div class="mc-fila"><button type="button" class="mc-boton ${punto ? 'suave' : ''}" data-acc="situar" data-q="${marca}">${punto ? `Mover mi ${que}` : `Situar mi ${que} en el plano`}</button>${punto ? `<button type="button" class="mc-enlace" data-acc="quitar" data-q="${marca}">Quitar</button>` : ''}<button type="button" class="mc-enlace" data-acc="foto" data-src="casa/${coche ? 'garaje' : 'baja'}.jpg">Ampliar plano</button></div>`}
+    <p class="mc-leyenda"><span><i class="l-portal"></i>Tu ascensor</span><span><i class="l-mia"></i>Tu ${que}${n ? ` ${n}` : ''}</span><span><i class="l-puerta"></i>${coche ? 'Entrada del garaje' : 'Entrada principal'}</span>${coche ? '' : '<span><i class="l-casa"></i>Desde tu ascensor</span>'}</p>
+    ${situando || !punto ? '' : `<div class="mc-fila"><button type="button" class="mc-boton suave" data-acc="situar" data-q="${marca}">Mover mi ${que}</button><button type="button" class="mc-enlace" data-acc="quitar" data-q="${marca}">Quitar</button><button type="button" class="mc-enlace" data-acc="foto" data-src="casa/${coche ? 'garaje' : 'baja'}.jpg">Ampliar plano</button></div>`}
     <ol class="mc-ruta">${pasos.map(([t, d]) => `<li><strong>${t}</strong><small>${esc(d)}</small></li>`).join('')}</ol>
     ${coche ? `<p class="mc-total">De la calle a tu puerta: <strong>unos ${tiempo(total)}</strong></p>` : punto ? `<p class="mc-total">De la calle a tu trastero: <strong>unos ${tiempo(total)}</strong></p>` : ''}
-    <p class="nota">${coche ? 'Plano del garaje del proyecto (marzo de 2026). La ruta sigue los carriles del plano; las plazas no vienen numeradas, por eso la tuya la marcas tú.' : 'Plano de planta baja del proyecto (marzo de 2026): los trasteros están en planta baja, junto a los portales. Las distancias a pie son aproximadas.'} El proyecto puede tener ajustes.</p>
+    <p class="nota">${coche ? 'Plano del garaje del proyecto (marzo de 2026). La ruta sigue los carriles del plano. Las plazas no vienen numeradas en él: por eso la tuya la señalas tú una vez.' : 'Plano de planta baja del proyecto (marzo de 2026): los trasteros están en planta baja. El camino sigue el patio y los pasillos del plano; los trasteros no vienen numerados en él.'} El proyecto puede tener ajustes.</p>
   </section>`;
 }
 
@@ -266,21 +297,11 @@ function vivienda() {
   </section>`;
 }
 
-// ---------- Mudanza y barrio ----------
-const MUDANZA = [['medir', 'Medir huecos de cocina, armarios y lavadero', 'En la visita de obra o con el plano de cotas'], ['cocina', 'Pedir presupuestos de cocina y armarios', 'Suelen tardar varias semanas'],
-  ['seguro', 'Seguro de hogar', 'El banco lo pide para la hipoteca'], ['luz', 'Alta de luz y agua', 'Con la documentación que entregue la cooperativa'], ['fibra', 'Fibra e internet', 'Mira qué operadores llegan a Los Berrocales'],
-  ['mudanza', 'Reservar la mudanza', 'Y turno de ascensor: seremos muchos a la vez'], ['padron', 'Empadronarse', 'Con la escritura o el contrato'], ['domicilio', 'Cambiar el domicilio', 'Banco, DGT, trabajo, médico y colegio']];
-function mudanza() {
-  const m = yo.mudanza || {}, hechas = MUDANZA.filter(([k]) => m[k]).length;
-  return `<section class="tarjeta mc-mud rv">
-    <h3>Para cuando den las llaves <span class="pildora ${hechas === MUDANZA.length ? '' : 'dorada'}">${hechas} de ${MUDANZA.length}</span></h3>
-    <ul>${MUDANZA.map(([k, t, d]) => `<li><button type="button" data-acc="mud" data-k="${k}" aria-pressed="${!!m[k]}"><i aria-hidden="true"></i><span><strong>${t}</strong><small>${d}</small></span></button></li>`).join('')}</ul>
-  </section>
-  <section class="tarjeta mc-barrio rv"><div><h3>A pie desde tu portal</h3><p class="mc-txt">Colegios, metro, súper y parques de Los Berrocales, con distancia y minutos andando.</p></div><button type="button" class="mc-boton suave" data-acc="barrio">Ver mi barrio</button></section>`;
-}
+// ---------- Barrio ----------
+const barrio = () => `<section class="tarjeta mc-barrio rv"><div><h3>A pie desde tu portal</h3><p class="mc-txt">Colegios, metro, súper y parques de Los Berrocales, con distancia y minutos andando.</p></div><button type="button" class="mc-boton suave" data-acc="barrio">Ver mi barrio</button></section>`;
 
 // ---------- Pintar y eventos ----------
-const SECCIONES = { ficha, donde, obra: obraMia, sol, rutas, vivienda, mudanza };
+const SECCIONES = { ficha, donde, sol, rutas, vivienda, barrio };
 function pintar() {
   const raiz = $('#casa');
   raiz.innerHTML = !yo.portal || editando ? formulario()
@@ -292,10 +313,11 @@ function repintar(k) {
   caja.innerHTML = SECCIONES[k](); $$('.rv', caja).forEach(e => e.classList.add('rv-in'));
 }
 function alPulsar(e) {
-  const svg = e.target.closest('#mc-sotano');
+  const svg = e.target.closest('#mc-sotano'), marcaAhora = ruta === 'coche' ? 'pPlaza' : 'pTrastero';
+  if (svg && !situando && !miPunto(marcaAhora)) situando = marcaAhora;
   if (svg && situando) {
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()), pt = [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10];
-    if (!dentro(pt, PARCELA)) return ctx.aviso?.('Toca dentro del sótano');
+    if (!dentro(pt, PARCELA)) { situando = null; return ctx.aviso?.('Toca dentro del plano'); }
     yo[situando] = pt; situando = null; guardar(); navigator.vibrate?.(8); return repintar('rutas');
   }
   const b = e.target.closest('[data-acc]'); if (!b) return;
@@ -305,10 +327,10 @@ function alPulsar(e) {
   else if (a === 'borrar') { if (confirm('¿Borrar tu ficha de este móvil?')) { yo = {}; editando = false; try { localStorage.removeItem(CLAVE); } catch {} ctx.marcar?.(0); pintar(); } }
   else if (a === 'maqueta') ctx.marcar?.(yo.portal, yo.planta, true);
   else if (a === 'mira') { yo.mira = +b.dataset.i; guardar(); repintar('sol'); }
+  else if (a === 'estacion') { estacion = +b.dataset.i; repintar('sol'); }
   else if (a === 'ruta') { ruta = b.dataset.r; situando = null; repintar('rutas'); }
   else if (a === 'situar') { situando = b.dataset.q || null; repintar('rutas'); if (situando) $('#mc-sotano').scrollIntoView({ behavior: reducido ? 'instant' : 'smooth', block: 'center' }); }
   else if (a === 'quitar') { delete yo[b.dataset.q]; guardar(); repintar('rutas'); }
-  else if (a === 'mud') { yo.mudanza = { ...yo.mudanza, [b.dataset.k]: !yo.mudanza?.[b.dataset.k] }; guardar(); navigator.vibrate?.(6); repintar('mudanza'); }
   else if (a === 'barrio') ctx.ir?.('barrio');
   else if (a === 'foto') ctx.foto?.(b.dataset.src, b.querySelector('img')?.alt || '');
 }
@@ -317,8 +339,12 @@ function alGuardar(e) {
   e.preventDefault();
   const f = new FormData(e.target), limpio = k => String(f.get(k) || '').trim().toUpperCase().replace(/[^0-9A-ZÑ \-]/g, '').slice(0, 7);
   const portal = +f.get('portal'), cambiaPortal = portal !== yo.portal;
-  yo = { ...yo, portal, planta: +f.get('planta'), letra: limpio('letra').slice(0, 2), plaza: limpio('plaza'), trastero: limpio('trastero'), tipo: f.get('tipo') ? '1A' : '' };
+  const antes = yo;
+  yo = { ...yo, portal, planta: +f.get('planta'), letra: limpio('letra').slice(0, 2), plaza: limpio('plaza'), trastero: limpio('trastero'), tipo: f.get('tipo') === '1A' ? '1A' : '' };
   if (cambiaPortal) yo.mira = 0;
+  if (antes.plaza && antes.plaza !== yo.plaza) delete yo.pPlaza;          // otra plaza: hay que volver a señalarla
+  if (antes.trastero && antes.trastero !== yo.trastero) delete yo.pTrastero;
+  delete yo.mudanza;
   editando = false; guardar(); ctx.marcar?.(yo.portal, yo.planta); pintar(); window.scrollTo({ top: 0, behavior: 'instant' });
 }
 

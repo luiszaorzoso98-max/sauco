@@ -1414,3 +1414,38 @@ body.en-sim .menu.der { bottom: calc(max(var(--sal), 20px) + 216px); }
 .mc-plano.real .r-via.pie { stroke-width: 0.8; stroke: #14361F; stroke-dasharray: 0.01 0.014; }
 .mc-plano .r-halo.calle { display: none; }
 .mc-plano.real .r-via.calle { stroke-width: 0.9; stroke-dasharray: 0.01 0.014; animation: none; }
+
+/* =====================================================================
+   v0.9.31 · Mi casa: ficha con desplegables, sol dibujado sobre el edificio, plaza y trastero coloreados
+   ===================================================================== */
+.mc-campos.dos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+.mc-campos select { width: 100%; min-width: 0; padding: 11px 30px 11px 12px; border: 1px solid var(--linea); border-radius: 12px; color: var(--texto); font: 600 15px/1.2 var(--f-texto); -webkit-appearance: none; appearance: none; text-overflow: ellipsis;
+  background: var(--tarjeta-solida) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 11px center / 11px; }
+.mc-campos select:focus { outline: 2px solid var(--salvia); outline-offset: 1px; }
+.mc-campos input { text-transform: none; }
+/* El sol alrededor del edificio */
+.mc-cielo { border-radius: 16px; background: radial-gradient(circle at 50% 46%, color-mix(in srgb, #FFD36B 14%, var(--tarjeta-solida)), color-mix(in srgb, #8FC3EA 16%, var(--tarjeta-solida)) 78%); }
+.mc-cielo .s-arco { fill: none; stroke: var(--texto-3); stroke-width: 0.6; stroke-dasharray: 1.6 1.8; stroke-linecap: round; }
+.mc-cielo .s-luz { fill: none; stroke: #FFB52E; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.mc-cielo .s-rayo { stroke: #FFB52E; stroke-width: 0.5; opacity: 0.4; }
+.mc-cielo .s-fachada { stroke: #FF8A1F; stroke-width: 2.6; stroke-linecap: round; }
+.mc-cielo .s-hora { animation: mc-asoma 260ms calc(var(--i) * 28ms) ease-out both; }
+.mc-cielo .s-hora circle { fill: var(--tarjeta-solida); stroke: var(--texto-3); stroke-width: 0.6; }
+.mc-cielo .s-hora.da circle { fill: #FFC93C; stroke: #FF9A1F; stroke-width: 0.7; }
+.mc-cielo .s-hora text, .mc-cielo .s-pie { font: 650 3.7px var(--f-numero); text-anchor: middle; fill: var(--texto-2); }
+.mc-cielo .s-pie { font: 600 3.9px var(--f-texto); }
+@keyframes mc-asoma { from { opacity: 0; } }
+.mc-ops.mc-est { flex-wrap: nowrap; }
+.mc-ops.mc-est button { flex: 1 1 0; min-width: 0; display: grid; gap: 5px; justify-items: center; align-content: center; padding: 10px 4px; }
+.mc-est button strong { font: 650 12.5px/1.1 var(--f-texto); }
+.mc-est button small { font: 600 12px/1 var(--f-numero); opacity: 0.85; }
+.mc-cuando { display: block; margin-top: 3px; font: 500 13px/1.3 var(--f-texto); color: var(--texto-2); }
+.mc-leyenda .l-sol { background: #FFC93C; box-shadow: 0 0 0 1px #FF9A1F; } .mc-leyenda .l-fachada { background: #FF8A1F; height: 4px; width: 14px; border-radius: 2px; }
+/* Lo tuyo coloreado en el plano y los caminos */
+.mc-plano .r-mia rect { fill: var(--dorado); fill-opacity: 0.72; stroke: #C2410C; stroke-width: 0.35; }
+.mc-plano .r-aro { fill: none; stroke: var(--dorado); stroke-width: 0.7; transform-box: fill-box; transform-origin: center; animation: mc-late 2.4s ease-in-out infinite; }
+.mc-leyenda .l-mia { background: var(--dorado); border-radius: 2px; box-shadow: 0 0 0 1px #C2410C; }
+.mc-leyenda .l-casa { width: 14px; height: 0; border-radius: 0; border-top: 2px dashed #14361F; }
+.mc-plano .r-halo.calle { display: inline; stroke-width: 2.6; }
+.mc-plano.real .r-via.calle { stroke-width: 1.3; stroke-dasharray: 1; animation: mc-traza 1100ms var(--sale) backwards; }
+@media (prefers-reduced-motion: reduce) { .mc-cielo .s-hora, .mc-plano .r-aro, .mc-plano.real .r-via.calle { animation: none; } }
