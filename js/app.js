@@ -103,29 +103,47 @@ function pintarResumen() {
   contar(estado.genMostrado, inf.general, estado.durMes ?? 1400);
 }
 
-// Lo que falta para las llaves, contado de otras maneras: unas útiles y otras para tomárselo con humor.
+// Lo que falta para las llaves, contado de otras maneras. Una sola cifra grande que cambia al tocar cada medida,
+// y debajo la misma cifra dibujada pieza a pieza. Sin repetir números: cada medida da un valor distinto.
+const MEDIDAS = [
+  { k: 'meses', ico: '🗓️', n: 'Meses', que: 'meses', v: d => d / 30.44, dec: 1, nota: d => `${(d / 365.25).toLocaleString('es-ES', { maximumFractionDigits: 1 })} años, dicho rápido` },
+  { k: 'findes', ico: '☀️', n: 'Findes', que: 'fines de semana', v: d => Math.floor(d / 7), nota: () => 'para acercarse a ver cómo va la grúa' },
+  { k: 'lunas', ico: '🌕', n: 'Lunas', que: 'lunas llenas', v: d => Math.round(d / 29.53), nota: () => 'la última ya la ves desde la terraza' },
+  { k: 'cafes', ico: '☕', n: 'Cafés', que: 'cafés', v: d => d * 2, nota: () => 'a dos al día, sin contar los de la mudanza' },
+  { k: 'ikea', ico: '🛋️', n: 'Ikea', que: 'visitas a Ikea', v: d => Math.round(d / 45), nota: () => '«solo a mirar»' },
+];
 function pintarDias(n, sim) {
-  const num = (v, dec = 0) => v.toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec });
-  const semanas = n / 7, meses = n / 30.44;
-  const fila = ([v, que, nota]) => `<li><b>${v}</b><span>${que}${nota ? `<small>${nota}</small>` : ''}</span></li>`;
-  const serias = [
-    [num(meses, 1), 'meses', meses >= 12 ? `${num(n / 365.25, 1)} años, dicho rápido` : ''],
-    [num(Math.round(semanas)), 'semanas', ''],
-    [num(Math.floor(semanas)), 'fines de semana', 'para ir a ver cómo va la grúa'],
-    [num(Math.max(0, Math.round(meses))), 'informes de obra', 'uno al mes, si no se despistan'],
-    [num(Math.round(n / 29.53)), 'lunas llenas', ''],
-  ];
-  const comicas = [
-    [num(Math.floor(semanas)), 'tortillas de patata', 'una cada domingo, con cebolla'],
-    [num(Math.floor(semanas)), 'lunes', 'lo sentimos, también cuentan'],
-    [num(n * 2), 'cafés', 'a dos al día, sin contar los de la mudanza'],
-    [num(Math.round(n / 45)), 'visitas a Ikea', '«solo a mirar»'],
-    [num(n * 3), 'veces que te preguntarán «¿y la casa qué?»', 'cálculo conservador'],
-  ];
-  const cuando = sim ? 'Con el avance simulado' : `Entrega prevista: ${ENTREGA.fecha.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}${ENTREGA.estimada ? ' (estimada)' : ''}`;
-  $('#menu-dias').innerHTML = `<p class="dias-cab"><strong>${num(n)}</strong> días para las llaves<small>${cuando}</small></p>
-    <p class="menu-tit">O dicho de otra forma</p><ul class="dias-l">${serias.map(fila).join('')}</ul>
-    <p class="menu-tit">Para llevarlo con humor</p><ul class="dias-l humor">${comicas.map(fila).join('')}</ul>`;
+  const caja = $('#menu-dias'), num = (v, dec = 0) => v.toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  pintarDias.n = n; pintarDias.sim = sim;
+  if (!caja.dataset.listo) {
+    caja.dataset.listo = '1';
+    caja.addEventListener('click', e => { const b = e.target.closest('[data-medida]'); if (b && b.dataset.medida !== estado.medida) { estado.medida = b.dataset.medida; navigator.vibrate?.(6); pintarDias(pintarDias.n, pintarDias.sim); } });
+    $('#llaves').addEventListener('click', () => { pintarDias.visto = null; requestAnimationFrame(() => pintarDias(pintarDias.n, pintarDias.sim)); });
+  }
+  if (!caja.classList.contains('abierto')) return;   // se dibuja al abrirlo, no en cada movimiento de la barra
+  const m = MEDIDAS.find(x => x.k === estado.medida) || MEDIDAS[0], valor = m.v(n);
+  if (!caja.firstChild) caja.innerHTML = `<div class="dias-heroe"><span class="dias-ico" id="dias-ico"></span><strong id="dias-num"></strong><span class="dias-que" id="dias-que"></span><small id="dias-nota"></small></div>
+    <div class="dias-graf" id="dias-graf" aria-hidden="true"></div><p class="dias-esc" id="dias-esc"></p>
+    <div class="dias-ops" role="group" aria-label="Cómo contarlo">${MEDIDAS.map(x => `<button type="button" data-medida="${x.k}" aria-pressed="false"><i>${x.ico}</i><span>${x.n}</span></button>`).join('')}</div>
+    <p class="dias-pie" id="dias-pie"></p>`;
+  $$('[data-medida]', caja).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.medida === m.k)));
+  $('#dias-ico').textContent = m.ico; $('#dias-que').textContent = m.que; $('#dias-nota').textContent = m.nota(n);
+  $('#dias-pie').textContent = `${num(n)} días · ${sim ? 'con el avance simulado' : `entrega prevista en ${ENTREGA.fecha.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}${ENTREGA.estimada ? ' (estimada)' : ''}`}`;
+  // La cifra rueda hasta el valor nuevo
+  cancelAnimationFrame(pintarDias.id);
+  const de = pintarDias.visto?.k === m.k ? pintarDias.visto.v : 0, t0 = performance.now(), el = $('#dias-num');
+  const paso = ahora => { const t = reducido ? 1 : Math.min(1, (ahora - t0) / 650), e = 1 - Math.pow(1 - t, 4); el.textContent = num(de + (valor - de) * e, m.dec || 0); if (t < 1) pintarDias.id = requestAnimationFrame(paso); };
+  pintarDias.id = requestAnimationFrame(paso);
+  // Y debajo, la misma cifra pieza a pieza (como mucho 100; si son más, cada pieza vale por varias)
+  const clave = `${m.k}:${Math.round(valor)}`;
+  if (pintarDias.visto?.clave !== clave) {
+    const total = Math.round(valor), cada = Math.max(1, Math.ceil(total / 100)), piezas = Math.max(0, Math.round(total / cada));
+    const g = $('#dias-graf'); g.className = `dias-graf ${piezas > 60 ? 'fino' : piezas > 30 ? 'medio' : ''}`; g.style.setProperty('--paso', `${Math.min(26, 620 / Math.max(1, piezas)).toFixed(1)}ms`);
+    g.innerHTML = Array.from({ length: piezas }, (_, i) => `<i style="--i:${i}">${m.ico}</i>`).join('');
+    $('#dias-esc').textContent = cada > 1 ? `cada ${m.ico} son ${cada}` : '';
+    const h = $('.dias-heroe', caja); h.classList.toggle('cambia', false); void h.offsetWidth; h.classList.toggle('cambia', true);
+  }
+  pintarDias.visto = { k: m.k, v: valor, clave };
 }
 
 // El avance general sube contando, al ritmo de la maqueta.
@@ -585,6 +603,7 @@ function pintarSimulador() {
   $('#sim-pct').setAttribute('aria-valuetext', `${estado.simPct} %, ${faseDe(estado.simPct)}`);
   $('#sim-pct').style.setProperty('--lleno', `${estado.simPct}%`);
   $('#sim-fase').textContent = faseDe(estado.simPct).replace(/^./, c => c.toUpperCase());
+  $('#sim-num').textContent = `${estado.simPct} %`;
 }
 // Mover la barra: la maqueta sigue al dedo; se repinta como mucho una vez por fotograma.
 function moverSimulador(v) {
