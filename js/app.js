@@ -82,7 +82,8 @@ function pintarResumen() {
   // En las esquinas de abajo: la cifra de avance y los días que faltan para las llaves
   const plazo = Math.min(1, Math.max(0, (Date.now() - INICIO_OBRA) / (ENTREGA.fecha - INICIO_OBRA))), L = 2 * Math.PI * 18;
   const sub = inf.simulacion ? `Simulación · ${faseDe(inf.general)}` : d == null ? 'Primer informe' : `${delta(d)} pts este mes`;
-  $('#cab-informe').textContent = inf.simulacion ? 'Simulación de ejemplo' : `Informe nº ${inf.n} · ${inf.etiqueta.toLowerCase()}`;
+  const [mesNom, mesAno] = inf.etiqueta.split(' ');
+  $('#mes-txt').textContent = inf.simulacion ? 'Sim.' : mesNom.slice(0, 3); $('#mes-ano').textContent = inf.simulacion ? 'ejemplo' : mesAno || '';
   $('#hero').innerHTML = `<p class="h-cifra"><span id="gen-num">${pct(estado.genMostrado, 2)}</span><small>%</small></p><span class="dato-sub">${inf.simulacion ? sub : `de la obra · ${sub}`}</span>`;
   $('#llaves').innerHTML = `
     <div class="h-anillo" title="Plazo transcurrido"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18"/><circle class="arco" cx="22" cy="22" r="18" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - Math.max(0.02, plazo))}"/></svg>
@@ -303,8 +304,8 @@ function medirHoja() {
   ponerHoja(hoja.alta ? hoja.arriba : hoja.tope);
   hoja.lista = true;
   // Las etiquetas de la maqueta no se pintan detrás de la cabecera ni de los datos de abajo
-  const lienzo = $('#lienzo').getBoundingClientRect(), cab = $('.cab-obra').getBoundingClientRect(), pie = $('.pie-obra').getBoundingClientRect();
-  if (visor && lienzo.height && pie.height) visor.margen = [cab.bottom - lienzo.top + 34, lienzo.bottom - pie.top + 12];
+  const lienzo = $('#lienzo').getBoundingClientRect(), pie = $('.pie-obra').getBoundingClientRect();
+  if (visor && lienzo.height && pie.height) visor.margen = [46, lienzo.bottom - pie.top + 12];
 }
 function moverHoja(alta, v0 = 0, rebote = false) {
   const el = $('#hoja'), fin = alta ? hoja.arriba : hoja.tope;
@@ -470,7 +471,10 @@ function moverSimulador(v) {
   });
 }
 // ---------- Estilo de la maqueta (prueba para elegir) ----------
-function ponerEstilo(nombre) {
+const NOMBRE_ESTILO = { hiper: 'Hiperrealista: solo lo construido', realista: 'Clásico', neon: 'Neón', boceto: 'Boceto a tinta' };
+function ponerEstilo(nombre, avisar = true) {
+  if (!NOMBRE_ESTILO[nombre]) nombre = 'realista';
+  if (avisar) aviso(NOMBRE_ESTILO[nombre]);
   $$('.estilos button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.estilo === nombre)));
   $('#maqueta').dataset.estilo = nombre;
   $('#vista').setAttribute('aria-label', 'Cambiar a vista en planta'); $('#vista').setAttribute('aria-pressed', 'false');
@@ -610,7 +614,7 @@ async function iniciar() {
     $('#cargando').classList.add('fuera');
     if (location.hostname === 'localhost') window.__visor = visor;   // solo para revisar en el Mac
     let guardado = null; try { guardado = localStorage.getItem('sauco.estilo'); } catch {}
-    if (guardado && guardado !== 'realista') ponerEstilo(guardado);
+    if (guardado && guardado !== 'realista') ponerEstilo(guardado, false);
   } catch (e) {
     $('#cargando').textContent = 'Este dispositivo no puede mostrar la maqueta 3D.';
     console.error(e);

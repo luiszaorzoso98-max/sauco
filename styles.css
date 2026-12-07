@@ -660,3 +660,59 @@ body.en-sim .ficha { bottom: calc(max(var(--sal), 20px) + 216px); }
 body.limpia .pie-obra, body.limpia .accesos { opacity: 0; visibility: hidden; pointer-events: none; }
 .pie-obra, .accesos { transition: opacity 220ms ease-out; }
 @media (max-height: 640px) { .maqueta-der .redondo, .maqueta-der .corte-boton { width: 38px; height: 38px; } .accesos .pastilla { height: 36px; } }
+
+/* =====================================================================
+   Sin cabecera: un riel de vidrio a cada lado y cuatro estilos muy distintos
+   ===================================================================== */
+.accesos.riel { top: var(--arriba); left: 10px; width: 60px; padding: 8px 0 6px; border-radius: 30px; gap: 2px; justify-items: center; }
+.riel .play { width: 42px; height: 42px; margin-bottom: 2px; transition: transform 160ms ease-out, background-color 200ms ease-out; }
+.riel .play:active { transform: scale(0.94); }
+.riel-b { position: relative; width: 52px; min-height: 46px; padding: 6px 0 5px; border-radius: 16px; display: grid; justify-items: center; align-content: center; gap: 3px; color: var(--texto); background: none; transition: background-color 180ms ease-out, color 180ms ease-out, transform 160ms ease-out; }
+.riel-b:active { transform: scale(0.94); }
+.riel-b svg { width: 20px; height: 20px; }
+.riel-b span { font-size: 9.5px; font-weight: 650; letter-spacing: -0.01em; line-height: 1; color: var(--texto-2); white-space: nowrap; }
+.riel-b[aria-pressed="true"], #btn-estilo[aria-expanded="true"] { background: var(--texto); color: var(--fondo); }
+.riel-b[aria-pressed="true"] span, #btn-estilo[aria-expanded="true"] span { color: inherit; }
+.accesos #simular[aria-pressed="true"] { background: var(--dorado); color: #fff; }
+.mes-riel { cursor: pointer; gap: 2px; }
+.mes-riel b { font: 700 14px/1 var(--f-texto); letter-spacing: -0.01em; text-transform: capitalize; }
+.mes-riel select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; padding: 0; cursor: pointer; }
+.mes-riel:has(select:disabled) { opacity: 0.5; }
+.riel-sep { width: 26px; height: 1px; margin: 3px 0; background: currentColor; opacity: 0.14; }
+.acceso-estilo { justify-content: center; }
+/* Columna derecha: mismo riel */
+.maqueta-der { top: var(--arriba); right: 10px; width: 52px; padding: 5px 0; gap: 1px; align-items: center; border-radius: 26px;
+  background: var(--vidrio); -webkit-backdrop-filter: var(--vidrio-filtro); backdrop-filter: var(--vidrio-filtro); box-shadow: var(--vidrio-luz), var(--vidrio-sombra); }
+.maqueta-der .redondo { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.maqueta-der .redondo[aria-pressed="true"] { background: var(--dorado); color: #fff; }
+.maqueta-der #vista[aria-pressed="true"] { background: var(--texto); color: var(--fondo); }
+.leyenda { top: var(--arriba); right: 70px; }
+.reproduciendo { top: calc(var(--arriba) + 4px); }
+body.limpia .maqueta-der { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.limpia .maqueta-der #ampliar { background: var(--vidrio); -webkit-backdrop-filter: var(--vidrio-filtro); backdrop-filter: var(--vidrio-filtro); box-shadow: var(--vidrio-luz); }
+/* Abanico: cada círculo enseña su estilo */
+.abanico { left: calc(100% + 12px); gap: 8px; margin-top: -29px; }
+.abanico button { width: 58px; height: 58px; display: grid; justify-items: center; align-content: center; gap: 4px; font-size: 9.5px; font-weight: 700; color: var(--texto); }
+.abanico button i { width: 22px; height: 22px; border-radius: 99px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
+.abanico [data-estilo="hiper"] i { background: linear-gradient(160deg, #3F8FE0 0%, #9CCBF0 48%, #C9A36B 52%, #8A6C47 100%); }
+.abanico [data-estilo="realista"] i { background: linear-gradient(160deg, #CFE5F2 0%, #F4F6F8 50%, #FF7A1A 51%, #FFB070 100%); }
+.abanico [data-estilo="neon"] i { background: radial-gradient(circle at 50% 50%, #0C1436 38%, #35F2FF 42%, #0C1436 52%, #FF3DCB 86%); box-shadow: none; }
+.abanico [data-estilo="boceto"] i { background: #FCF7EA repeating-linear-gradient(45deg, transparent 0 3px, #1F2937 3px 4px); box-shadow: inset 0 0 0 1.5px #1F2937; }
+.abanico button[aria-pressed="true"] { background: var(--vidrio); color: var(--texto); box-shadow: var(--vidrio-luz), 0 0 0 2px var(--dorado), 0 6px 20px rgba(30, 50, 70, 0.14); }
+/* Fondo y cristal de cada estilo */
+.maqueta[data-estilo="hiper"] { background: linear-gradient(180deg, #4E9BE4 0%, #9FCBEF 44%, #E6E0D0 100%); }
+.maqueta[data-estilo="neon"] {
+  background: radial-gradient(120% 70% at 50% 0%, #1B1F55 0%, #0A0D22 55%, #05070F 100%);
+  --vidrio: rgba(14, 20, 52, 0.6); --texto: #EAF6FF; --texto-2: #9FB4E8; --fondo: #070A18; --relleno: rgba(255, 255, 255, 0.1);
+  --vidrio-luz: inset 0 0 0 1px rgba(53, 242, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.1); --vidrio-sombra: 0 10px 36px rgba(0, 0, 0, 0.5);
+  --dorado-texto: #FF9A4D;
+}
+.maqueta[data-estilo="neon"] .h-anillo circle:first-child { stroke: rgba(255, 255, 255, 0.16); }
+.maqueta[data-estilo="boceto"] {
+  background: #F3ECDA linear-gradient(rgba(31, 41, 55, 0.055) 1px, transparent 1px) 0 0 / 24px 24px, #F3ECDA linear-gradient(90deg, rgba(31, 41, 55, 0.055) 1px, transparent 1px) 0 0 / 24px 24px;
+  background-blend-mode: multiply;
+  --vidrio: rgba(252, 247, 234, 0.72); --vidrio-luz: inset 0 0 0 1.5px rgba(31, 41, 55, 0.5); --vidrio-sombra: 3px 4px 0 rgba(31, 41, 55, 0.12); --texto: #1F2937; --texto-2: #5B6472;
+}
+.maqueta[data-estilo="neon"] .dato .h-cifra, .maqueta[data-estilo="neon"] #llaves strong { color: var(--texto); }
+.abanico { gap: 6px; margin-top: -27px; }
+.abanico button { width: 54px; height: 54px; }

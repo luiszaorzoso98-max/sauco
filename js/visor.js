@@ -11,14 +11,20 @@ const P = (x, y, z) => new T.Vector3(x - C, y, z - C);
 
 // Estilos de maqueta. Realista usa los colores reales y muestra la calle; los demás usan un color por capítulo.
 export const ESTILOS = {
-  realista:   { nombre: 'Realista', cielo: 0.4, sol: 1.45, exposicion: 0.78, entorno: 0.55, terreno: 0xBDB8AC, tierra: [0x9C7F57, 0xAA8B60],
-                arista: '#8E968F', opArista: 0.16, opAristaHecho: 0, fantasma: [0xF4F6F8, 0.14], fov: 34, calle: true, plano: false },
-  maqueta:    { nombre: 'Maqueta', cielo: 0.6, sol: 1.2, exposicion: 1, entorno: 0.6, terreno: 0xC9C3B1, tierra: [0xA88F68, 0xB49B74],
-                arista: '#6F786C', opArista: 0.42, opAristaHecho: 0.42, fantasma: [0xffffff, 0.06], fov: 36, colorMaqueta: true, plano: true },
-  plano:      { nombre: 'Plano', cielo: 0.9, sol: 0.5, exposicion: 1, entorno: 0.3, terreno: 0x0E2747, tierra: [0x163A63, 0x123156],
-                arista: '#CFE2FF', opArista: 0.5, opAristaHecho: 0.7, fantasma: [0x6EA8FF, 0.05], fov: 36, colorMaqueta: true, sinSombras: true, plano: true },
-  isometrico: { nombre: 'Isométrico', cielo: 0.7, sol: 1.1, exposicion: 1, entorno: 0.6, terreno: 0xF3D9B8, tierra: [0xE0A872, 0xE9B47E],
-                arista: '#B08A6A', opArista: 0.35, opAristaHecho: 0.2, fantasma: [0xffffff, 0.12], fov: 11, colorMaqueta: true, calle: true },
+  // Hiperrealista: solo lo que ya está construido, sol duro, reflejos y sombras marcadas
+  hiper:    { nombre: 'Hiperrealista', cielo: 0.12, sol: 0.62, exposicion: 1.05, entorno: 0.18, terreno: 0x8F9684, tierra: [0x8A6C47, 0x987950],
+              arista: '#8E968F', opArista: 0, opAristaHecho: 0, fantasma: [0xF4F6F8, 0], opInst: 0, fov: 30, calle: true, plano: false },
+  // Clásico: la obra real con el edificio futuro en transparente
+  realista: { nombre: 'Clásico', cielo: 0.4, sol: 1.45, exposicion: 0.78, entorno: 0.55, terreno: 0xBDB8AC, tierra: [0x9C7F57, 0xAA8B60],
+              arista: '#8E968F', opArista: 0.16, opAristaHecho: 0, fantasma: [0xF4F6F8, 0.14], fov: 34, calle: true, plano: false },
+  // Neón: holograma de líneas luminosas sobre negro
+  neon:     { nombre: 'Neón', cielo: 0.7, sol: 0.3, exposicion: 1.1, entorno: 0.12, terreno: 0x05070F, tierra: [0x0B1026, 0x080C1C],
+              arista: '#35F2FF', opArista: 0.5, opAristaHecho: 1, fantasma: [0xFF3DCB, 0.05], opInst: 0.3, fov: 40, relleno: 0x0C1436, bruma: 0x05070F,
+              sinSombras: true, abstracto: true, rejilla: true, plano: false },
+  // Boceto: tinta sobre papel, casi isométrico, con la planta dibujada
+  boceto:   { nombre: 'Boceto', cielo: 1.05, sol: 0.5, exposicion: 1, entorno: 0.08, terreno: 0xF3ECDA, tierra: [0xE7DDC6, 0xEDE4CF],
+              arista: '#1F2937', opArista: 0.45, opAristaHecho: 0.95, fantasma: [0xffffff, 0.03], opInst: 0.22, fov: 11, relleno: 0xFCF7EA, bruma: 0xF3ECDA,
+              abstracto: true, plano: true },
 };
 
 // Momento del día: dirección y color del sol, luz de cielo, exposición y bruma
@@ -146,7 +152,7 @@ export class Visor {
     this.camara = new T.PerspectiveCamera(this.est.fov, 1, 2, 3000);
     this.ctrl = new T.OrbitControls(this.camara, lienzo);
     Object.assign(this.ctrl, { enableDamping: true, dampingFactor: 0.09, maxPolarAngle: Math.PI * 0.54, minDistance: 8, maxDistance: 650, rotateSpeed: 0.7, zoomSpeed: 0.9, panSpeed: 0.8 });
-    this.ctrl.addEventListener('change', () => { this.sucio = true; });
+    this.ctrl.addEventListener('change', () => { this._bruma(); this.sucio = true; });
     this.ctrl.addEventListener('start', () => this._parado(false));
     this.ctrl.addEventListener('end', () => this._parado(true));
 
@@ -174,6 +180,9 @@ export class Visor {
     this.plano = new T.Mesh(new T.PlaneGeometry(78.55, 78.55), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: T.MultiplyBlending, premultipliedAlpha: true }));
     this.plano.rotation.x = -Math.PI / 2; this.plano.position.set(-0.55 + 78.55 / 2 - C, 0.02, -0.55 + 78.55 / 2 - C);
     this.plano.visible = false; e.add(this.plano);
+    // Suelo de rejilla luminosa (estilo Neón)
+    this.rejilla = new T.GridHelper(900, 90, 0x35F2FF, 0x2440A8);
+    this.rejilla.material.transparent = true; this.rejilla.material.opacity = 0.42; this.rejilla.position.y = 0.04; this.rejilla.visible = false; e.add(this.rejilla);
     new T.TextureLoader().load('plano_pb.jpg', t => { t.encoding = T.sRGBEncoding; t.anisotropy = 4; this.plano.material.map = t; this.plano.material.needsUpdate = true; this.pintar(); });
 
     this.GEO = geometrias();
@@ -368,6 +377,11 @@ export class Visor {
     this.vista('aerea');
   }
 
+  // La bruma empieza detrás del edificio, esté la cámara cerca o lejos (en pantallas altas y en Boceto se aleja mucho)
+  _bruma() {
+    const d = this.camara.position.distanceTo(this.ctrl.target), f = this.escena.fog;
+    if (f) { f.near = d + 140; f.far = d + 980; }
+  }
   // Día, atardecer o noche
   momento(nombre) {
     const m = MOMENTOS[nombre] || MOMENTOS.dia, s = this.est;
@@ -375,7 +389,7 @@ export class Visor {
     this.sol.position.set(...m.sol); this.sol.color.setHex(m.colorSol); this.sol.intensity = s.sol * m.factorSol;
     this.cielo.color.setHex(m.cielo[0]); this.cielo.groundColor.setHex(m.cielo[1]); this.cielo.intensity = s.cielo * m.factorCielo;
     this.render.toneMappingExposure = s.exposicion * m.exp;
-    this.escena.fog.color.setHex(m.bruma);
+    this.escena.fog.color.setHex(s.bruma ?? m.bruma);
     this.escena.traverse(o => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; ms.forEach(mt => { if (mt.envMapIntensity !== undefined) mt.envMapIntensity = s.entorno * m.entorno; }); });
     if (this.luces) this._obra(this._enObra);
     this.sucio = true;
@@ -385,6 +399,7 @@ export class Visor {
 
   pintar() {
     const sel = this.sel, est = this.est, ARISTA = new T.Color(est.arista), v = this.vals;
+    const RELLENO = est.relleno != null ? new T.Color(est.relleno) : null;
     CAPS.forEach(cap => {
       const p = Math.max(0, Math.min(1, (v[cap.k] || 0) / 100));
       const foco = sel === cap.k, apagado = !!sel && !foco;
@@ -392,9 +407,9 @@ export class Visor {
         const f = pz.w > 0 ? Math.max(0, Math.min(1, (p - pz.ini) / pz.w)) : 0;
         const visible = pz.nivel <= this.corte, curso = f > 0 && f < 0.999;
         const mat = pz.relleno.material, vc = mat.vertexColors;
-        const base = est.colorMaqueta ? pz.maqueta : pz.real;
+        const base = RELLENO || (est.colorMaqueta ? pz.maqueta : pz.real);
         const marca = curso && this.resaltar;
-        mat.color.copy(marca ? DORADO : vc ? BLANCO : base);
+        mat.color.copy(marca ? DORADO : vc ? (RELLENO || BLANCO) : base);
         mat.emissive.copy(marca ? DORADO : pz.s.agua ? mat.emissive : NEGRO);
         mat.emissiveIntensity = marca ? 0.4 : pz.s.agua ? mat.emissiveIntensity : 0;
         const op = apagado ? 0.12 : (pz.s.agua ? 0.86 : cap.op ?? 1);
@@ -425,7 +440,7 @@ export class Visor {
           pz.relleno.count = k; pz.relleno.visible = visible && k > 0;
           pz.fantasmaInst.visible = visible && k < pz.n && (foco || pz.s.fantasma !== false);
           pz.fantasmaInst.material.color.copy(foco ? DORADO : ARISTA);
-          pz.fantasmaInst.material.opacity = foco ? 0.45 : apagado ? 0.04 : est.colorMaqueta ? 0.16 : 0.08;
+          pz.fantasmaInst.material.opacity = foco ? 0.45 : apagado ? 0.04 : est.opInst ?? 0.08;
         }
       });
     });
@@ -433,8 +448,8 @@ export class Visor {
     this.plano.visible = !!this.plano.material.map && (!!est.plano || this.corte <= NIVELES.indexOf('S'));
     // Calle y elementos de obra
     const enObra = (v['MOVIMIENTO DE TIERRAS'] || 0) > 0 || (v['CIMENTACION'] || 0) > 0;
-    this.calle.visible = !!est.calle;
-    this.gruas.forEach(g => { g.visible = enObra && (v['ESTRUCTURAS'] || 0) < 99.5 && est !== ESTILOS.plano; });
+    this.calle.visible = !!est.calle; this.rejilla.visible = !!est.rejilla;
+    this.gruas.forEach(g => { g.visible = enObra && (v['ESTRUCTURAS'] || 0) < 99.5 && !est.abstracto; });
     this.valla.visible = enObra && (v['URBANIZACION'] || 0) < 99.5 && !!est.calle;
     this._enObra = enObra;
     this._obra(enObra);
@@ -551,9 +566,9 @@ export class Visor {
       });
     });
     if (enObra && puestos.length < 4) add(40 - C, 0, 36 - C, 2, 3);   // si no hay frente claro, un corrillo en el patio
-    this.puestos = this.est === ESTILOS.plano ? [] : puestos;
+    this.puestos = this.est.abstracto ? [] : puestos;
     this.obreros.count = this.puestos.length;
-    this.excavadora.visible = !!frente && this.est !== ESTILOS.plano;
+    this.excavadora.visible = !!frente && !this.est.abstracto;
     if (frente) this.excavadora.position.set(frente[0], -4.9, frente[1]);
     const tierras = (v['MOVIMIENTO DE TIERRAS'] || 0) < 100 || (v['CIMENTACION'] || 0) < 100;
     this.camion.visible = enObra && tierras && !!this.est.calle;
@@ -574,7 +589,7 @@ export class Visor {
         polys.forEach(poly => { const clave = poly.join(); conAndamio.set(clave, { poly, alto: Math.max(conAndamio.get(clave)?.alto || 0, planta.y + planta.h + 1) }); });
       });
     });
-    if (this.est !== ESTILOS.plano) conAndamio.forEach(({ poly, alto }) => {
+    if (!this.est.abstracto) conAndamio.forEach(({ poly, alto }) => {
       const contorno = desplazar(poly, 1.3);
       contorno.forEach((a, i) => {
         const b = contorno[(i + 1) % contorno.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), rot = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
@@ -592,11 +607,11 @@ export class Visor {
     // Ondas: cuando el agua de la piscina está llena
     const aguas = this.piezas['PISCINA'].filter(pz => pz.s.agua);
     const llena = aguas.length && aguas.every(pz => pz.relleno.visible && pz.relleno.scale.y >= pz.tam.y * 0.99);
-    this.ondas.forEach(o => { o.visible = !!llena && this.est !== ESTILOS.plano; });
+    this.ondas.forEach(o => { o.visible = !!llena && !this.est.abstracto; });
     // Portales: cuando la planta baja tiene cerramiento y carpintería
     this.portales.visible = (v['ALBAÑILERIA'] || 0) >= 20 && (v['CARPINTERIA EXTERIOR'] || 0) >= 10 && this.corte >= NIVELES.indexOf('PB');
     const noche = this.mom === 'noche';
-    this.luces.visible = noche && (v['VIDRIERIA Y TRANSLUCIDOS'] || 0) >= 99 && this.est !== ESTILOS.plano;
+    this.luces.visible = noche && (v['VIDRIERIA Y TRANSLUCIDOS'] || 0) >= 99 && !this.est.abstracto;
     this.farolasLuz.visible = noche && !!this.est.calle;
     // Etiquetas: hasta 4 capítulos en obras, encima de su tajo
     const vistos = new Set(), nuevas = [];
