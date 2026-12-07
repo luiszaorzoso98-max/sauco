@@ -81,13 +81,16 @@ function aviso(texto) {
 function pintarResumen() {
   const inf = informe(), prev = informe(estado.mes - 1);
   const d = prev ? inf.general - prev.general : null;
-    const faltan = Math.max(0, Math.ceil((ENTREGA.fecha - Date.now()) / 864e5));
+  // Días para las llaves. En la simulación bajan en línea recta con el avance: toda la obra al 0 % y cero al 100 %.
+  // Es una estimación: reparte por igual los días entre el inicio de obra y la entrega prevista.
+  const faltan = inf.simulacion ? Math.round((ENTREGA.fecha - INICIO_OBRA) / 864e5 * (1 - inf.general / 100))
+    : Math.max(0, Math.ceil((ENTREGA.fecha - Date.now()) / 864e5));
   // En las esquinas de abajo: la cifra de avance y los días que faltan para las llaves
   const sub = inf.simulacion ? `Simulación · ${faseDe(inf.general)}` : d == null ? 'Primer informe' : `${delta(d)} pts este mes`;
   const [mesNom, mesAno] = inf.etiqueta.split(' ');
   $('#mes-txt').textContent = inf.simulacion ? 'Sim.' : mesNom.slice(0, 3); $('#mes-ano').textContent = inf.simulacion ? 'ejemplo' : mesAno || '';
   $('#hero').innerHTML = `<strong class="c-num"><span id="gen-num">${pct(estado.genMostrado, 2)}</span><small>%</small></strong><span class="c-sub">${inf.simulacion ? sub : `obra hecha${d == null ? '' : ` · ${delta(d)} pts`}`}</span>`;
-  $('#llaves').innerHTML = `<strong class="c-num">${faltan.toLocaleString('es-ES')}<small>días</small></strong><span class="c-sub">para las llaves${ENTREGA.estimada ? ' (est.)' : ''}</span>`;
+  $('#llaves').innerHTML = `<strong class="c-num">${faltan.toLocaleString('es-ES')}<small>días</small></strong><span class="c-sub">para las llaves${inf.simulacion || ENTREGA.estimada ? ' (est.)' : ''}</span>`;
   contar(estado.genMostrado, inf.general, estado.durMes ?? 1400);
 }
 
