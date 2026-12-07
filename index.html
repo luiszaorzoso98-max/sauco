@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://www.google.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sauco · Así va nuestra casa</title>
@@ -40,7 +40,7 @@
     @keyframes arranque-fuera { to { opacity: 0; visibility: hidden; } }
     @media (prefers-color-scheme: dark) { html, #arranque { background: #141712; } }
   </style>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=0.9.16">
 </head>
 <body>
   <div id="arranque" aria-hidden="true"><img src="iconos/sauco-s-180.png" alt="" width="84" height="84"></div>
@@ -53,9 +53,9 @@
         <div class="maqueta-cargando" id="cargando">Preparando la maqueta…</div>
         <div class="tapa entra" style="--i:0">
           <button type="button" class="esq vidrio" data-menu="menu-izq" aria-expanded="false" aria-controls="menu-izq" aria-label="Novedades, bloques y estilos"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-          <div class="tiempo-c vidrio">
+          <div class="tiempo-c">
             <button type="button" class="play" id="play" aria-pressed="false" aria-label="Reproducir la obra desde el principio"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.8v10.4a.6.6 0 0 0 .9.5l8.3-5.2a.6.6 0 0 0 0-1L5.4 2.3a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg></button>
-            <label class="mes-c" for="mes"><b id="mes-txt">—</b><span id="mes-ano"></span><svg class="flecha" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr">Informe</span><select id="mes"></select></label>
+            <label class="mes-c" for="mes"><span class="mes-l"><b id="mes-txt">—</b><span id="mes-ano"></span><svg class="flecha" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><em id="mes-sub"></em></span><span class="mes-via" id="mes-via" aria-hidden="true"></span><span class="sr">Informe</span><select id="mes"></select></label>
           </div>
           <button type="button" class="esq vidrio" id="btn-vistas" data-menu="menu-der" aria-expanded="false" aria-controls="menu-der" aria-label="Opciones de vista"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h5M13 6h3M4 14h3M11 14h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="11" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="14" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
         </div>
@@ -151,8 +151,8 @@
 
     <!-- MI BARRIO -->
     <main id="p-barrio" class="pantalla" data-pantalla="barrio" hidden>
-      <header class="cabecera"><div><p class="antetitulo">Los Berrocales · Vicálvaro</p><h1 class="titulo">Mi barrio</h1></div></header>
-      <div class="ba-chips" id="ba-chips" role="group" aria-label="Qué se ve en el mapa"></div>
+      <header class="cabecera"><div><p class="antetitulo">Los Berrocales · Vicálvaro</p><h1 class="titulo">Mi barrio</h1></div><span class="ba-vivo" id="ba-vivo"></span></header>
+      <div class="ba-filtros" id="ba-filtros" role="group" aria-label="Qué quieres ver"></div>
       <div class="ba-mapa" id="ba-mapa">
         <svg id="ba-svg" role="img" aria-label="Mapa de Los Berrocales con Residencial Sauco en el centro"></svg>
         <div class="ba-ctl">
@@ -165,10 +165,10 @@
       </div>
       <p class="ba-leyenda" id="ba-leyenda"></p>
       <section class="tarjeta ba-tarjeta">
-        <h2>Cerca de casa</h2>
+        <div class="ba-cab"><h2 id="ba-cerca-t">Cerca de casa</h2><span class="pildora" id="ba-cerca-n"></span></div>
         <ul class="ba-cerca" id="ba-cerca"></ul>
       </section>
-      <section class="tarjeta ba-tarjeta">
+      <section class="tarjeta ba-tarjeta" id="ba-coles">
         <h2>Mientras abren el colegio y el instituto</h2>
         <p>En el grupo de vecinos citan como opciones cercanas los colegios <b>María de Villota</b>, <b>Ángel Nieto</b>, <b>Winston Churchill</b> y <b>GSD Las Artes</b>, y las escuelas infantiles <b>La Revoltosa</b>, <b>Don Melitón IV</b>, <b>Chulapos</b> y <b>Locos Bajitos</b>.</p>
         <p class="nota">Son recomendaciones de vecinos, no una lista oficial: confirma plazas y zona de escolarización antes de decidir.</p>
@@ -179,12 +179,14 @@
 
   <nav class="barra" aria-label="Secciones">
     <i class="gota" id="gota" aria-hidden="true"></i>
-    <button type="button" data-ir="obra" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Obra</span></button>
     <button type="button" data-ir="avance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V11M12 19V5M19 19v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Avance</span></button>
     <button type="button" data-ir="fotos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10.5" r="1.6" fill="currentColor"/><path d="m4.5 17 5-4.5 3.5 3 2.5-2 4 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Fotos</span></button>
+    <button type="button" class="principal" data-ir="obra" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Obra</span></button>
     <button type="button" data-ir="docs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="7" cy="6" r="2.2" fill="currentColor"/><circle cx="7" cy="12" r="2.2" fill="currentColor"/><circle cx="7" cy="18" r="2.2" fill="currentColor"/><path d="M12 6h7M12 12h5M12 18h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Hitos</span></button>
     <button type="button" data-ir="barrio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-10.6a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10.3" r="2.3" fill="currentColor"/></svg><span>Barrio</span></button>
   </nav>
+
+  <div class="guia" id="guia" role="dialog" aria-modal="true" aria-labelledby="guia-t" hidden></div>
 
   <div class="visor-foto" id="visor-foto" hidden>
     <button type="button" class="cerrar" id="foto-cerrar" aria-label="Cerrar">✕</button>

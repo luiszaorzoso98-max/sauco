@@ -89,6 +89,13 @@ function pintarResumen() {
   const sub = inf.simulacion ? `Simulación · ${faseDe(inf.general)}` : d == null ? 'Primer informe' : `${delta(d)} pts este mes`;
   const [mesNom, mesAno] = inf.etiqueta.split(' ');
   $('#mes-txt').textContent = inf.simulacion ? 'Sim.' : mesNom.slice(0, 3); $('#mes-ano').textContent = inf.simulacion ? 'ejemplo' : mesAno || '';
+  // La vía del tiempo: una marca por cada mes del plazo, desde el inicio de obra hasta la entrega prevista
+  const nMes = f => (f.getFullYear() - INICIO_OBRA.getFullYear()) * 12 + f.getMonth() - INICIO_OBRA.getMonth();
+  const deInf = i => { const [a, m] = i.mes.split('-').map(Number); return (a - INICIO_OBRA.getFullYear()) * 12 + m - 1 - INICIO_OBRA.getMonth(); };
+  const meses = nMes(ENTREGA.fecha) + 1, hay = new Set(estado.reales.map(deInf));
+  const aqui = Math.max(0, Math.min(meses - 1, inf.simulacion ? Math.round(inf.general / 100 * (meses - 1)) : deInf(inf)));
+  $('#mes-via').innerHTML = Array.from({ length: meses }, (_, k) => `<i class="${k === aqui ? 'hoy' : k < aqui ? 'hecho' : hay.has(k) ? 'hay' : ''}"></i>`).join('');
+  $('#mes-sub').textContent = inf.simulacion ? `≈ mes ${aqui + 1}` : `mes ${aqui + 1} de ${meses}`;
   $('#hero').innerHTML = `<strong class="c-num"><span id="gen-num">${pct(estado.genMostrado, 2)}</span><small>%</small></strong><span class="c-sub">${inf.simulacion ? sub : `obra hecha${d == null ? '' : ` · ${delta(d)} pts`}`}</span>`;
   $('#llaves').innerHTML = `<strong class="c-num">${faltan.toLocaleString('es-ES')}<small>días</small></strong><span class="c-sub">para las llaves${inf.simulacion || ENTREGA.estimada ? ' (est.)' : ''}</span>`;
   contar(estado.genMostrado, inf.general, estado.durMes ?? 1400);
@@ -425,6 +432,8 @@ function arrastreBarra() {
   window.addEventListener('resize', () => gota());
 }
 function ir(p, opciones = {}) {
+  // En el simulador solo valen la maqueta y el avance: fotos, hitos y barrio son reales y darían lugar a error
+  if (estado.sim && ['fotos', 'docs', 'barrio'].includes(p)) { gota(); return aviso('Sal del simulador para ver fotos, hitos y barrio'); }
   estado.pantalla = p;
   $$('.pantalla').forEach(s => { s.hidden = s.dataset.pantalla !== p; });
   $$('.barra button').forEach(b => { if (b.dataset.ir === p) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
@@ -630,22 +639,53 @@ function eventos() {
 }
 
 // ---------- Instalación ----------
+// La primera vez que se abre el enlace sin estar instalada, una guía a pantalla completa enseña cómo ponerla en el móvil.
+// Después queda la tarjeta «Tenla a mano» en la hoja de la obra para volver a verla.
 function instalacion() {
   const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   if (instalada) return;
-  const caja = $('#instalar');
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const caja = $('#instalar'), guia = $('#guia');
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let evento = null;
-  window.addEventListener('beforeinstallprompt', e => {
-    e.preventDefault(); evento = e;
-    caja.innerHTML = '<h3>Tenla a mano</h3><p>Instálala en tu móvil y ábrela como una app más.</p><button type="button" id="btn-instalar">Instalar</button>';
-    caja.hidden = false;
-    $('#btn-instalar').addEventListener('click', async () => { evento.prompt(); await evento.userChoice; caja.hidden = true; });
+  const vista = () => { try { return localStorage.getItem('sauco-guia') === '1'; } catch { return true; } };
+  const cerrar = () => {
+    try { localStorage.setItem('sauco-guia', '1'); } catch {}
+    guia.classList.remove('abierta'); setTimeout(() => { guia.hidden = true; guia.innerHTML = ''; }, 240);
+  };
+  const PASOS = [
+    ['Abajo, en la barra de Safari, toca el botón de las <b>tres rayas</b>. Si ya ves el botón de compartir, ve al paso 3.', 70, 'La barra de Safari con el botón de las tres rayas marcado'],
+    ['Elige <b>Compartir</b>.', 412, 'El menú de Safari con Compartir marcado'],
+    ['Desliza la fila de iconos hasta el final y toca <b>Ver más</b>.', 218, 'La hoja de compartir con Ver más marcado'],
+    ['Toca <b>Añadir a pantalla de inicio</b>.', 354, 'La lista de acciones con Añadir a pantalla de inicio marcado'],
+    ['Pulsa <b>Añadir</b>. El icono de Sauco aparecerá junto a tus otras apps.', 292, 'La pantalla Añadir a pantalla de inicio con el botón Añadir marcado'],
+  ];
+  const abrir = () => {
+    guia.innerHTML = `<div class="guia-c">
+      <img class="guia-ico" src="iconos/sauco-s-180.png" width="72" height="72" alt="">
+      <h2 id="guia-t">Instala Sauco en tu móvil</h2>
+      <p class="guia-sub">Se abre a pantalla completa, con su icono, y sigue funcionando sin conexión. No ocupa casi nada y no pasa por ninguna tienda de apps.</p>
+      ${evento ? `<p class="guia-uno">Pulsa <b>Instalar</b> y confirma en el aviso que te saldrá.</p>`
+        : ios ? `<ol class="guia-pasos">${PASOS.map(([t, alto, alt], n) => `<li><p><i>${n + 1}</i><span>${t}</span></p><img src="instalar/paso-${n + 1}.jpg" width="640" height="${alto}" alt="${alt}" loading="${n ? 'lazy' : 'eager'}"></li>`).join('')}</ol>
+          <p class="guia-nota">¿Has llegado desde WhatsApp u otra app? Abre antes el enlace en <b>Safari</b>: es el único navegador del iPhone que permite instalarla.</p>`
+        : `<p class="guia-uno">Abre el menú de tu navegador y elige <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.</p>`}
+    </div>
+    <div class="guia-pie">${evento ? '<button type="button" class="guia-b" data-guia="instalar">Instalar</button><button type="button" class="guia-b suave" data-guia="cerrar">Ahora no</button>' : '<button type="button" class="guia-b" data-guia="cerrar">Entendido</button>'}</div>`;
+    guia.hidden = false; guia.scrollTop = 0;
+    requestAnimationFrame(() => guia.classList.add('abierta'));
+  };
+  guia.addEventListener('click', async e => {
+    const b = e.target.closest('[data-guia]'); if (!b) return;
+    if (b.dataset.guia === 'instalar' && evento) { evento.prompt(); const r = await evento.userChoice; evento = null; if (r.outcome === 'accepted') caja.hidden = true; }
+    cerrar();
   });
-  if (ios) {
-    caja.innerHTML = '<h3>Tenla a mano</h3><p>En Safari, toca Compartir y después «Añadir a pantalla de inicio». Se abrirá como una app más.</p>';
+  const tarjeta = () => {
+    caja.innerHTML = '<h3>Tenla a mano</h3><p>Instálala en tu móvil y ábrela como una app más.</p><button type="button" id="btn-instalar">Ver cómo instalarla</button>';
     caja.hidden = false;
-  }
+    $('#btn-instalar').addEventListener('click', abrir);
+  };
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); evento = e; tarjeta(); if (!vista()) abrir(); });
+  window.addEventListener('appinstalled', () => { caja.hidden = true; });
+  if (ios) { tarjeta(); if (!vista()) abrir(); }
 }
 
 // Plano de situación: se carga aparte y se puede acercar a la manzana

@@ -916,23 +916,13 @@ body.en-obra #aviso.ver { opacity: 1; transform: translate(-50%, 0); }
 /* =====================================================================
    Mi barrio: mapa de Los Berrocales alrededor de Sauco
    ===================================================================== */
-.ba-mapa, .ba-chips, .ba-leyenda, .ba-cerca, .ba-ficha {
+.ba-mapa, .ba-filtros, .ba-leyenda, .ba-cerca, .ba-ficha {
   --ba-fondo: #EEF0E6; --ba-viv: #D8CDB8; --ba-obra: #FFB23F; --ba-fin: #7FB04A; --ba-equ: #5B86D6; --ba-com: #D9457E; --ba-ver: #BFDDA0; --ba-ind: #B7B2CC; --ba-via: #D5D6CF; --ba-metro: #D8342B;
 }
 @media (prefers-color-scheme: dark) {
-  .ba-mapa, .ba-chips, .ba-leyenda, .ba-cerca, .ba-ficha { --ba-fondo: #1A1E17; --ba-viv: #6B6455; --ba-obra: #E8962A; --ba-fin: #8DBA55; --ba-equ: #7CA2EA; --ba-com: #EE6C9C; --ba-ver: #33492A; --ba-ind: #5A5670; --ba-via: #33372F; }
+  .ba-mapa, .ba-filtros, .ba-leyenda, .ba-cerca, .ba-ficha { --ba-fondo: #1A1E17; --ba-viv: #6B6455; --ba-obra: #E8962A; --ba-fin: #8DBA55; --ba-equ: #7CA2EA; --ba-com: #EE6C9C; --ba-ver: #33492A; --ba-ind: #5A5670; --ba-via: #33372F; }
 }
-.ba-chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -18px; padding: 2px 18px; scrollbar-width: none; }
-.ba-chips::-webkit-scrollbar { display: none; }
-.ba-chip {
-  flex: none; display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 13px 0 11px; border: 0; border-radius: 999px; cursor: pointer;
-  font: 600 13.5px/1 var(--f-texto); color: var(--texto); background: var(--tarjeta); box-shadow: var(--sombra);
-  transition: opacity 160ms ease-out, transform 140ms var(--sale);
-}
-.ba-chip:active { transform: scale(0.96); }
-.ba-chip[aria-pressed="false"] { opacity: 0.45; }
-.ba-chip[aria-pressed="false"] i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--texto-3); }
-.ba-chip i, .ba-leyenda i, .ba-cerca i, .ba-tipo i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--ba-viv); }
+.ba-leyenda i, .ba-cerca i, .ba-tipo i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--ba-viv); }
 i.c-equ { background: var(--ba-equ); } i.c-com { background: var(--ba-com); } i.c-ver { background: var(--ba-ver); } i.c-ind { background: var(--ba-ind); }
 i.s-obra { background: var(--ba-obra); } i.s-fin { background: var(--ba-fin); }
 
@@ -963,7 +953,9 @@ i.s-obra { background: var(--ba-obra); } i.s-fin { background: var(--ba-fin); }
 .ba-yo .onda { fill: var(--salvia); opacity: 0; transform-box: fill-box; transform-origin: center; animation: ba-onda 2.6s var(--sale) infinite; }
 .ba-yo text { font: 700 13px/1 var(--f-texto); fill: var(--salvia); paint-order: stroke; stroke: var(--ba-fondo); stroke-width: 4px; stroke-linejoin: round; }
 @keyframes ba-onda { 0% { transform: scale(0.5); opacity: 0.45; } 70%, 100% { transform: scale(2.1); opacity: 0; } }
-#ba-svg.sin-viv .c-viv:not(.yo), #ba-svg.sin-equ .c-equ, #ba-svg.sin-com .c-com, #ba-svg.sin-ver .c-ver, #ba-svg.sin-ind .c-ind { display: none; }
+/* Con un filtro puesto, lo demás se apaga sin desaparecer: se sigue viendo dónde cae cada cosa */
+.ba-e, .ba-pt, .ba-rot { transition: opacity 220ms ease-out; }
+#ba-svg[data-solo="viv"] :is(.ba-e, .ba-pt, .ba-rot):not(.c-viv):not(.c-eta):not(.c-via):not(.yo), #ba-svg[data-solo="equ"] :is(.ba-e, .ba-pt, .ba-rot):not(.c-equ):not(.c-eta):not(.c-via):not(.yo), #ba-svg[data-solo="com"] :is(.ba-e, .ba-pt, .ba-rot):not(.c-com):not(.c-eta):not(.c-via):not(.yo), #ba-svg[data-solo="ver"] :is(.ba-e, .ba-pt, .ba-rot):not(.c-ver):not(.c-eta):not(.c-via):not(.yo), #ba-svg[data-solo="ind"] :is(.ba-e, .ba-pt, .ba-rot):not(.c-ind):not(.c-eta):not(.c-via):not(.yo) { opacity: 0.13; pointer-events: none; }
 
 .ba-ctl { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: var(--cristal); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.14); }
 .ba-ctl button { width: 40px; height: 40px; border: 0; background: none; color: var(--texto); font: 500 22px/1 var(--f-texto); cursor: pointer; display: grid; place-items: center; transition: background-color 140ms ease-out; }
@@ -1003,3 +995,92 @@ i.s-obra { background: var(--ba-obra); } i.s-fin { background: var(--ba-fin); }
 .barra button span { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .ba-yo .onda { animation: none; opacity: 0.25; } .ba-ficha { transition: opacity 160ms ease-out; transform: none; } }
 @media (prefers-reduced-transparency: reduce) { .ba-ctl, .ba-todo, .ba-ficha { background: var(--tarjeta); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* =====================================================================
+   v0.9.16 · Obra como botón principal, bloqueo en el simulador, guía de instalación,
+   vía del tiempo en la cabecera y filtros del barrio
+   ===================================================================== */
+/* Obra, en el centro y más grande: un círculo que sobresale de la barra */
+.barra { grid-template-columns: 1fr 1fr 1.12fr 1fr 1fr; }
+.barra button.principal { z-index: 2; color: var(--salvia); font-weight: 700; }
+.barra button.principal svg {
+  box-sizing: content-box; width: 24px; height: 24px; padding: 11px; margin: -19px 0 2px; border-radius: 50%;
+  background: var(--salvia); color: #fff; box-shadow: 0 0 0 3px var(--fondo), 0 6px 14px rgba(48, 84, 26, 0.34);
+  transition: transform 220ms var(--sale), box-shadow 220ms ease-out;
+}
+.barra button.principal[aria-current="page"] svg { box-shadow: 0 0 0 3px var(--fondo), 0 0 0 5px color-mix(in srgb, var(--dorado) 80%, transparent), 0 6px 14px rgba(48, 84, 26, 0.34); }
+.barra button.principal:active svg, .barra.toca button.principal.sobre svg { transform: scale(0.94); }
+.barra.toca button.principal { color: var(--salvia); }
+.barra:has(.principal[aria-current="page"]):not(.toca) .gota { opacity: 0; }
+/* En el simulador, lo que es real (fotos, hitos, barrio) queda apagado */
+.barra button { transition: color 200ms ease-out, transform 220ms var(--sale), opacity 200ms ease-out; }
+body.en-sim .barra button:is([data-ir="fotos"], [data-ir="docs"], [data-ir="barrio"]) { opacity: 0.3; }
+
+/* Cabecera de la maqueta: cápsula oscura con la vía del tiempo (una marca por mes de obra) */
+.tiempo-c {
+  justify-self: center; width: min(100% - 16px, 252px); height: 50px; padding: 0 14px 0 6px; gap: 8px;
+  background: color-mix(in srgb, #1B2416 90%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 22px rgba(20, 30, 14, 0.28);
+}
+.tiempo-c .mes-c { flex: 1; min-width: 0; height: 100%; padding: 0; display: grid; align-content: center; gap: 6px; color: #F4EFE6; }
+.mes-l { display: flex; align-items: baseline; gap: 5px; font-size: 14.5px; line-height: 1; }
+.tiempo-c .mes-c b { color: #F4EFE6; }
+.tiempo-c .mes-c .mes-l > span { color: rgba(244, 239, 230, 0.72); font-weight: 500; }
+.tiempo-c .mes-c .flecha { align-self: center; color: rgba(244, 239, 230, 0.6); }
+.mes-l em { margin-left: auto; font: 600 10.5px/1 var(--f-texto); font-style: normal; letter-spacing: 0.02em; color: var(--dorado-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mes-via { display: flex; gap: 2px; height: 6px; align-items: center; }
+.mes-via i { flex: 1; height: 3px; border-radius: 2px; background: rgba(244, 239, 230, 0.2); transition: background-color 260ms ease-out, height 260ms var(--sale); }
+.mes-via i.hecho { background: rgba(244, 239, 230, 0.86); }
+.mes-via i.hay { background: rgba(244, 239, 230, 0.5); }
+.mes-via i.hoy { height: 6px; background: var(--dorado); box-shadow: 0 0 0 2px rgba(255, 122, 26, 0.28); }
+.tiempo-c .mes-c:has(select:disabled) { opacity: 1; }
+.tiempo-c .mes-c:has(select:disabled) .flecha { visibility: hidden; }
+@media (prefers-reduced-transparency: reduce) { .tiempo-c { background: #1B2416; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* Guía de instalación a pantalla completa */
+.guia {
+  position: fixed; inset: 0; z-index: 90; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  background: var(--fondo); color: var(--texto); opacity: 0; transition: opacity 220ms ease-out;
+}
+.guia.abierta { opacity: 1; }
+.guia-c { max-width: 460px; margin: 0 auto; padding: calc(var(--sat) + 30px) 22px 26px; transform: translateY(14px); transition: transform 420ms var(--sale); }
+.guia.abierta .guia-c { transform: none; }
+.guia-ico { display: block; width: 72px; height: 72px; border-radius: 22.5%; box-shadow: 0 8px 24px rgba(34, 38, 30, 0.18); }
+.guia h2 { margin: 20px 0 8px; font: 700 28px/1.1 var(--f-titulo); letter-spacing: -0.02em; }
+.guia-sub { margin: 0; font: 400 15.5px/1.45 var(--f-texto); color: var(--texto-2); }
+.guia-uno { margin: 24px 0 0; padding: 16px 18px; border-radius: 18px; background: var(--tarjeta-solida); font: 400 16px/1.45 var(--f-texto); }
+.guia-pasos { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 24px; }
+.guia-pasos p { margin: 0 0 10px; display: flex; gap: 11px; align-items: flex-start; font: 400 16px/1.4 var(--f-texto); }
+.guia-pasos p i { flex: none; width: 26px; height: 26px; margin-top: -2px; border-radius: 50%; display: grid; place-items: center; background: var(--salvia); color: #fff; font: 700 14px/1 var(--f-numero); font-style: normal; }
+.guia-pasos img { display: block; width: 100%; height: auto; border-radius: 16px; background: var(--relleno); box-shadow: 0 0 0 1px var(--linea), 0 6px 18px rgba(34, 38, 30, 0.08); }
+.guia-nota { margin: 24px 0 0; padding: 13px 15px; border-radius: 14px; background: var(--dorado-suave); font: 400 14px/1.45 var(--f-texto); color: var(--texto); }
+.guia-pie { position: sticky; bottom: 0; display: flex; gap: 10px; justify-content: center; padding: 14px 22px calc(max(var(--sal), 14px) + 6px); background: linear-gradient(to top, var(--fondo) 62%, transparent); }
+.guia-b { flex: 1; max-width: 300px; height: 52px; border-radius: 99px; background: var(--salvia); color: #fff; font: 650 17px/1 var(--f-texto); transition: transform 140ms ease-out; }
+.guia-b.suave { flex: 0 1 auto; padding: 0 22px; background: var(--relleno); color: var(--texto); }
+.guia-b:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) { .guia-c { transform: none; transition: none; } }
+
+/* Mi barrio: seis filtros a la vista, sin deslizar, y la lista que los sigue */
+.ba-filtros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ba-f {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 7px; padding: 10px 11px; border-radius: 16px; text-align: left;
+  background: var(--tarjeta-solida); color: var(--texto); box-shadow: 0 0 0 1px var(--linea); transition: background-color 180ms ease-out, color 180ms ease-out, box-shadow 180ms ease-out, transform 140ms ease-out;
+}
+.ba-f:active { transform: scale(0.97); }
+.ba-f i { width: 10px; height: 10px; border-radius: 50%; }
+.ba-f i.c-viv { background: var(--ba-obra); }
+.ba-f i.c-todo { background: conic-gradient(var(--ba-equ) 0 25%, var(--ba-com) 0 50%, var(--ba-ver) 0 75%, var(--ba-viv) 0); }
+.ba-f b { font: 650 14.5px/1.15 var(--f-texto); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ba-f small { grid-column: 1 / -1; font: 500 11px/1.25 var(--f-texto); color: var(--texto-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ba-f[aria-pressed="true"] { background: var(--texto); color: var(--fondo); box-shadow: 0 6px 16px rgba(34, 38, 30, 0.2); }
+.ba-f[aria-pressed="true"] small { color: color-mix(in srgb, var(--fondo) 66%, transparent); }
+.ba-f[aria-pressed="true"] i { box-shadow: 0 0 0 2px color-mix(in srgb, var(--fondo) 30%, transparent); }
+.ba-vivo { align-self: flex-end; margin-bottom: 6px; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px; background: var(--relleno); font: 600 11.5px/1 var(--f-texto); color: var(--texto-2); white-space: nowrap; }
+.ba-vivo:empty { display: none; }
+.ba-vivo::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--texto-3); }
+.ba-vivo.si { background: var(--salvia-suave); color: var(--salvia); }
+.ba-vivo.si::before { background: var(--salvia-2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--salvia-2) 30%, transparent); }
+.ba-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ba-cab .pildora:empty { display: none; }
+.ba-cerca .ba-mas-l { justify-content: center; padding: 13px 0 3px; font: 650 14.5px/1 var(--f-texto); color: var(--salvia); }
+.ba-leyenda[hidden], .ba-tarjeta[hidden] { display: none; }
