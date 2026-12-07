@@ -88,16 +88,17 @@ function pintarResumen() {
   // En las esquinas de abajo: la cifra de avance y los días que faltan para las llaves
   const sub = inf.simulacion ? `Simulación · ${faseDe(inf.general)}` : d == null ? 'Primer informe' : `${delta(d)} pts este mes`;
   const [mesNom, mesAno] = inf.etiqueta.split(' ');
-  $('#mes-txt').textContent = inf.simulacion ? 'Sim.' : mesNom.slice(0, 3); $('#mes-ano').textContent = inf.simulacion ? 'ejemplo' : mesAno || '';
   // La vía del tiempo: una marca por cada mes del plazo, desde el inicio de obra hasta la entrega prevista
   const nMes = f => (f.getFullYear() - INICIO_OBRA.getFullYear()) * 12 + f.getMonth() - INICIO_OBRA.getMonth();
   const deInf = i => { const [a, m] = i.mes.split('-').map(Number); return (a - INICIO_OBRA.getFullYear()) * 12 + m - 1 - INICIO_OBRA.getMonth(); };
   const meses = nMes(ENTREGA.fecha) + 1, hay = new Set(estado.reales.map(deInf));
   const aqui = Math.max(0, Math.min(meses - 1, inf.simulacion ? Math.round(inf.general / 100 * (meses - 1)) : deInf(inf)));
   $('#mes-via').innerHTML = Array.from({ length: meses }, (_, k) => `<i class="${k === aqui ? 'hoy' : k < aqui ? 'hecho' : hay.has(k) ? 'hay' : ''}"></i>`).join('');
-  $('#mes-sub').textContent = inf.simulacion ? `≈ mes ${aqui + 1}` : `mes ${aqui + 1} de ${meses}`;
-  $('#hero').innerHTML = `<strong class="c-num"><span id="gen-num">${pct(estado.genMostrado, 2)}</span><small>%</small></strong><span class="c-sub">${inf.simulacion ? sub : `obra hecha${d == null ? '' : ` · ${delta(d)} pts`}`}</span>`;
-  $('#llaves').innerHTML = `<strong class="c-num">${faltan.toLocaleString('es-ES')}<small>días</small></strong><span class="c-sub">para las llaves${inf.simulacion || ENTREGA.estimada ? ' (est.)' : ''}</span>`;
+  const cuando = inf.simulacion ? `Sim. · ≈ mes ${aqui + 1}/${meses}` : `${mesNom.slice(0, 3)} ${mesAno || ''} · mes ${aqui + 1}/${meses}`;
+  $('#hero').innerHTML = `<strong class="c-num"><span id="gen-num">${pct(estado.genMostrado, 2)}</span><small>%</small></strong><span class="c-sub">${cuando}</span>`;
+  const est = inf.simulacion || ENTREGA.estimada;
+  $('#llaves').innerHTML = `<strong>${faltan.toLocaleString('es-ES')}</strong><span>días${est ? ' est.' : ''}</span>`;
+  $('#llaves').setAttribute('aria-label', `${faltan} días para las llaves${est ? ' (estimado)' : ''}`);
   contar(estado.genMostrado, inf.general, estado.durMes ?? 1400);
 }
 
@@ -456,7 +457,7 @@ function cambiarMes(i, dur = 1400) {
   visor?.valores(informe().capitulos, dur);
 }
 
-// ---------- Play: la obra se colorea desde cero, informe a informe, y se para en el último ----------
+// ---------- Play: la obra se levanta desde cero de una pasada y se para en el último informe ----------
 const espera = ms => new Promise(r => { estado.esperaId = setTimeout(r, ms); });
 async function reproducir() {
   if (estado.play) return parar();
@@ -467,18 +468,22 @@ async function reproducir() {
   $('#mes').disabled = true;
   seleccionar(null);
   moverHoja(false);
-  // La cámara da una vuelta completa al edificio durante toda la reproducción
-  visor?.orbitar(900 + estado.informes.length * 2700 + 400);
+  // Dura según lo construido: unos 3 s con la obra recién empezada y hasta 13 s con el edificio entero.
+  // La cámara gira lo justo (de un cuarto de vuelta a tres cuartos), no una vuelta por informe.
+  const total = estado.informes.length, fin = Math.max(0.01, estado.informes[total - 1].general);
+  const dur = Math.round(2600 + Math.min(100, fin) * 104);
+  visor?.orbitar(dur + 500, 0.25 + 0.5 * Math.min(100, fin) / 100);
   // Arranque: la parcela intacta
   visor?.valores({}, false); estado.genMostrado = 0;
   cartel.textContent = 'Inicio de obra'; cartel.hidden = false;
-  await espera(900);
-  const total = estado.informes.length;
-  for (let i = 0; i < total && estado.play; i++) {
+  await espera(500);
+  for (let i = 0, antes = 0; i < total && estado.play; i++) {
     const inf = estado.informes[i];
+    // Cada informe ocupa la parte del tiempo que le toca por lo que avanzó la obra en él
+    const tramo = Math.max(650, dur * Math.max(0, inf.general - antes) / fin); antes = inf.general;
     cartel.textContent = inf.simulacion ? 'Simulación' : inf.etiqueta;
-    cambiarMes(i, 2200);
-    await espera(2700);
+    cambiarMes(i, tramo * 0.9);
+    await espera(tramo);
   }
   parar();
 }

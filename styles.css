@@ -777,7 +777,7 @@ body.limpia .maqueta-der #ampliar { background: var(--vidrio); -webkit-backdrop-
 .simulador.vidrio { bottom: calc(max(var(--sal), 20px) + 146px); }
 .ficha { bottom: calc(max(var(--sal), 20px) + 148px); }
 body.en-sim .ficha { bottom: calc(max(var(--sal), 20px) + 204px); }
-body.limpia .tapa > :not(#btn-vistas), body.limpia .base-obra, body.limpia .menu { opacity: 0; visibility: hidden; pointer-events: none; }
+body.limpia .tapa > *, body.limpia .base-obra > :not(#btn-vistas), body.limpia .menu { opacity: 0; visibility: hidden; pointer-events: none; }
 .maqueta[data-estilo="maqueta"] { background: linear-gradient(180deg, #DDE6EA 0%, #EEF0EC 50%, #F5F1E8 100%); }
 .maqueta[data-estilo="neon"] .c-num { color: var(--texto); }
 @media (prefers-reduced-motion: reduce) { .menu { transform: none; transition: opacity 160ms ease-out; } }
@@ -1084,3 +1084,27 @@ body.en-sim .barra button:is([data-ir="fotos"], [data-ir="docs"], [data-ir="barr
 .ba-cab .pildora:empty { display: none; }
 .ba-cerca .ba-mas-l { justify-content: center; padding: 13px 0 3px; font: 650 14.5px/1 var(--f-texto); color: var(--salvia); }
 .ba-leyenda[hidden], .ba-tarjeta[hidden] { display: none; }
+
+/* =====================================================================
+   v0.9.18 · Arriba: menú, play con el avance y los días. Abajo: Simular a la izquierda y ajustes a la derecha
+   ===================================================================== */
+body.en-sim .pantalla.obra[hidden] { display: none; }   /* en el simulador la maqueta tapaba la pantalla de Avance */
+.tapa { grid-template-columns: 46px minmax(0, 1fr) auto; gap: 8px; }
+.tiempo-c { justify-self: stretch; width: auto; padding: 0 14px 0 6px; }
+.tiempo-c .mes-c { cursor: default; }
+.hero-c { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.hero-c .c-num { font: 650 20px/1 var(--f-numero); letter-spacing: -0.01em; color: #F4EFE6; }
+.hero-c .c-num small { font-size: 12px; font-weight: 600; color: rgba(244, 239, 230, 0.7); margin-left: 2px; }
+#hero.hero-c .c-sub { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 600 10.5px/1 var(--f-texto); letter-spacing: 0.01em; color: var(--dorado-2); }
+#llaves.dias-c { height: 50px; min-width: 58px; padding: 0 12px; border-radius: 99px; display: grid; align-content: center; justify-items: center; gap: 4px; pointer-events: none; }
+#llaves.dias-c strong { font: 650 18px/1 var(--f-numero); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--texto); }
+#llaves.dias-c span { font: 600 10px/1 var(--f-texto); color: var(--texto-2); white-space: nowrap; }
+.base-obra { display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+.base-obra > * { pointer-events: auto; }
+.base-obra .sim-b { width: 64px; }
+.base-obra .esq { width: 56px; height: 56px; }
+.base-obra .esq svg { width: 22px; height: 22px; }
+/* El menú de ajustes ahora nace del botón de abajo a la derecha y se abre hacia arriba */
+.menu.der { top: auto; bottom: calc(max(var(--sal), 20px) + 140px); transform-origin: calc(100% - 28px) 100%; transform: translateY(6px) scale(0.96); }
+.menu.der.abierto { transform: none; }
+body.en-sim .menu.der { bottom: calc(max(var(--sal), 20px) + 216px); }

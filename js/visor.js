@@ -851,7 +851,7 @@ export class Visor {
   }
 
   // Vuelta completa alrededor del edificio en dur ms; termina en la vista aérea
-  orbitar(dur) {
+  orbitar(dur, vueltas = 1) {
     if (reducido || !dur) { this.vista('aerea'); return; }
     const v = VISTAS.aerea, dist = Math.max(1, Math.min(2.7, 1.15 / this.camara.aspect)) * ((this.est?.fov ?? 34) < 20 ? 0.32 / Math.tan((this.est.fov) * Math.PI / 360) : 1);
     const fin = new T.Vector3(...v.pos).multiplyScalar(dist), obj = new T.Vector3(...v.obj);
@@ -859,7 +859,7 @@ export class Visor {
     const p0 = this.camara.position.clone(), o0 = this.ctrl.target.clone();
     this.ctrl.autoRotate = false; this.vistaActual = 'aerea';
     this._anima(t => {
-      const e = t < 0.08 ? t / 0.08 : 1, a = a0 + Math.PI * 2 * (1 - Math.pow(1 - t, 1.6)) + Math.PI * 2 * 0;
+      const e = t < 0.08 ? t / 0.08 : 1, a = a0 - Math.PI * 2 * vueltas * Math.pow(1 - t, 1.6);   // acaba siempre en la vista aérea, venga de donde venga
       const altura = alto + Math.sin(t * Math.PI) * 18;
       const deseo = new T.Vector3(obj.x + Math.cos(a) * radio, altura, obj.z + Math.sin(a) * radio);
       this.camara.position.lerpVectors(p0, deseo, e); this.ctrl.target.lerpVectors(o0, obj, e);
