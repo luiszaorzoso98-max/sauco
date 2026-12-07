@@ -311,12 +311,13 @@ export class Visor {
     for (let i = 0; i < 7; i++) { const c = 36 + i * 1.1; raya(c, -8.8, 0.55, 9); raya(-8.8, c, 9, 0.55); raya(93.4, c, 11.4, 0.55); raya(c, 88.8, 0.55, 6.4); raya(c, 97.8, 0.55, 6.4); }
     this._instancias(g, new T.BoxGeometry(1, 1, 1), mat(0xF4F4F0), marcas).castShadow = false;
     // Manzanas vecinas con sus chaflanes: cuerpo con bandas de ventanas y ático retranqueado
-    const tonos = [0xCFCBC2, 0xC6C2B8, 0xD4D0C8, 0xBFBBB2], vidrio = mat(0x9AA4AC, { roughness: 0.4, metalness: 0.2 });
+    const tonos = [0xCFCBC2, 0xC6C2B8, 0xD4D0C8, 0xBFBBB2], vidrio = mat(0x8F99A3, { roughness: 0.6, transparent: true, opacity: 0.3, depthWrite: false });
     e.manzanas.forEach((r, i) => {
-      const cuerpo = mat(tonos[i % tonos.length], { roughness: 0.85 }), alto = r[4] - 3;
-      placa(chaf(r, r[5]), 0, alto, cuerpo).castShadow = true;
-      placa(chaf(r, r[5], -3), alto, r[4], cuerpo).castShadow = true;
-      for (let y = 2.2; y < alto - 0.5; y += 3) placa(chaf(r, r[5], 0.05), y, y + 1.2, vidrio);
+      // Translúcidas y sin sombra: sitúan la parcela sin quitarle protagonismo a la obra
+      const cuerpo = mat(tonos[i % tonos.length], { roughness: 0.9, transparent: true, opacity: 0.2, depthWrite: false }), alto = r[4] - 3;
+      placa(chaf(r, r[5]), 0, alto, cuerpo).renderOrder = 3;
+      placa(chaf(r, r[5], -3), alto, r[4], cuerpo).renderOrder = 3;
+      for (let y = 2.2; y < alto - 0.5; y += 3) placa(chaf(r, r[5], 0.05), y, y + 0.12, vidrio).renderOrder = 3;
     });
     this._instancias(g, this.GEO.farola, mat(0xffffff, { vertexColors: true, roughness: 0.6 }),
       e.farolas.map(([x, z]) => [x, 0, z, 1, 1, 1, x < 0 ? 0 : x > 77 ? Math.PI : z > 77 ? Math.PI / 2 : -Math.PI / 2]));
