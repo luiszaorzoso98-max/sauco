@@ -35,34 +35,28 @@
   <div id="franja" role="status" hidden><span>Simulación de ejemplo, no son datos reales</span><button type="button" data-accion="salir-sim">Salir</button></div>
   <div id="app">
     <!-- OBRA -->
-    <main id="p-obra" class="pantalla" data-pantalla="obra">
-      <header class="cabecera">
-        <div>
-          <p class="antetitulo">Los Berrocales · Madrid</p>
-          <h1 class="titulo">Residencial Sauco</h1>
-        </div>
-        <div class="tiempo">
-          <button type="button" class="play" id="play" aria-pressed="false" aria-label="Reproducir la obra desde el principio">
+    <main id="p-obra" class="pantalla obra" data-pantalla="obra">
+      <section class="maqueta" id="maqueta" data-estilo="realista" aria-label="Maqueta 3D de la obra">
+        <div class="escena"><canvas id="lienzo" aria-label="Maqueta 3D. Arrastra para girar, pellizca para acercar."></canvas></div>
+        <div class="maqueta-cargando" id="cargando">Preparando la maqueta…</div>
+        <header class="cab-obra vidrio entra" style="--i:0">
+          <div class="cab-txt"><h1>Residencial Sauco</h1><small id="cab-informe">Los Berrocales · Madrid</small></div>
+          <div class="tiempo">
+            <button type="button" class="play" id="play" aria-pressed="false" aria-label="Reproducir la obra desde el principio">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.8v10.4a.6.6 0 0 0 .9.5l8.3-5.2a.6.6 0 0 0 0-1L5.4 2.3a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>
           </button>
           <label class="mes" for="mes"><span class="sr">Informe</span>
             <select id="mes"></select>
             <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </label>
-        </div>
-      </header>
-
-      <section class="hero tarjeta" id="hero" aria-label="Avance general de la obra"></section>
-
-      <section class="maqueta" id="maqueta" data-estilo="realista" aria-label="Maqueta 3D de la obra">
-        <canvas id="lienzo" aria-label="Maqueta 3D. Arrastra para girar, pellizca para acercar."></canvas>
-        <div class="maqueta-cargando" id="cargando">Preparando la maqueta…</div>
-        <div class="vistas" role="group" aria-label="Vista">
+          </div>
+        </header>
+        <div class="vistas entra" style="--i:1" role="group" aria-label="Vista">
           <button type="button" data-vista="aerea" aria-pressed="true">Aérea</button>
           <button type="button" data-vista="planta" aria-pressed="false">Planta</button>
         </div>
         <div class="reproduciendo" id="reproduciendo" aria-live="polite" hidden></div>
-        <div class="maqueta-der">
+        <div class="maqueta-der entra" style="--i:2">
           <button type="button" class="redondo" id="momento" aria-label="Día" data-momento-actual="dia">
             <svg class="i-dia" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 1.8v2.2M10 16v2.2M1.8 10h2.2M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
             <svg class="i-atardecer" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 13a5 5 0 0 1 10 0M2 13h16M4 16.5h12M10 3v2.5M4.5 6.5l1.5 1.5M15.5 6.5 14 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
@@ -74,42 +68,48 @@
           <button type="button" class="redondo" id="resaltar" aria-pressed="true" aria-label="Resaltar el avance en naranja">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15.5 8 4l2.5 6 2-3L17 15.5z" fill="currentColor" opacity=".9"/></svg>
           </button>
+          <button type="button" class="redondo" id="ampliar" aria-label="Pantalla completa">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </button>
         </div>
         <div class="leyenda" id="leyenda" role="note" hidden><span><i class="l-pend"></i>Pendiente</span><span><i class="l-curso"></i>En obras</span><span><i class="l-hecho"></i>Hecho</span></div>
         <div class="maqueta-izq"><button type="button" class="pastilla" id="simular" aria-pressed="false"><i></i>Simular</button></div>
         <div class="maqueta-pie">
           <label class="corte" for="corte"><span class="sr">Ver hasta la planta</span><select id="corte"></select></label>
-          <button type="button" class="redondo" id="ampliar" aria-label="Pantalla completa">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-          </button>
         </div>
-        <div class="ficha" id="ficha" hidden></div>
-      </section>
-
-      <div class="simulador" id="simulador" hidden>
+        <div class="simulador vidrio" id="simulador" hidden>
         <div class="sim-cab"><label for="sim-pct">Simular la obra al</label><output id="sim-valor" for="sim-pct" class="num">50 %</output></div>
         <input type="range" id="sim-pct" min="0" max="100" step="1" value="50">
         <div class="sim-atajos"><button type="button" data-sim="10">Cimientos</button><button type="button" data-sim="35">Estructura</button><button type="button" data-sim="65">Fachadas</button><button type="button" data-sim="90">Acabados</button><button type="button" data-sim="100">Entrega</button></div>
       </div>
+        <div class="ficha" id="ficha" hidden></div>
+      </section>
 
-      <div class="estilos" role="group" aria-label="Estilo de la maqueta (prueba)">
+      <section class="hoja vidrio" id="hoja" data-hoja="baja" aria-label="Avance de la obra">
+        <div class="hoja-agarre" id="agarre">
+          <button type="button" class="tirador" id="tirador" aria-expanded="false" aria-controls="detalle" aria-label="Ver el detalle del mes"><i></i></button>
+          <div id="hero"></div>
+        </div>
+        <div class="hoja-detalle" id="detalle">
+          <section class="resumen" id="resumen"></section>
+          <section class="bloque-seccion">
+            <div class="seccion-titulo"><h2>Este mes</h2><span id="mes-etq" class="sutil"></span></div>
+            <div id="cambios"></div>
+          </section>
+          <section class="bloque-seccion">
+            <div class="seccion-titulo"><h2>Por bloques</h2><button type="button" class="enlace" data-ir="avance">Ver todo</button></div>
+            <div class="carrusel" id="carrusel"></div>
+          </section>
+          <div class="estilos" role="group" aria-label="Estilo de la maqueta (prueba)">
         <span>Estilo</span>
         <button type="button" data-estilo="realista" aria-pressed="true">Realista</button>
         <button type="button" data-estilo="maqueta" aria-pressed="false">Maqueta</button>
         <button type="button" data-estilo="plano" aria-pressed="false">Plano</button>
         <button type="button" data-estilo="isometrico" aria-pressed="false">Isométrico</button>
       </div>
-
-      <section class="tarjeta resumen" id="resumen"></section>
-      <section class="bloque-seccion">
-        <div class="seccion-titulo"><h2>Este mes</h2><span id="mes-etq" class="sutil"></span></div>
-        <div class="tarjeta" id="cambios"></div>
+          <section class="tarjeta instalar" id="instalar" hidden></section>
+        </div>
       </section>
-      <section class="bloque-seccion">
-        <div class="seccion-titulo"><h2>Por bloques</h2><button type="button" class="enlace" data-ir="avance">Ver todo</button></div>
-        <div class="carrusel" id="carrusel"></div>
-      </section>
-      <section class="tarjeta instalar" id="instalar" hidden></section>
     </main>
 
     <!-- AVANCE -->

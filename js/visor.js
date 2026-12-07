@@ -635,7 +635,8 @@ export class Visor {
         v3.copy(e.pos).project(this.camara);
         const px = (v3.x + 1) / 2 * caja.width, py = (1 - v3.y) / 2 * caja.height;
         // Fuera de cuadro o detrás de los botones de la maqueta (franja superior e inferior): se oculta
-        const fuera = v3.z > 1 || px < 24 || px > caja.width - 56 || py < 58 || py > caja.height - 56;
+        const [mArr, mAba] = this.margen || [58, 56];
+        const fuera = v3.z > 1 || px < 24 || px > caja.width - 56 || py < mArr || py > caja.height - mAba;
         e.el.style.display = fuera ? 'none' : '';
         if (!fuera) e.el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) translate(-50%, -100%)`;
       });
@@ -683,7 +684,7 @@ export class Visor {
   vista(nombre, animar = true) {
     const v = VISTAS[nombre]; if (!v) return;
     const iso = (this.est?.fov ?? 34) < 20 ? 3.3 : 1;   // teleobjetivo: casi isométrico
-    const dist = iso * (nombre === 'aerea' || nombre === 'planta' ? Math.max(1, Math.min(1.6, 1.15 / this.camara.aspect)) : 1);
+    const dist = iso * (nombre === 'aerea' || nombre === 'planta' ? Math.max(1, Math.min(2.7, 1.15 / this.camara.aspect)) : 1);
     const pos = new T.Vector3(...v.pos).multiplyScalar(dist), obj = new T.Vector3(...v.obj);
     const p0 = this.camara.position.clone(), o0 = this.ctrl.target.clone();
     this.ctrl.autoRotate = false;
@@ -698,7 +699,7 @@ export class Visor {
   // Vuelta completa alrededor del edificio en dur ms; termina en la vista aérea
   orbitar(dur) {
     if (reducido || !dur) { this.vista('aerea'); return; }
-    const v = VISTAS.aerea, dist = Math.max(1, Math.min(1.6, 1.15 / this.camara.aspect)) * ((this.est?.fov ?? 34) < 20 ? 3.3 : 1);
+    const v = VISTAS.aerea, dist = Math.max(1, Math.min(2.7, 1.15 / this.camara.aspect)) * ((this.est?.fov ?? 34) < 20 ? 3.3 : 1);
     const fin = new T.Vector3(...v.pos).multiplyScalar(dist), obj = new T.Vector3(...v.obj);
     const radio = Math.hypot(fin.x - obj.x, fin.z - obj.z) * 0.92, alto = fin.y * 0.8, a0 = Math.atan2(fin.z - obj.z, fin.x - obj.x);
     const p0 = this.camara.position.clone(), o0 = this.ctrl.target.clone();

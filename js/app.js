@@ -80,18 +80,19 @@ function pintarResumen() {
   const dias = Math.max(0, Math.round((Date.now() - INICIO_OBRA) / 864e5));
   const activos = CAPS.filter(c => val(c.k) > 0).length;
   const faltan = Math.max(0, Math.ceil((ENTREGA.fecha - Date.now()) / 864e5));
-  // Franja de avance, lo primero que se ve al abrir
+  // Lo que asoma de la hoja: la cifra, el plazo y 20 tramos (cada uno, un 5 % de la obra)
+  const plazo = Math.min(1, Math.max(0, (Date.now() - INICIO_OBRA) / (ENTREGA.fecha - INICIO_OBRA))), L = 2 * Math.PI * 18;
+  const sub = inf.simulacion ? 'Simulación' : d == null ? 'Primer informe' : `${delta(d)} pts este mes`;
+  $('#cab-informe').textContent = inf.simulacion ? 'Simulación de ejemplo' : `Informe nº ${inf.n} · ${inf.etiqueta.toLowerCase()}`;
   $('#hero').innerHTML = `
-    <div class="hero-fila">
-      <div class="hero-num num"><span id="gen-num">${pct(estado.genMostrado, 2)}</span><small>%</small></div>
-      <div class="hero-texto">
-        <strong>de la obra hecha</strong>
-        <span>${inf.simulacion ? 'Simulación de ejemplo' : `Informe nº ${inf.n} · ${inf.etiqueta.replace(/^(\S{3})\S*/, '$1').toLowerCase()}`}</span>
-      </div>
-      ${d != null ? `<span class="pildora">${delta(d)}</span>` : ''}
+    <div class="h-fila">
+      <p class="h-cifra"><span id="gen-num">${pct(estado.genMostrado, 2)}</span><small>%</small></p>
+      <div class="h-txt"><strong>de la obra hecha</strong><small>${sub}</small></div>
+      <div class="h-anillo" title="Plazo transcurrido"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18"/><circle class="arco" cx="22" cy="22" r="18" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - Math.max(0.02, plazo))}"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m11 12 8.5-8.5M16 7l2.5 2.5M13.5 9.5l2 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></div>
     </div>
-    <div class="barra-progreso" role="progressbar" aria-valuenow="${inf.general}" aria-valuemin="0" aria-valuemax="100" aria-label="Avance general"><b style="width:${Math.min(100, inf.general)}%"></b></div>
-    <div class="hero-pie"><span>${faltan.toLocaleString('es-ES')} días para la entrega</span><span>${CAPS.filter(c => val(c.k) > 0).length} capítulos en marcha</span></div>`;
+    <div class="tramos" role="progressbar" aria-valuenow="${inf.general}" aria-valuemin="0" aria-valuemax="100" aria-label="Avance general">${Array.from({ length: 20 }, (_, i) => `<i><b style="transform:scaleX(${Math.max(0, Math.min(1, inf.general / 5 - i))})"></b></i>`).join('')}</div>
+    <p class="h-pie"><span><b>${faltan.toLocaleString('es-ES')}</b> días para las llaves</span><span><b>${activos}</b> ${activos === 1 ? 'capítulo' : 'capítulos'} en marcha</span></p>`;
   $('#resumen').innerHTML = `
     <div class="datos">
       <div class="dato"><strong>${dias}</strong><span>días de obra</span></div>
@@ -222,11 +223,85 @@ function pintarDocs() {
     <p class="nota" style="margin:-6px 2px 0">La historia de la promoción, de lo más reciente a lo más antiguo: informes de obra, comunicados y trámites.</p>
     <ol class="linea-tiempo tarjeta">
       ${informes.map(i => `<li class="hito clave"><span class="punto"></span><div class="hito-texto"><time datetime="${i.mes}">${esc(i.etiqueta)}</time>
-        <strong>Informe de obra nº ${i.n}</strong><p>Avance general ${pct(i.general, 2)} % · ${CAPS.filter(c => (i.capitulos[c.k] || 0) > 0).length} capítulos en marcha</p>
+        <strong>Informe de obra nº ${i.n}</strong><p>Avance general ${pct(i.general, 2)} % · ${(n => `${n} ${n === 1 ? 'capítulo' : 'capítulos'}`)(CAPS.filter(c => (i.capitulos[c.k] || 0) > 0).length)} en marcha</p>
         ${Object.keys(i.notas || {}).length ? `<details class="comentarios"><summary>Lo que dice el informe (${Object.keys(i.notas).length})</summary><ul>${comentarios(i)}</ul></details>` : ''}
       </div></li>`).join('')}
       ${HITOS.filter(h => !/^Informe de obra/.test(h.t)).map(h => `<li class="hito ${h.clave ? 'clave' : ''}"><span class="punto"></span><div class="hito-texto"><time datetime="${h.f}">${fecha(h.f)}</time><strong>${esc(h.t)}</strong>${h.d ? `<p>${esc(h.d)}</p>` : ''}</div></li>`).join('')}
     </ol>`;
+}
+
+// ---------- Hoja: sigue al dedo y, al soltarla, un muelle la lleva a una de sus dos alturas ----------
+const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const hoja = { y: 0, tope: 0, alta: false, id: 0, lista: false };
+function ponerHoja(y) {
+  hoja.y = y;
+  const el = $('#hoja');
+  el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+  el.style.setProperty('--p', hoja.tope ? Math.max(0, Math.min(1, 1 - y / hoja.tope)).toFixed(3) : 0);
+}
+// Mide cuánto asoma la hoja y coloca encima los controles de la maqueta
+function medirHoja() {
+  const el = $('#hoja'), barra = $('.barra').getBoundingClientRect();
+  if (!el.offsetHeight) return;
+  const hueco = Math.max(84, Math.min(140, innerHeight - barra.top + 8));
+  const asoma = $('#detalle').offsetTop + hueco;
+  hoja.tope = Math.max(0, el.offsetHeight - asoma);
+  $('#maqueta').style.setProperty('--asoma', asoma + 'px');
+  cancelAnimationFrame(hoja.id);
+  ponerHoja(hoja.alta ? 0 : hoja.tope);
+  hoja.lista = true;
+  // Las etiquetas de la maqueta no se pintan detrás de la cabecera ni de la hoja
+  const lienzo = $('#lienzo').getBoundingClientRect(), cab = $('.cab-obra').getBoundingClientRect();
+  if (visor && lienzo.height) visor.margen = [cab.bottom - lienzo.top + 34, lienzo.bottom - (innerHeight - asoma) + 12];
+}
+function moverHoja(alta, v0 = 0, rebote = false) {
+  const el = $('#hoja'), fin = alta ? 0 : hoja.tope;
+  hoja.alta = alta; el.dataset.hoja = alta ? 'alta' : 'baja';
+  $('#tirador').setAttribute('aria-expanded', String(alta));
+  if (!alta) $('#detalle').scrollTop = 0;
+  cancelAnimationFrame(hoja.id);
+  if (reducido || !hoja.lista) return ponerHoja(fin);
+  // Muelle: respuesta 0,38 s; sin rebote salvo que venga de un gesto con impulso
+  const w = 2 * Math.PI / 0.38, z = rebote ? 0.82 : 1;
+  let v = v0, y = hoja.y, t0 = performance.now();
+  const paso = t => {
+    const dt = Math.min(0.032, (t - t0) / 1000) / 2; t0 = t;
+    for (let i = 0; i < 2; i++) { v += (-w * w * (y - fin) - 2 * z * w * v) * dt; y += v * dt; }
+    if (Math.abs(y - fin) < 0.4 && Math.abs(v) < 8) return ponerHoja(fin);
+    ponerHoja(y); hoja.id = requestAnimationFrame(paso);
+  };
+  hoja.id = requestAnimationFrame(paso);
+}
+function arrastreHoja() {
+  const zona = $('#agarre');
+  let ini = null, hist = [];
+  const goma = (x, dim) => (x * dim * 0.55) / (dim + 0.55 * Math.abs(x));   // resistencia progresiva en los extremos
+  zona.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    cancelAnimationFrame(hoja.id);                 // se puede coger en pleno movimiento
+    ini = { y: ev.clientY, y0: hoja.y, movido: 0 }; hist = [[ev.timeStamp, ev.clientY]];
+    zona.setPointerCapture(ev.pointerId);
+  });
+  zona.addEventListener('pointermove', ev => {
+    if (!ini) return;
+    ini.movido = ev.clientY - ini.y;
+    hist.push([ev.timeStamp, ev.clientY]); if (hist.length > 6) hist.shift();
+    let y = ini.y0 + ini.movido; const dim = innerHeight;
+    if (y < 0) y = goma(y, dim); else if (y > hoja.tope) y = hoja.tope + goma(y - hoja.tope, dim);
+    ponerHoja(y);
+  });
+  const soltar = ev => {
+    if (!ini) return;
+    const { movido } = ini; ini = null;
+    if (Math.abs(movido) < 6) return moverHoja(!hoja.alta);          // toque: abre o cierra
+    const [t1, y1] = hist[0], dt = ev.timeStamp - t1;
+    const v = dt > 0 && dt < 220 ? (ev.clientY - y1) / dt * 1000 : 0;  // px/s al soltar
+    const destino = hoja.y + v * 0.499;                               // adónde llegaría con ese impulso
+    moverHoja(destino < hoja.tope / 2, v, Math.abs(v) > 300);
+  };
+  zona.addEventListener('pointerup', soltar); zona.addEventListener('pointercancel', soltar);
+  $('#tirador').addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); moverHoja(!hoja.alta); } });
+  window.addEventListener('resize', medirHoja);
 }
 
 // ---------- Navegación ----------
@@ -234,8 +309,10 @@ function ir(p, opciones = {}) {
   estado.pantalla = p;
   $$('.pantalla').forEach(s => { s.hidden = s.dataset.pantalla !== p; });
   $$('.barra button').forEach(b => { if (b.dataset.ir === p) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  document.body.classList.toggle('en-obra', p === 'obra');
+  $('.barra').classList.remove('oculta');
   if (p === 'avance') pintarBloques(opciones.bloque);
-  if (p === 'obra') visor?.ajustar();
+  if (p === 'obra') { visor?.ajustar(); medirHoja(); }
   window.scrollTo({ top: 0, behavior: 'instant' });
   if (opciones.bloque) requestAnimationFrame(() => document.querySelector(`.bloque[data-bloque="${opciones.bloque}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
 }
@@ -258,7 +335,7 @@ async function reproducir() {
   btn.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3" width="3.2" height="10" rx=".8" fill="currentColor"/><rect x="9.3" y="3" width="3.2" height="10" rx=".8" fill="currentColor"/></svg>';
   $('#mes').disabled = true;
   seleccionar(null);
-  $('#maqueta').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  moverHoja(false);
   // La cámara da una vuelta completa al edificio durante toda la reproducción
   visor?.orbitar(900 + estado.informes.length * 2700 + 400);
   // Arranque: la parcela intacta
@@ -301,6 +378,8 @@ function simular(activar) {
   b.innerHTML = activar ? '<i></i>Obra real' : '<i></i>Simular';
   $('#mes').disabled = activar;
   pintarSimulador();
+  if (activar) moverHoja(false);
+  medirHoja();
   cambiarMes(estado.informes.length - 1, 2400);
   aviso(activar ? 'Mueve la barra para elegir el porcentaje' : 'De vuelta al último informe');
 }
@@ -337,8 +416,8 @@ function eventos() {
     if (!t) return;
     if (t.dataset.ir) return ir(t.dataset.ir);
     if (t.dataset.bloque) return ir('avance', { bloque: t.dataset.bloque });
-    if (t.dataset.cap) { seleccionar(t.dataset.cap); $('#maqueta').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-    if (t.dataset.ver) { ir('obra'); estado.sel = null; seleccionar(t.dataset.ver); const k = t.dataset.ver; setTimeout(() => visor?.enfocar(k), 150); return; }
+    if (t.dataset.cap) { seleccionar(t.dataset.cap); if (estado.sel) { moverHoja(false); const k = estado.sel; setTimeout(() => visor?.enfocar(k), 150); } return; }
+    if (t.dataset.ver) { ir('obra'); moverHoja(false); estado.sel = null; seleccionar(t.dataset.ver); const k = t.dataset.ver; setTimeout(() => visor?.enfocar(k), 150); return; }
     if (t.dataset.accion === 'cerrar-ficha') return seleccionar(null);
     if (t.dataset.accion === 'salir-sim') return simular(false);
     if (t.id === 'play') return reproducir();
@@ -374,10 +453,10 @@ function eventos() {
     if (t.id === 'foto-ant') return abrirFoto(estado.foto - 1);
     if (t.id === 'foto-sig') return abrirFoto(estado.foto + 1);
     if (t.id === 'ampliar') {
-      const m = $('#maqueta'), on = !m.classList.contains('ampliada');
-      m.classList.toggle('ampliada', on); t.setAttribute('aria-label', on ? 'Salir de pantalla completa' : 'Pantalla completa');
-      document.body.style.overflow = on ? 'hidden' : '';
-      $('.barra').classList.toggle('oculta', on);
+      // Solo la maqueta: se retiran la cabecera, la hoja y la barra
+      const on = document.body.classList.toggle('limpia');
+      t.setAttribute('aria-label', on ? 'Volver a mostrar los paneles' : 'Pantalla completa'); t.setAttribute('aria-pressed', String(on));
+      if (on) { if (visor) visor.margen = [58, 56]; } else medirHoja();
       return;
     }
   });
@@ -385,7 +464,7 @@ function eventos() {
   let ultimaY = 0;
   window.addEventListener('scroll', () => {
     const y = window.scrollY, barra = $('.barra');
-    if (Math.abs(y - ultimaY) < 6) return;
+    if (estado.pantalla === 'obra' || Math.abs(y - ultimaY) < 6) return;
     barra.classList.toggle('oculta', y > ultimaY && y > 80);
     ultimaY = y;
   }, { passive: true });
@@ -397,7 +476,8 @@ function eventos() {
       if (e.key === 'Escape') $('#visor-foto').hidden = true;
       if (e.key === 'ArrowLeft') abrirFoto(estado.foto - 1);
       if (e.key === 'ArrowRight') abrirFoto(estado.foto + 1);
-    } else if (e.key === 'Escape' && $('#maqueta').classList.contains('ampliada')) $('#ampliar').click();
+    } else if (e.key === 'Escape' && document.body.classList.contains('limpia')) $('#ampliar').click();
+    else if (e.key === 'Escape' && hoja.alta && estado.pantalla === 'obra') moverHoja(false);
   });
   // Deslizar entre fotos
   let x0 = null;
@@ -442,7 +522,8 @@ async function iniciar() {
   $('#corte').innerHTML = NIVELES.slice().reverse().map(n => `<option value="${n}">${NOMBRE_NIVEL[n]}</option>`).join('');
 
   pintarResumen(); pintarCambios(); pintarCarrusel(); pintarGaleria(); pintarDocs();
-  eventos(); instalacion();
+  eventos(); instalacion(); arrastreHoja();
+  document.body.classList.add('en-obra');
 
   try {
     visor = new Visor($('#lienzo'), { alSeleccionar: k => seleccionar(k) });
@@ -458,6 +539,10 @@ async function iniciar() {
     $('#cargando').textContent = 'Este dispositivo no puede mostrar la maqueta 3D.';
     console.error(e);
   }
+
+  // La hoja sube desde abajo hasta su altura de reposo
+  medirHoja();
+  if (!reducido && hoja.tope) { ponerHoja(hoja.tope + 160); moverHoja(false); }
 
   const p = new URLSearchParams(location.search).get('pantalla');
   if (p && ['avance', 'fotos', 'docs'].includes(p)) ir(p);
