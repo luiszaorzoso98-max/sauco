@@ -608,3 +608,23 @@ body.en-sim.en-obra .maqueta { --arriba: calc(var(--sat) + 10px); }
 @media (prefers-reduced-motion: reduce) {
   .rv, .rv img, .paso-ico { opacity: 1 !important; transform: none !important; transition: none !important; }
 }
+
+/* =====================================================================
+   Pantalla inicial limpia: la maqueta y cuatro opciones; cada una abre su panel en la hoja
+   ===================================================================== */
+.acciones { position: absolute; z-index: 2; left: 12px; right: 12px; bottom: calc(var(--asoma) + 12px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.acciones .pastilla { justify-content: center; padding: 0 6px; height: 40px; font-size: 13px; font-weight: 650; white-space: nowrap; }
+.acciones .pastilla[data-panel][aria-pressed="true"] { background: var(--texto); color: var(--fondo); }
+.panel { display: flex; flex-direction: column; gap: 10px; flex: none; }
+.panel[hidden] { display: none; }
+.panel .seccion-titulo + .estilos, .panel .seccion-titulo { margin-top: 0; }
+.panel .seccion-titulo ~ .seccion-titulo { margin-top: 10px; }
+.hoja .estilos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0; overflow: visible; }
+.hoja .estilos button { padding: 13px 12px; border-radius: 16px; font-size: 14px; box-shadow: none; background: var(--tarjeta); color: var(--texto); transition: background-color 200ms ease-out, color 200ms ease-out, transform 160ms ease-out; }
+.hoja .estilos button:active { transform: scale(0.97); }
+.hoja .estilos button[aria-pressed="true"] { background: var(--texto); color: var(--fondo); }
+.hoja .corte { position: relative; height: 46px; padding: 0; border-radius: 16px; background: var(--tarjeta); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.hoja .corte select { width: 100%; height: 100%; padding: 0 36px 0 14px; font-size: 14px; font-weight: 600; }
+.hoja .corte svg { position: absolute; right: 14px; width: 12px; height: 12px; pointer-events: none; color: var(--texto-2); }
+.hoja #mes-etq { font-size: 12.5px; }
+.h-pie span:last-child { text-align: right; }

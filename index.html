@@ -73,9 +73,11 @@
           </button>
         </div>
         <div class="leyenda" id="leyenda" role="note" hidden><span><i class="l-pend"></i>Pendiente</span><span><i class="l-curso"></i>En obras</span><span><i class="l-hecho"></i>Hecho</span></div>
-        <div class="maqueta-izq"><button type="button" class="pastilla" id="simular" aria-pressed="false"><i></i>Simular</button></div>
-        <div class="maqueta-pie">
-          <label class="corte" for="corte"><span class="sr">Ver hasta la planta</span><select id="corte"></select></label>
+        <div class="acciones" role="group" aria-label="Opciones de la maqueta">
+          <button type="button" class="pastilla" data-panel="mes" aria-pressed="false">Este mes</button>
+          <button type="button" class="pastilla" data-panel="bloques" aria-pressed="false">Bloques</button>
+          <button type="button" class="pastilla" id="simular" aria-pressed="false"><i></i>Simular</button>
+          <button type="button" class="pastilla" data-panel="estilo" aria-pressed="false">Estilo</button>
         </div>
         <div class="ficha" id="ficha" hidden></div>
       </section>
@@ -90,23 +92,27 @@
           </div>
         </div>
         <div class="hoja-detalle" id="detalle">
-          <section class="resumen" id="resumen"></section>
-          <section class="bloque-seccion">
+          <section class="panel" data-panel="mes">
             <div class="seccion-titulo"><h2>Este mes</h2><span id="mes-etq" class="sutil"></span></div>
             <div id="cambios"></div>
+            <section class="tarjeta instalar" id="instalar" hidden></section>
           </section>
-          <section class="bloque-seccion">
+          <section class="panel" data-panel="bloques" hidden>
             <div class="seccion-titulo"><h2>Por bloques</h2><button type="button" class="enlace" data-ir="avance">Ver todo</button></div>
             <div class="carrusel" id="carrusel"></div>
           </section>
-          <div class="estilos" role="group" aria-label="Estilo de la maqueta (prueba)">
-        <span>Estilo</span>
-        <button type="button" data-estilo="realista" aria-pressed="true">Realista</button>
-        <button type="button" data-estilo="maqueta" aria-pressed="false">Maqueta</button>
-        <button type="button" data-estilo="plano" aria-pressed="false">Plano</button>
-        <button type="button" data-estilo="isometrico" aria-pressed="false">Isométrico</button>
-      </div>
-          <section class="tarjeta instalar" id="instalar" hidden></section>
+          <section class="panel" data-panel="estilo" hidden>
+            <div class="seccion-titulo"><h2>Estilo de la maqueta</h2></div>
+            <div class="estilos" role="group" aria-label="Estilo de la maqueta">
+              <button type="button" data-estilo="realista" aria-pressed="true">Realista</button>
+              <button type="button" data-estilo="maqueta" aria-pressed="false">Maqueta</button>
+              <button type="button" data-estilo="plano" aria-pressed="false">Plano</button>
+              <button type="button" data-estilo="isometrico" aria-pressed="false">Isométrico</button>
+            </div>
+            <div class="seccion-titulo"><h2>Ver hasta la planta</h2></div>
+            <label class="corte" for="corte"><span class="sr">Ver hasta la planta</span><select id="corte"></select>
+              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
+          </section>
         </div>
       </section>
     </main>
