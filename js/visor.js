@@ -14,18 +14,20 @@ export const ESTILOS = {
   // Hiperrealista: solo lo que ya está construido, sol duro, reflejos y sombras marcadas
   hiper:    { nombre: 'Hiperrealista', cielo: 0.12, sol: 0.62, exposicion: 1.05, entorno: 0.18, terreno: 0x8F9684, tierra: [0x8A6C47, 0x987950],
               arista: '#8E968F', opArista: 0, opAristaHecho: 0, fantasma: [0xF4F6F8, 0], opInst: 0, fov: 30, calle: true, plano: false },
-  // Maqueta: el edificio completo en blanco, cada capítulo con su color y la planta dibujada en el suelo
-  maqueta:  { nombre: 'Maqueta', cielo: 0.6, sol: 1.2, exposicion: 1, entorno: 0.6, terreno: 0xC9C3B1, tierra: [0xA88F68, 0xB49B74],
-              arista: '#6F786C', opArista: 0.42, opAristaHecho: 0.42, fantasma: [0xffffff, 0.06], opInst: 0.16, fov: 36, colorMaqueta: true, plano: true },
-  // Neón: holograma de líneas luminosas sobre negro
-  neon:     { nombre: 'Neón', cielo: 0.7, sol: 0.3, exposicion: 1.1, entorno: 0.12, terreno: 0x05070F, tierra: [0x0B1026, 0x080C1C],
+  // Juguete: un diorama de plástico brillante, con muñecos gigantes, globos y nubes
+  juguete:  { nombre: 'Juguete', cielo: 0.13, sol: 0.62, exposicion: 1, entorno: 0.14, terreno: 0x3DB548, tierra: [0xB8672A, 0xC97835],
+              arista: '#FFFFFF', opArista: 0.6, opAristaHecho: 0, fantasma: [0xffffff, 0.1], opInst: 0.16, fov: 16, bruma: 0xBFE6FF,
+              paleta: true, brillo: 0.4, obrero: 3.4, globos: true, nubes: true },
+  // Cyber: holograma nocturno con drones, focos, un escáner que recorre el edificio y obreros luminosos
+  cyber:    { nombre: 'Cyber', cielo: 0.7, sol: 0.3, exposicion: 1.1, entorno: 0.12, terreno: 0x05070F, tierra: [0x0B1026, 0x080C1C],
               arista: '#35F2FF', opArista: 0.5, opAristaHecho: 1, fantasma: [0xFF3DCB, 0.05], opInst: 0.3, fov: 40, relleno: 0x0C1436, bruma: 0x05070F,
-              sinSombras: true, abstracto: true, rejilla: true, plano: false },
-  // Boceto: tinta sobre papel, casi isométrico, con la planta dibujada
-  boceto:   { nombre: 'Boceto', cielo: 1.05, sol: 0.5, exposicion: 1, entorno: 0.08, terreno: 0xF3ECDA, tierra: [0xE7DDC6, 0xEDE4CF],
-              arista: '#1F2937', opArista: 0.45, opAristaHecho: 0.95, fantasma: [0xffffff, 0.03], opInst: 0.22, fov: 11, relleno: 0xFCF7EA, bruma: 0xF3ECDA,
-              abstracto: true, plano: true },
+              sinSombras: true, rejilla: true, drones: true, escaner: true, brilloObrero: 0xFF3DCB, obrero: 2.2 },
+  // Nevada: anochecer de invierno, nieve cayendo, suelo blanco y ventanas encendidas
+  nevada:   { nombre: 'Nevada', cielo: 0.15, sol: 0.16, exposicion: 1, entorno: 0.09, terreno: 0xF4F8FC, tierra: [0xDDE6EF, 0xE9F0F7],
+              arista: '#8E968F', opArista: 0, opAristaHecho: 0, fantasma: [0xDCEBFF, 0.06], opInst: 0.05, fov: 30, calle: true, bruma: 0x93A9C7,
+              niebla: true, nieve: true, lucesSiempre: true, colorSol: 0xC6D6FF, colorCielo: [0xB9CBEA, 0x70809A] },
 };
+const PALETA = ['#FF5A5F', '#FFB400', '#00C2A8', '#3D8BFF', '#FF7AC6', '#8E6CFF', '#7ED957', '#FF8A3D'].map(c => new T.Color(c));
 
 // Momento del día: dirección y color del sol, luz de cielo, exposición y bruma
 const MOMENTOS = {
@@ -214,7 +216,7 @@ export class Visor {
       this.piezas[cap.k] = specs.map(s => {
         const w = (s.w ?? 1) / (total || 1);
         const pz = { cap, s, ini: acum, w, nivel: NIVELES.indexOf(s.nivel || 'PB'),
-          real: new T.Color(s.agua ? '#0A93C2' : s.color || cap.c), maqueta: new T.Color(s.agua ? '#12A9E0' : cap.cm || cap.c) };
+          real: new T.Color(s.agua ? '#0A93C2' : s.color || cap.c), juguete: s.agua ? new T.Color('#19B5F0') : PALETA[CAPS.indexOf(cap) % PALETA.length], maqueta: new T.Color(s.agua ? '#12A9E0' : cap.cm || cap.c) };
         acum += w;
         const opBase = s.agua ? 0.86 : cap.op ?? 1;
         const mat = new T.MeshStandardMaterial({ color: pz.real, transparent: opBase < 1, opacity: opBase, ...acabado(s, cap), envMapIntensity: 0.9,
@@ -371,6 +373,8 @@ export class Visor {
     this.paredes.material[1].color.setHex(s.tierra[0]); this.fondo.material.color.setHex(s.tierra[1]);
     this.matFantasma.color.setHex(s.fantasma[0]);
     this.camara.fov = s.fov; this.camara.updateProjectionMatrix();
+    this._obreroTam.setScalar(s.obrero || 1.5);
+    this.obreros.material.emissive.setHex(s.brilloObrero || 0); this.obreros.material.emissiveIntensity = s.brilloObrero ? 0.85 : 0;
     this.ctrl.maxDistance = s.fov < 20 ? 2200 : 650;
     this.pintar();
     this.momento(this.mom);
@@ -380,14 +384,14 @@ export class Visor {
   // La bruma empieza detrás del edificio, esté la cámara cerca o lejos (en pantallas altas y en Boceto se aleja mucho)
   _bruma() {
     const d = this.camara.position.distanceTo(this.ctrl.target), f = this.escena.fog;
-    if (f) { f.near = d + 140; f.far = d + 980; }
+    if (f) { const n = this.est.niebla; f.near = n ? d - 90 : d + 140; f.far = n ? d + 420 : d + 980; }
   }
   // Día, atardecer o noche
   momento(nombre) {
     const m = MOMENTOS[nombre] || MOMENTOS.dia, s = this.est;
     this.mom = nombre;
-    this.sol.position.set(...m.sol); this.sol.color.setHex(m.colorSol); this.sol.intensity = s.sol * m.factorSol;
-    this.cielo.color.setHex(m.cielo[0]); this.cielo.groundColor.setHex(m.cielo[1]); this.cielo.intensity = s.cielo * m.factorCielo;
+    this.sol.position.set(...m.sol); this.sol.color.setHex(s.colorSol ?? m.colorSol); this.sol.intensity = s.sol * m.factorSol;
+    this.cielo.color.setHex((s.colorCielo ?? m.cielo)[0]); this.cielo.groundColor.setHex((s.colorCielo ?? m.cielo)[1]); this.cielo.intensity = s.cielo * m.factorCielo;
     this.render.toneMappingExposure = s.exposicion * m.exp;
     this.escena.fog.color.setHex(s.bruma ?? m.bruma);
     this.escena.traverse(o => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; ms.forEach(mt => { if (mt.envMapIntensity !== undefined) mt.envMapIntensity = s.entorno * m.entorno; }); });
@@ -407,7 +411,8 @@ export class Visor {
         const f = pz.w > 0 ? Math.max(0, Math.min(1, (p - pz.ini) / pz.w)) : 0;
         const visible = pz.nivel <= this.corte, curso = f > 0 && f < 0.999;
         const mat = pz.relleno.material, vc = mat.vertexColors;
-        const base = RELLENO || (est.colorMaqueta ? pz.maqueta : pz.real);
+        const base = RELLENO || (est.paleta ? pz.juguete : est.colorMaqueta ? pz.maqueta : pz.real);
+        const rug = (mat.userData.rug ??= mat.roughness); mat.roughness = est.brillo ?? rug;
         const marca = curso && this.resaltar;
         mat.color.copy(marca ? DORADO : vc ? (RELLENO || BLANCO) : base);
         mat.emissive.copy(marca ? DORADO : pz.s.agua ? mat.emissive : NEGRO);
@@ -449,6 +454,7 @@ export class Visor {
     // Calle y elementos de obra
     const enObra = (v['MOVIMIENTO DE TIERRAS'] || 0) > 0 || (v['CIMENTACION'] || 0) > 0;
     this.calle.visible = !!est.calle; this.rejilla.visible = !!est.rejilla;
+    if (this.fx) { this.fx.globos.visible = !!est.globos; this.fx.nubes.visible = !!est.nubes; this.fx.drones.visible = !!est.drones; this.fx.escaner.visible = !!est.escaner; this.fx.nieve.visible = !!est.nieve; }
     this.gruas.forEach(g => { g.visible = enObra && (v['ESTRUCTURAS'] || 0) < 99.5 && !est.abstracto; });
     this.valla.visible = enObra && (v['URBANIZACION'] || 0) < 99.5 && !!est.calle;
     this._enObra = enObra;
@@ -539,7 +545,83 @@ export class Visor {
     ['#FFFFFF', '#2F5D8A', '#B23A30', '#8A9095'].forEach((c, i) => this.trafico.setColorAt(i, new T.Color(c)));
     this.trafico.castShadow = true; this.trafico.frustumCulled = false; this.escena.add(this.trafico);
     this.recorrido = recorridoTrafico(ENTORNO.rotondas);
+    this._acopio(mat);
+    this._efectos();
     this._m = new T.Matrix4(); this._q = new T.Quaternion(); this._eje = new T.Vector3(0, 1, 0); this._uno = new T.Vector3(1, 1, 1); this._obreroTam = new T.Vector3(1.5, 1.5, 1.5);   // un poco más grandes que la realidad para verlos en el móvil
+  }
+
+  // Material de obra junto a las casetas: palés de ladrillo, sacos, ferralla, contenedores, aseos, conos y el cartel
+  _acopio(mat) {
+    const p = [], c = (w, h, d, x, y, z, hex) => p.push(caja(w, h, d, x - C, y, z - C, hex));
+    [[38, 68], [40, 68.2], [38.2, 70.2], [42.2, 70], [44.4, 68.4]].forEach(([x, z], i) => {            // palés de ladrillo
+      c(1.3, 0.14, 1.1, x, 0.07, z, '#B98A52'); c(1.15, 0.5, 0.95, x, 0.4, z, '#C2573B'); if (i % 2 === 0) c(1.15, 0.5, 0.95, x, 0.92, z, '#B14B32');
+    });
+    for (let i = 0; i < 6; i++) c(0.7, 0.2, 0.45, 46.5 + (i % 2) * 0.75, 0.1 + Math.floor(i / 2) * 0.2, 70.6, '#D6D2C8');   // sacos de cemento
+    for (let i = 0; i < 5; i++) c(7, 0.1, 0.1, 49, 0.08 + (i % 2) * 0.1, 66.2 + i * 0.16, '#7A4A2B');                        // ferralla
+    c(6, 2.6, 2.4, 20, 1.3, 70.5, '#2E8B57'); c(6.05, 0.1, 2.45, 20, 2.62, 70.5, '#256F46');                                 // contenedor verde
+    c(6, 2.6, 2.4, 13.4, 1.3, 70.5, '#D9822B'); c(6.05, 0.1, 2.45, 13.4, 2.62, 70.5, '#B56A1F');                             // contenedor naranja
+    c(3.4, 1.3, 1.9, 54, 0.65, 70.6, '#E0B000'); c(3.1, 0.3, 1.6, 54, 1.25, 70.6, '#8C8475');                                // cuba de escombros
+    [[26.2, 66.4], [27.7, 66.4]].forEach(([x, z]) => { c(1.2, 2.2, 1.2, x, 1.1, z, '#2F7FD1'); c(1.3, 0.12, 1.3, x, 2.26, z, '#F4F4F0'); });   // aseos portátiles
+    c(0.14, 3.4, 0.14, 33, 1.7, 74.6, '#8C8C8C'); c(0.14, 3.4, 0.14, 37, 1.7, 74.6, '#8C8C8C'); c(4.6, 2.2, 0.12, 35, 2.5, 74.6, '#FFFFFF'); c(4.6, 0.5, 0.14, 35, 3.35, 74.6, '#5F7A3B');   // cartel de obra
+    for (let i = 0; i < 9; i++) p.push(teñir(new T.ConeGeometry(0.24, 0.62, 8).translate(30 + i * 1.9 - C, 0.31, 73.4 - C), i % 2 ? '#FF6A13' : '#FF8A3D'));   // conos
+    for (let i = 0; i < 4; i++) c(0.5, 0.5, 0.5, 34.5 + i * 0.6, 0.25, 66.3, i % 2 ? '#9AA2A8' : '#C9CED2');                 // bloques de hormigón
+    this.acopio = new T.Mesh(unir(p), mat(0xffffff, { vertexColors: true, roughness: 0.75 }));
+    this.acopio.castShadow = true; this.acopio.receiveShadow = true; this.acopio.visible = false; this.escena.add(this.acopio);
+  }
+
+  // Efectos propios de cada estilo: globos y nubes (Juguete), drones, focos y escáner (Cyber), nieve (Nevada)
+  _efectos() {
+    const fx = this.fx = {}, basico = (color, extra = {}) => new T.MeshBasicMaterial({ color, fog: false, ...extra });
+    const luz = (color, op) => basico(color, { transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
+    // Globos aerostáticos de colores
+    fx.globos = new T.Group();
+    [['#FF5A5F', '#FFFFFF'], ['#3D8BFF', '#FFB400'], ['#00C2A8', '#FF7AC6'], ['#8E6CFF', '#FFFFFF'], ['#FFB400', '#FF5A5F']].forEach(([a, b], i) => {
+      const gajos = [];
+      for (let k = 0; k < 8; k++) gajos.push(teñir(new T.SphereGeometry(5, 4, 14, k * Math.PI / 4, Math.PI / 4), k % 2 ? a : b));
+      const globo = unir([...gajos.map(g => g.scale(1, 1.18, 1).translate(0, 9, 0)), teñir(new T.CylinderGeometry(1.4, 1, 1.6, 10).translate(0, 2.2, 0), a), caja(1.5, 1.2, 1.5, 0, 0, 0, '#9A6A3A')]);
+      const m = new T.Mesh(globo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.35 }));
+      m.scale.setScalar(1.5); m.castShadow = true; m.userData = { r: 62 + i * 9, y: 26 + (i * 13) % 30, f: i * 1.3, v: 0.05 + (i % 3) * 0.012 }; fx.globos.add(m);
+    });
+    // Nubes de algodón alrededor
+    fx.nubes = new T.Group();
+    const nube = unir([[0, 0, 0, 5], [4.5, 0.6, 1, 3.8], [-4.4, 0.2, -0.6, 3.6], [1.5, 2.4, -0.5, 3.2], [-1.8, 1.8, 1.4, 2.8]].map(([x, y, z, r]) => new T.IcosahedronGeometry(r, 1).translate(x, y, z)));
+    const matNube = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true });
+    for (let i = 0; i < 9; i++) { const m = new T.Mesh(nube, matNube); const e = 0.8 + (i % 4) * 0.25; m.scale.set(e, e * 0.7, e); m.userData = { r: 95 + (i * 23) % 60, y: 14 + (i * 11) % 34, f: i * 0.7, v: 0.012 + (i % 3) * 0.004 }; fx.nubes.add(m); }
+    // Drones con foco
+    fx.drones = new T.Group();
+    for (let i = 0; i < 7; i++) {
+      const g = new T.Group(), color = i % 2 ? 0xFF3DCB : 0x35F2FF;
+      g.add(new T.Mesh(new T.BoxGeometry(1.6, 0.35, 1.6), basico(0x1A2250)), new T.Mesh(new T.SphereGeometry(0.55, 10, 8), basico(color)));
+      const haz = new T.Mesh(new T.ConeGeometry(5.5, 30, 20, 1, true), luz(color, 0.11)); haz.position.y = -15; g.add(haz);
+      const helice = new T.Mesh(new T.BoxGeometry(3.2, 0.06, 0.22), basico(0xEAF6FF)); helice.position.y = 0.3; g.add(helice);
+      g.userData = { r: 30 + (i * 17) % 34, y: 30 + (i % 3) * 3, f: i * 0.9, v: (i % 2 ? -1 : 1) * (0.16 + (i % 4) * 0.04), helice }; fx.drones.add(g);
+    }
+    // Escáner: una lámina de luz que sube por el edificio, con su borde brillante
+    fx.escaner = new T.Group();
+    const lam = new T.Mesh(new T.PlaneGeometry(86, 86), luz(0x35F2FF, 0.1)); lam.rotation.x = -Math.PI / 2;
+    const borde = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(86, 0.01, 86)), new T.LineBasicMaterial({ color: 0x9FFBFF, fog: false }));
+    fx.escaner.add(lam, borde);
+    // Nieve
+    const N = 2400, pos = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - 0.5) * 300; pos[i * 3 + 1] = Math.random() * 110 - 6; pos[i * 3 + 2] = (Math.random() - 0.5) * 300; }
+    fx.nieve = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(pos, 3)),
+      new T.PointsMaterial({ color: 0xffffff, size: 1.7, transparent: true, opacity: 0.95, depthWrite: false, fog: false }));
+    fx.nieve.frustumCulled = false;
+    Object.values(fx).forEach(o => { o.visible = false; this.escena.add(o); });
+    this._fx(0);
+  }
+  _fx(t) {
+    const fx = this.fx;
+    const orbita = (o, bamboleo) => { const u = o.userData, a = u.f + t * u.v; o.position.set(Math.cos(a) * u.r, u.y + Math.sin(t * 0.5 + u.f) * bamboleo, Math.sin(a) * u.r); return a; };
+    if (fx.globos.visible) fx.globos.children.forEach(o => { orbita(o, 2.5); o.rotation.y = t * 0.1 + o.userData.f; });
+    if (fx.nubes.visible) fx.nubes.children.forEach(o => orbita(o, 0.8));
+    if (fx.drones.visible) fx.drones.children.forEach(o => { const a = orbita(o, 1.5); o.rotation.y = -a; o.userData.helice.rotation.y = t * 40; });
+    if (fx.escaner.visible) { const u = (t * 0.11) % 1; fx.escaner.position.y = -5 + u * 34; fx.escaner.children[0].material.opacity = 0.14 * Math.sin(u * Math.PI); fx.escaner.children[1].material.opacity = Math.sin(u * Math.PI); fx.escaner.children[1].material.transparent = true; }
+    if (fx.nieve.visible) {
+      const p = fx.nieve.geometry.attributes.position, a = p.array, dt = Math.min(0.05, Math.max(0, t - (this._tNieve ?? t))); this._tNieve = t;
+      for (let i = 0; i < a.length; i += 3) { a[i + 1] -= (5 + (i % 7)) * dt; a[i] += Math.sin(t * 0.6 + i) * dt * 1.4; if (a[i + 1] < -6) a[i + 1] = 104; }
+      p.needsUpdate = true;
+    }
   }
 
   // Coloca obreros y maquinaria donde se está trabajando ahora (piezas a medio hacer)
@@ -565,7 +647,11 @@ export class Visor {
         }
       });
     });
-    if (enObra && puestos.length < 4) add(40 - C, 0, 36 - C, 2, 3);   // si no hay frente claro, un corrillo en el patio
+    if (enObra && puestos.length < 4) add(40 - C, 0, 36 - C, 2, 3);
+    // Cuadrilla junto al acopio y las casetas mientras dura el arranque de la obra
+    const arranque = enObra && (v['ESTRUCTURAS'] || 0) < 30;
+    if (arranque) { capActual = null; add(41 - C, 0, 66.5 - C, 2.2, 3); add(24 - C, 0, 67 - C, 1.6, 2); add(52 - C, 0, 69 - C, 1.2, 2); }
+    this.acopio.visible = arranque && !this.est.abstracto;   // si no hay frente claro, un corrillo en el patio
     this.puestos = this.est.abstracto ? [] : puestos;
     this.obreros.count = this.puestos.length;
     this.excavadora.visible = !!frente && !this.est.abstracto;
@@ -611,8 +697,8 @@ export class Visor {
     // Portales: cuando la planta baja tiene cerramiento y carpintería
     this.portales.visible = (v['ALBAÑILERIA'] || 0) >= 20 && (v['CARPINTERIA EXTERIOR'] || 0) >= 10 && this.corte >= NIVELES.indexOf('PB');
     const noche = this.mom === 'noche';
-    this.luces.visible = noche && (v['VIDRIERIA Y TRANSLUCIDOS'] || 0) >= 99 && !this.est.abstracto;
-    this.farolasLuz.visible = noche && !!this.est.calle;
+    this.luces.visible = (noche || !!this.est.lucesSiempre) && (v['VIDRIERIA Y TRANSLUCIDOS'] || 0) >= 99 && !this.est.abstracto;
+    this.farolasLuz.visible = (noche || !!this.est.lucesSiempre) && !!this.est.calle;
     // Etiquetas: hasta 4 capítulos en obras, encima de su tajo
     const vistos = new Set(), nuevas = [];
     this.puestos.forEach(o => { if (o.cap && !vistos.has(o.cap) && nuevas.length < 3) { vistos.add(o.cap); nuevas.push({ k: o.cap, pos: new T.Vector3(o.x, o.y + 3, o.z) }); } });
@@ -628,6 +714,7 @@ export class Visor {
 
   _mover(t) {
     const m = this._m, q = this._q, eje = this._eje;
+    this._fx(t);
     if (this.hormigonera.visible) this.hormigonera.userData.bombo.rotation.x = t * 1.6;
     this.ondas.forEach((o, k) => {
       if (!o.visible) return;
@@ -700,7 +787,7 @@ export class Visor {
   // ---------- Cámara ----------
   vista(nombre, animar = true) {
     const v = VISTAS[nombre]; if (!v) return;
-    const iso = (this.est?.fov ?? 34) < 20 ? 3.3 : 1;   // teleobjetivo: casi isométrico
+    const iso = (this.est?.fov ?? 34) < 20 ? 0.32 / Math.tan((this.est.fov) * Math.PI / 360) : 1;   // teleobjetivo: casi isométrico
     const dist = iso * (nombre === 'aerea' || nombre === 'planta' ? Math.max(1, Math.min(2.7, 1.15 / this.camara.aspect)) : 1);
     const pos = new T.Vector3(...v.pos).multiplyScalar(dist), obj = new T.Vector3(...v.obj);
     const p0 = this.camara.position.clone(), o0 = this.ctrl.target.clone();
@@ -716,7 +803,7 @@ export class Visor {
   // Vuelta completa alrededor del edificio en dur ms; termina en la vista aérea
   orbitar(dur) {
     if (reducido || !dur) { this.vista('aerea'); return; }
-    const v = VISTAS.aerea, dist = Math.max(1, Math.min(2.7, 1.15 / this.camara.aspect)) * ((this.est?.fov ?? 34) < 20 ? 3.3 : 1);
+    const v = VISTAS.aerea, dist = Math.max(1, Math.min(2.7, 1.15 / this.camara.aspect)) * ((this.est?.fov ?? 34) < 20 ? 0.32 / Math.tan((this.est.fov) * Math.PI / 360) : 1);
     const fin = new T.Vector3(...v.pos).multiplyScalar(dist), obj = new T.Vector3(...v.obj);
     const radio = Math.hypot(fin.x - obj.x, fin.z - obj.z) * 0.92, alto = fin.y * 0.8, a0 = Math.atan2(fin.z - obj.z, fin.x - obj.x);
     const p0 = this.camara.position.clone(), o0 = this.ctrl.target.clone();

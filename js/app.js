@@ -467,7 +467,7 @@ function moverSimulador(v) {
   });
 }
 // ---------- Estilo de la maqueta (prueba para elegir) ----------
-const NOMBRE_ESTILO = { hiper: 'Hiperrealista: solo lo construido', maqueta: 'Maqueta: el edificio completo', neon: 'Neón', boceto: 'Boceto a tinta' };
+const NOMBRE_ESTILO = { hiper: 'Hiperrealista: solo lo construido', juguete: 'Juguete: la obra en miniatura', cyber: 'Cyber: drones y escáner', nevada: 'Nevada: anochecer de invierno' };
 function ponerEstilo(nombre, avisar = true) {
   if (!NOMBRE_ESTILO[nombre]) nombre = 'hiper';
   if (avisar) aviso(NOMBRE_ESTILO[nombre]);

@@ -787,3 +787,21 @@ body.limpia .tapa > :not(#btn-vistas), body.limpia .base-obra, body.limpia .menu
 .menu .menu-fila:active { background: var(--relleno); }
 body.en-obra #aviso { top: calc(var(--sat) + 66px); transform: translate(-50%, -8px) scale(0.96); opacity: 0; pointer-events: none; transition: opacity 180ms ease-out, transform 220ms var(--sale); }
 body.en-obra #aviso.ver { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Estilos inventados: Juguete, Cyber y Nevada ---------- */
+.muestras [data-estilo="juguete"] i { background: conic-gradient(#FF5A5F 0 25%, #FFB400 25% 50%, #00C2A8 50% 75%, #3D8BFF 75% 100%); }
+.muestras [data-estilo="cyber"] i { background: radial-gradient(circle at 50% 50%, #0C1436 36%, #35F2FF 41%, #0C1436 52%, #FF3DCB 88%); }
+.muestras [data-estilo="nevada"] i { background: radial-gradient(circle at 30% 30%, #fff 0 5%, transparent 6%), radial-gradient(circle at 68% 22%, #fff 0 4%, transparent 5%), radial-gradient(circle at 55% 52%, #fff 0 5%, transparent 6%), radial-gradient(circle at 24% 62%, #fff 0 4%, transparent 5%), linear-gradient(180deg, #33476B 0%, #7C93B8 62%, #EDF3F9 64%); }
+.maqueta[data-estilo="juguete"] { background: linear-gradient(180deg, #6EC6FF 0%, #BFE6FF 55%, #FFE9F4 100%); }
+.maqueta[data-estilo="cyber"] {
+  background: radial-gradient(120% 70% at 50% 0%, #1B1F55 0%, #0A0D22 55%, #05070F 100%);
+  --vidrio: rgba(14, 20, 52, 0.6); --texto: #EAF6FF; --texto-2: #9FB4E8; --fondo: #070A18; --relleno: rgba(255, 255, 255, 0.1);
+  --vidrio-luz: inset 0 0 0 1px rgba(53, 242, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.1); --vidrio-sombra: 0 10px 36px rgba(0, 0, 0, 0.5);
+  --dorado-texto: #FF9A4D;
+}
+.maqueta[data-estilo="nevada"] {
+  background: linear-gradient(180deg, #2B3B5C 0%, #6F86AC 55%, #C9D6E6 100%);
+  --vidrio: rgba(28, 40, 66, 0.55); --texto: #F2F6FC; --texto-2: #B7C6DE; --fondo: #1B2740; --relleno: rgba(255, 255, 255, 0.12);
+  --vidrio-luz: inset 0 0 0 1px rgba(255, 255, 255, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.2); --vidrio-sombra: 0 10px 36px rgba(10, 20, 40, 0.4);
+  --dorado-texto: #FFB37A;
+}
