@@ -11,13 +11,13 @@
   "theme_color": "#F4EFE6",
   "categories": ["lifestyle", "utilities"],
   "shortcuts": [
-    { "name": "Ver el avance", "short_name": "Avance", "url": "./?pantalla=avance", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
-    { "name": "Fotos de la obra", "short_name": "Fotos", "url": "./?pantalla=fotos", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] }
+    { "name": "Ver el avance", "short_name": "Avance", "url": "./?pantalla=avance", "icons": [{ "src": "iconos/sauco-s-192.png", "sizes": "192x192" }] },
+    { "name": "Fotos de la obra", "short_name": "Fotos", "url": "./?pantalla=fotos", "icons": [{ "src": "iconos/sauco-s-192.png", "sizes": "192x192" }] }
   ],
   "icons": [
-    { "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "iconos/icono-mascara-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "iconos/icono-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "iconos/sauco-s-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "iconos/sauco-s-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "iconos/sauco-s-mascara-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "iconos/sauco-s-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
