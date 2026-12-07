@@ -1,7 +1,7 @@
 // Sauco · app de seguimiento de obra. Pantallas, navegación y datos.
 import { CAPS, BLOQUES, POR_CLAVE, NIVELES, NOMBRE_NIVEL } from './modelo.js';
 import { Visor } from './visor.js';
-import { barrio } from './barrio.js';
+import { barrio, salirBarrio } from './barrio.js';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -444,7 +444,7 @@ function ir(p, opciones = {}) {
   if (p === 'avance') pintarBloques(opciones.bloque);
   if (p === 'obra') { visor?.ajustar(); medirHoja(); }
   if (p === 'docs') requestAnimationFrame(avanzarCamino);
-  if (p === 'barrio') barrio();
+  if (p === 'barrio') barrio(); else salirBarrio();
   window.scrollTo({ top: 0, behavior: 'instant' });
   if (opciones.bloque) requestAnimationFrame(() => document.querySelector(`.bloque[data-bloque="${opciones.bloque}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
 }
