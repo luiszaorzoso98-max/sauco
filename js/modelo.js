@@ -330,11 +330,12 @@ export const POR_CLAVE = Object.fromEntries(CAPS.map(c => [c.k, c]));
 
 // ---------- Situación real ----------
 // Manzana 6.10 de la Etapa 3 de Los Berrocales: parcelas RC-6.10.1 y RC-6.10.2 (la 6.10.3, en el centro del lado sur, es de otra promoción).
-// Sale de casar el plano de parcelas de losberrocales.es con OpenStreetMap (8 rotondas, error < 8 m; diciembre de 2026).
+// Posición: centro de la parcela en el mapa de vecinos «PAU Los Berrocales» (Google My Maps), contrastada casando 17 parcelas
+// del plano de losberrocales.es con ese mapa (residuo mediano 7 m; diciembre de 2026). Calles: OpenStreetMap.
 // El «norte» de los ejes de este fichero es el de ese plano: el norte verdadero queda 32,5° a su izquierda.
 export const SITIO = {
-  lat: 40.376608, lon: -3.572306, giroNorte: 32.5,
-  calles: { n: 'C. de Villaviciosa de Odón', s: 'Av. de Paloma Gómez Borrero', o: 'C. de Velilla de San Antonio', e: 'C. de Torrejón de Ardoz' },
+  lat: 40.3711, lon: -3.576993, giroNorte: 32.5,
+  calles: { n: 'C. de Ciempozuelos', s: 'Av. de José María Carrascal', o: 'C. de Pelayos de la Presa', e: 'C. de Torrejón de Ardoz' },
 };
 
 // ---------- Entorno fijo (no son capítulos): calles, manzanas vecinas, farolas, coches, árboles de calle y grúas ----------

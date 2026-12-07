@@ -508,7 +508,7 @@ body.limpia .maqueta { --asoma: var(--sal) !important; }
 .barra {
   position: fixed; z-index: 20; left: 0; right: 0; margin: 0 auto; bottom: calc(max(var(--sal), 20px) - 6px);
   width: min(calc(100% - 28px), calc(var(--ancho) - 28px));
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px; border-radius: 999px;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px; border-radius: 999px;
   background: var(--vidrio); -webkit-backdrop-filter: var(--vidrio-filtro); backdrop-filter: var(--vidrio-filtro);
   box-shadow: var(--vidrio-luz), 0 10px 32px rgba(30, 50, 70, 0.2);
   transition: transform 450ms var(--muelle), opacity 220ms ease-out;
@@ -912,3 +912,94 @@ body.en-obra #aviso.ver { opacity: 1; transform: translate(-50%, 0); }
   .rejilla button::before, .portada::before { animation: none; opacity: 0; }
   .rejilla button.rv img, .portada.rv img { transition: opacity 200ms ease-out; }
 }
+
+/* =====================================================================
+   Mi barrio: mapa de Los Berrocales alrededor de Sauco
+   ===================================================================== */
+.ba-mapa, .ba-chips, .ba-leyenda, .ba-cerca, .ba-ficha {
+  --ba-fondo: #EEF0E6; --ba-viv: #D8CDB8; --ba-obra: #FFB23F; --ba-fin: #7FB04A; --ba-equ: #5B86D6; --ba-com: #D9457E; --ba-ver: #BFDDA0; --ba-ind: #B7B2CC; --ba-via: #D5D6CF; --ba-metro: #D8342B;
+}
+@media (prefers-color-scheme: dark) {
+  .ba-mapa, .ba-chips, .ba-leyenda, .ba-cerca, .ba-ficha { --ba-fondo: #1A1E17; --ba-viv: #6B6455; --ba-obra: #E8962A; --ba-fin: #8DBA55; --ba-equ: #7CA2EA; --ba-com: #EE6C9C; --ba-ver: #33492A; --ba-ind: #5A5670; --ba-via: #33372F; }
+}
+.ba-chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -18px; padding: 2px 18px; scrollbar-width: none; }
+.ba-chips::-webkit-scrollbar { display: none; }
+.ba-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 13px 0 11px; border: 0; border-radius: 999px; cursor: pointer;
+  font: 600 13.5px/1 var(--f-texto); color: var(--texto); background: var(--tarjeta); box-shadow: var(--sombra);
+  transition: opacity 160ms ease-out, transform 140ms var(--sale);
+}
+.ba-chip:active { transform: scale(0.96); }
+.ba-chip[aria-pressed="false"] { opacity: 0.45; }
+.ba-chip[aria-pressed="false"] i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--texto-3); }
+.ba-chip i, .ba-leyenda i, .ba-cerca i, .ba-tipo i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--ba-viv); }
+i.c-equ { background: var(--ba-equ); } i.c-com { background: var(--ba-com); } i.c-ver { background: var(--ba-ver); } i.c-ind { background: var(--ba-ind); }
+i.s-obra { background: var(--ba-obra); } i.s-fin { background: var(--ba-fin); }
+
+.ba-mapa { position: relative; height: min(56dvh, 470px); border-radius: var(--radio); overflow: hidden; background: var(--ba-fondo); box-shadow: var(--sombra); }
+#ba-svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
+#ba-svg:active { cursor: grabbing; }
+.ba-e { vector-effect: non-scaling-stroke; stroke: var(--ba-fondo); stroke-width: 1; cursor: pointer; }
+.ba-e.c-eta { fill: none; stroke: var(--texto-3); stroke-width: 1.2; stroke-dasharray: 5 5; pointer-events: none; }
+.ba-e.c-via { fill: var(--ba-via); stroke: none; pointer-events: none; }
+.ba-e.c-ver { fill: var(--ba-ver); } .ba-e.c-ind { fill: var(--ba-ind); } .ba-e.c-equ { fill: var(--ba-equ); } .ba-e.c-com { fill: var(--ba-com); }
+.ba-e.c-viv { fill: var(--ba-viv); } .ba-e.s-obra { fill: var(--ba-obra); } .ba-e.s-fin { fill: var(--ba-fin); }
+/* Las parcelas reservadas sin proyecto conocido pesan menos que las que ya tienen nombre */
+.ba-e.reserva { fill-opacity: 0.42; }
+.ba-e.yo { fill: var(--salvia); stroke: #fff; stroke-width: 2; }
+.ba-e.sel { stroke: var(--texto); stroke-width: 2.5; }
+.ba-pt { cursor: pointer; }
+.ba-pt .toque { fill: transparent; }
+.ba-pt .punto { fill: var(--ba-com); stroke: #fff; stroke-width: 2; }
+.ba-pt.metro .punto { fill: var(--ba-metro); }
+.ba-pt.metro text { font: 700 10px/1 var(--f-texto); fill: #fff; pointer-events: none; }
+.ba-pt.sel .punto { stroke: var(--texto); stroke-width: 2.5; }
+.ba-rot, .ba-eta-t, .ba-yo { pointer-events: none; }
+.ba-rot text { font: 600 11px/1 var(--f-texto); fill: var(--texto); paint-order: stroke; stroke: var(--ba-fondo); stroke-width: 3.5px; stroke-linejoin: round; }
+.ba-eta-t text { font: 700 11px/1 var(--f-texto); letter-spacing: 0.08em; text-transform: uppercase; fill: var(--texto-2); paint-order: stroke; stroke: var(--ba-fondo); stroke-width: 4px; stroke-linejoin: round; opacity: 0; transition: opacity 180ms ease-out; }
+#ba-svg.lejos .ba-eta-t text { opacity: 1; }
+#ba-svg.lejos .ba-rot { display: none; }
+.ba-yo .nucleo { fill: #fff; stroke: var(--salvia); stroke-width: 3; }
+.ba-yo .onda { fill: var(--salvia); opacity: 0; transform-box: fill-box; transform-origin: center; animation: ba-onda 2.6s var(--sale) infinite; }
+.ba-yo text { font: 700 13px/1 var(--f-texto); fill: var(--salvia); paint-order: stroke; stroke: var(--ba-fondo); stroke-width: 4px; stroke-linejoin: round; }
+@keyframes ba-onda { 0% { transform: scale(0.5); opacity: 0.45; } 70%, 100% { transform: scale(2.1); opacity: 0; } }
+#ba-svg.sin-viv .c-viv:not(.yo), #ba-svg.sin-equ .c-equ, #ba-svg.sin-com .c-com, #ba-svg.sin-ver .c-ver, #ba-svg.sin-ind .c-ind { display: none; }
+
+.ba-ctl { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: var(--cristal); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.14); }
+.ba-ctl button { width: 40px; height: 40px; border: 0; background: none; color: var(--texto); font: 500 22px/1 var(--f-texto); cursor: pointer; display: grid; place-items: center; transition: background-color 140ms ease-out; }
+.ba-ctl button + button { border-top: 1px solid var(--linea); }
+.ba-ctl button:active { background: var(--relleno); }
+.ba-ctl svg { width: 20px; height: 20px; }
+.ba-todo { position: absolute; left: 10px; top: 10px; height: 34px; padding: 0 13px; border: 0; border-radius: 999px; font: 600 13px/1 var(--f-texto); color: var(--texto); background: var(--cristal); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.14); cursor: pointer; transition: transform 140ms var(--sale); }
+.ba-todo:active { transform: scale(0.96); }
+.ba-ficha {
+  position: absolute; left: 10px; right: 10px; bottom: 10px; padding: 14px 44px 13px 15px; border-radius: 18px; background: var(--cristal);
+  -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7); box-shadow: 0 6px 22px rgba(0, 0, 0, 0.16);
+  opacity: 0; transform: translateY(10px) scale(0.98); transform-origin: 50% 100%; pointer-events: none; transition: opacity 160ms ease-out, transform 200ms var(--sale);
+}
+.ba-ficha.abierta { opacity: 1; transform: none; pointer-events: auto; }
+.ba-ficha p, .ba-ficha h3 { margin: 0; }
+.ba-tipo { display: flex; align-items: center; gap: 7px; font: 600 11.5px/1.2 var(--f-texto); letter-spacing: 0.04em; text-transform: uppercase; color: var(--texto-2); }
+.ba-ficha h3 { margin-top: 5px; font: 650 17px/1.2 var(--f-titulo); letter-spacing: -0.01em; }
+.ba-est { margin-top: 3px !important; font: 600 13px/1.3 var(--f-texto); color: var(--dorado-texto); }
+.ba-d { margin-top: 5px !important; font: 400 13px/1.4 var(--f-texto); color: var(--texto-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ba-pie { margin-top: 8px !important; display: flex; justify-content: space-between; gap: 10px; font: 500 12.5px/1.3 var(--f-texto); color: var(--texto-3); }
+.ba-pie a { color: var(--salvia); font-weight: 650; text-decoration: none; white-space: nowrap; }
+.ba-x { position: absolute; right: 8px; top: 8px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--relleno); color: var(--texto-2); font-size: 13px; cursor: pointer; }
+.ba-leyenda { margin: -6px 2px 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font: 500 12px/1.4 var(--f-texto); color: var(--texto-2); }
+.ba-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.ba-tarjeta h2 { margin: 0 0 8px; font: 650 18px/1.2 var(--f-titulo); letter-spacing: -0.01em; }
+.ba-tarjeta p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--texto-2); }
+.ba-tarjeta p + p { margin-top: 8px; }
+.ba-tarjeta p b { color: var(--texto); font-weight: 600; }
+.ba-cerca { list-style: none; margin: 0; padding: 0; }
+.ba-cerca li + li { border-top: 1px solid var(--linea); }
+.ba-cerca button { width: 100%; display: flex; align-items: center; gap: 11px; padding: 11px 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; transition: opacity 140ms ease-out; }
+.ba-cerca button:active { opacity: 0.55; }
+.ba-cerca span { flex: 1; min-width: 0; }
+.ba-cerca b { display: block; font: 600 15px/1.3 var(--f-texto); }
+.ba-cerca small { display: block; margin-top: 1px; font: 400 12.5px/1.35 var(--f-texto); color: var(--texto-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ba-cerca em { flex: none; font: 600 14px/1 var(--f-numero); font-style: normal; color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.barra button span { white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .ba-yo .onda { animation: none; opacity: 0.25; } .ba-ficha { transition: opacity 160ms ease-out; transform: none; } }
+@media (prefers-reduced-transparency: reduce) { .ba-ctl, .ba-todo, .ba-ficha { background: var(--tarjeta); -webkit-backdrop-filter: none; backdrop-filter: none; } }

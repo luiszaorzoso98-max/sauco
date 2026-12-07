@@ -99,14 +99,14 @@
               <div><dt>Suelo</dt><dd>5.449 m²</dd></div>
               <div><dt>Edificable</dt><dd>9.583 m²</dd></div>
             </dl>
-            <p class="sitio-txt">Da a cuatro calles: al sur, la <b>Av. de Paloma Gómez Borrero</b>, el eje que lleva a la plaza central; al este, la <b>C. de Torrejón de Ardoz</b>, con rotonda en la esquina; al oeste, la <b>C. de Velilla de San Antonio</b>; y al norte, la <b>C. de Villaviciosa de Odón</b>. La A-3 y la M-50 quedan a 1,6 km en línea recta.</p>
+            <p class="sitio-txt">Da a cuatro calles: al sur, la <b>Av. de José María Carrascal</b>; al este, la <b>C. de Torrejón de Ardoz</b>, con rotonda en la esquina; al oeste, la <b>C. de Pelayos de la Presa</b>; y al norte, la <b>C. de Ciempozuelos</b>. En línea recta, la A-3 queda a 1 km y la M-50 a 2 km.</p>
             <div class="sitio-urb">
               <div class="sitio-urb-cab"><span>Urbanización de la Etapa 3</span><strong>80,8 %</strong></div>
               <div class="sitio-barra"><i style="--p: 0.8077"></i></div>
-              <p>Recepción prevista en abril de 2027. Hasta entonces las calles siguen en obras.</p>
+              <p>Recepción prevista en abril de 2027. Las calles ya están abiertas al tráfico.</p>
             </div>
-            <a class="sitio-ir" href="https://www.google.com/maps/search/?api=1&amp;query=40.376608,-3.572306" target="_blank" rel="noopener">Abrir en Mapas</a>
-            <p class="sitio-fuente">Plano de parcelas de losberrocales.es y callejero © OpenStreetMap. Consultado el 7 dic 2026. Posición con ±10 m.</p>
+            <a class="sitio-ir" href="https://www.google.com/maps/search/?api=1&amp;query=40.3711,-3.576993" target="_blank" rel="noopener">Abrir en Mapas</a>
+            <p class="sitio-fuente">Plano de parcelas de losberrocales.es, mapa de vecinos «PAU Los Berrocales» y callejero © OpenStreetMap. Consultado el 7 dic 2026. Posición con ±10 m.</p>
           </section>
           <section class="panel" data-panel="bloques" hidden>
             <div class="seccion-titulo"><h2>Por bloques</h2><button type="button" class="enlace" data-ir="avance">Ver todo</button></div>
@@ -137,12 +137,41 @@
     </main>
   </div>
 
+    <!-- MI BARRIO -->
+    <main id="p-barrio" class="pantalla" data-pantalla="barrio" hidden>
+      <header class="cabecera"><div><p class="antetitulo">Los Berrocales · Vicálvaro</p><h1 class="titulo">Mi barrio</h1></div></header>
+      <div class="ba-chips" id="ba-chips" role="group" aria-label="Qué se ve en el mapa"></div>
+      <div class="ba-mapa" id="ba-mapa">
+        <svg id="ba-svg" role="img" aria-label="Mapa de Los Berrocales con Residencial Sauco en el centro"></svg>
+        <div class="ba-ctl">
+          <button type="button" id="ba-mas" aria-label="Acercar">+</button>
+          <button type="button" id="ba-menos" aria-label="Alejar">−</button>
+          <button type="button" id="ba-casa" aria-label="Volver a Sauco"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10l8-6 8 6v10h-5v-6H9v6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>
+        </div>
+        <button type="button" class="ba-todo" id="ba-todo">Ver todo el barrio</button>
+        <div class="ba-ficha" id="ba-ficha" aria-live="polite"></div>
+      </div>
+      <p class="ba-leyenda" id="ba-leyenda"></p>
+      <section class="tarjeta ba-tarjeta">
+        <h2>Cerca de casa</h2>
+        <ul class="ba-cerca" id="ba-cerca"></ul>
+      </section>
+      <section class="tarjeta ba-tarjeta">
+        <h2>Mientras abren el colegio y el instituto</h2>
+        <p>En el grupo de vecinos citan como opciones cercanas los colegios <b>María de Villota</b>, <b>Ángel Nieto</b>, <b>Winston Churchill</b> y <b>GSD Las Artes</b>, y las escuelas infantiles <b>La Revoltosa</b>, <b>Don Melitón IV</b>, <b>Chulapos</b> y <b>Locos Bajitos</b>.</p>
+        <p class="nota">Son recomendaciones de vecinos, no una lista oficial: confirma plazas y zona de escolarización antes de decidir.</p>
+      </section>
+      <a class="sitio-ir" id="ba-abrir" href="#" target="_blank" rel="noopener noreferrer">Abrir el mapa completo de los vecinos</a>
+      <p class="sitio-fuente" id="ba-fuente"></p>
+    </main>
+
   <nav class="barra" aria-label="Secciones">
     <i class="gota" id="gota" aria-hidden="true"></i>
     <button type="button" data-ir="obra" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span>Obra</span></button>
     <button type="button" data-ir="avance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V11M12 19V5M19 19v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Avance</span></button>
     <button type="button" data-ir="fotos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10.5" r="1.6" fill="currentColor"/><path d="m4.5 17 5-4.5 3.5 3 2.5-2 4 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Fotos</span></button>
     <button type="button" data-ir="docs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="7" cy="6" r="2.2" fill="currentColor"/><circle cx="7" cy="12" r="2.2" fill="currentColor"/><circle cx="7" cy="18" r="2.2" fill="currentColor"/><path d="M12 6h7M12 12h5M12 18h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Hitos</span></button>
+    <button type="button" data-ir="barrio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-10.6a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10.3" r="2.3" fill="currentColor"/></svg><span>Barrio</span></button>
   </nav>
 
   <div class="visor-foto" id="visor-foto" hidden>
