@@ -1,8 +1,8 @@
 // Sauco · app de seguimiento de obra. Pantallas, navegación y datos.
 import { CAPS, BLOQUES, POR_CLAVE, NIVELES, NOMBRE_NIVEL } from './modelo.js';
-import { Visor } from './visor.js?v=0.9.41';
-import { barrio, salirBarrio } from './barrio.js?v=0.9.41';
-import { casa, miCasa } from './casa.js?v=0.9.41';
+import { Visor } from './visor.js?v=0.9.42';
+import { barrio, salirBarrio } from './barrio.js?v=0.9.42';
+import { casa, miCasa } from './casa.js?v=0.9.42';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ign.es; connect-src 'self' https://www.google.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ign.es; connect-src 'self' https://www.google.com; frame-src https://www.google.com https://maps.google.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sauco · Así va nuestra casa</title>
@@ -40,7 +40,7 @@
     @keyframes arranque-fuera { to { opacity: 0; visibility: hidden; } }
     @media (prefers-color-scheme: dark) { html, #arranque { background: #141712; } }
   </style>
-  <link rel="stylesheet" href="styles.css?v=0.9.41">
+  <link rel="stylesheet" href="styles.css?v=0.9.42">
 </head>
 <body>
   <div id="arranque" aria-hidden="true"><img src="iconos/sauco-s-180.png" alt="" width="84" height="84"></div>
@@ -159,16 +159,12 @@
       <header class="cabecera"><div><p class="antetitulo">Los Berrocales · Vicálvaro</p><h1 class="titulo">Mi barrio</h1></div><span class="ba-vivo" id="ba-vivo"></span></header>
       <div class="ba-filtros" id="ba-filtros" role="group" aria-label="Qué quieres ver"></div>
       <div class="ba-mapa" id="ba-mapa">
-        <canvas id="ba-lienzo" role="img" aria-label="Mapa en 3D de Los Berrocales con Residencial Sauco en el centro"></canvas>
-        <div class="ba-rotulos" aria-hidden="true"></div>
-        <div class="ba-ctl">
-          <button type="button" id="ba-3d" class="ba-3d" aria-label="Ver en planta">2D</button>
-          <button type="button" id="ba-mas" aria-label="Acercar">+</button>
-          <button type="button" id="ba-menos" aria-label="Alejar">−</button>
-          <button type="button" id="ba-casa" aria-label="Volver a Sauco"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10l8-6 8 6v10h-5v-6H9v6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>
-        </div>
-        <button type="button" class="ba-todo" id="ba-todo">Ver todo el barrio</button>
-        <p class="ba-pista">Arrastra para moverte · dos dedos para girar e inclinar</p>
+        <iframe id="ba-gm" title="Mapa de Google de Los Berrocales" allowfullscreen></iframe>
+      </div>
+      <div class="ba-gm-pie">
+        <button type="button" class="ba-gm-bt" id="ba-vuelve" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Volver</button>
+        <span class="ba-gm-que" id="ba-gm-que">Mapa de los vecinos</span>
+        <a class="ba-gm-bt ba-gm-abrir" id="ba-gm-abrir" href="#" target="_blank" rel="noopener noreferrer">Abrir en Google Maps</a>
       </div>
       <p class="ba-leyenda" id="ba-leyenda"></p>
       <section class="tarjeta ba-tarjeta">
@@ -210,6 +206,6 @@
   <script src="vendor/OrbitControls.js"></script>
   <script src="vendor/BufferGeometryUtils.js"></script>
   <script src="vendor/RoomEnvironment.js"></script>
-  <script type="module" src="js/app.js?v=0.9.41"></script>
+  <script type="module" src="js/app.js?v=0.9.42"></script>
 </body>
 </html>
