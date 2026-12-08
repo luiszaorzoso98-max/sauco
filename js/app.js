@@ -515,8 +515,14 @@ function arrastreHoja() {
 // La gota de vidrio de la barra se coloca bajo la pestaña activa
 function gota(p = estado.pantalla) {
   const barra = $('.barra'), bs = $$('.barra button'), g = $('#gota');
-  const w = (barra.clientWidth - 10) / bs.length, i = Math.max(0, bs.findIndex(b => b.dataset.ir === p));
-  g.style.width = `${w}px`; g.style.setProperty('--gx', `${i * w}px`);
+  const w = (barra.clientWidth - 10) / bs.length, i = bs.findIndex(b => b.dataset.ir === p);
+  g.style.width = `${w}px`;
+  // Obra es el botón principal: no lleva gota; la gota se desvanece donde estaba
+  if (i < 0 || bs[i].classList.contains('principal')) return g.classList.add('fuera');
+  if (g.classList.contains('fuera')) {
+    // Vuelve a aparecer ya en su sitio, sin cruzar la barra
+    g.classList.add('salta'); g.style.setProperty('--gx', `${i * w}px`); void g.offsetWidth; g.classList.remove('salta', 'fuera');
+  } else g.style.setProperty('--gx', `${i * w}px`);
 }
 // Se puede mantener el dedo y deslizar: la gota lo sigue, se estira con la velocidad y al soltar cae en la pestaña más cercana
 function arrastreBarra() {
@@ -538,9 +544,12 @@ function arrastreBarra() {
     const r = barra.getBoundingClientRect();
     a = { id: e.pointerId, izq: r.left + 5, w: (r.width - 10) / bs.length, x0: e.clientX, ux: e.clientX, ut: e.timeStamp, movido: false, i: -1 };
     try { barra.setPointerCapture(e.pointerId); } catch {}
+    const salta = g.classList.contains('fuera');
+    if (salta) g.classList.add('salta');   // desde Obra, la gota nace bajo el dedo
     barra.classList.add('toca');
     a.sigue = setTimeout(() => barra.classList.add('sigue'), 170);   // primero va hasta el dedo; después lo sigue sin retraso
     mover(e);
+    if (salta) { void g.offsetWidth; g.classList.remove('salta'); }
   });
   barra.addEventListener('pointermove', mover);
   const fin = e => {
@@ -577,11 +586,20 @@ function ir(p, opciones = {}) {
   if (estado.sim && ['fotos', 'barrio'].includes(p)) { gota(); return aviso('Sal del simulador para ver fotos y barrio'); }
   if (p === 'docs') { p = 'avance'; estado.avVista = 'hitos'; }   // los hitos viven ahora dentro de Avance
   estado.pantalla = p;
-  $$('.pantalla').forEach(s => { s.hidden = s.dataset.pantalla !== p; });
   $$('.barra button').forEach(b => { if (b.dataset.ir === p) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  document.body.classList.toggle('en-obra', p === 'obra');
   $('.barra').classList.remove('oculta');
   gota(p);
+  // La barra responde ya; la pantalla nueva se pinta en el fotograma siguiente para que el trabajo pesado
+  // no frene el arranque de la gota
+  cancelAnimationFrame(ir.id);
+  ir.id = requestAnimationFrame(() => { if (estado.pantalla === p) mostrar(p, opciones); });
+}
+function mostrar(p, opciones = {}) {
+  const antes = $('.pantalla:not([hidden])');
+  $$('.pantalla').forEach(s => { s.hidden = s.dataset.pantalla !== p; });
+  document.body.classList.toggle('en-obra', p === 'obra');
+  const nueva = $(`.pantalla[data-pantalla="${p}"]`);
+  if (nueva && nueva !== antes && !reducido) nueva.animate({ opacity: [0, 1] }, { duration: 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
   if (p === 'avance') { pintarBloques(opciones.bloque); vistaAvance(opciones.bloque ? 'caps' : estado.avVista); }
   if (p === 'casa') casa(CTX_CASA);
   if (p === 'obra') { visor?.ajustar(); medirHoja(); }

@@ -1511,3 +1511,46 @@ body.en-sim .menu.der { bottom: calc(max(var(--sal), 20px) + 216px); }
 .gota { left: 5px; top: 5px; bottom: 5px; background: var(--tarjeta-solida);
   box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.08); }
 @media (prefers-reduced-motion: reduce) { .barra button svg { transition: none; } .barra.toca button.sobre svg, .barra button:active svg { transform: none; } }
+
+/* =====================================================================
+   v0.9.36 · Barra fluida: la gota se mueve con transform (va por la GPU y no se frena
+   aunque la pantalla nueva tarde en pintarse) y Obra vuelve a ser el botón principal
+   ===================================================================== */
+.gota {
+  translate: none; scale: none; background: none !important; box-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  transform: translate3d(var(--gx, 0px), 0, 0); will-change: transform;
+  transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease-out;
+}
+.gota::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--tarjeta-solida);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.08);
+  transform: scale(var(--gsx, 1), var(--gsy, 1));
+  transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1), background-color 180ms ease-out, box-shadow 180ms ease-out;
+}
+.barra.toca .gota { scale: none; transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), opacity 120ms ease-out; }
+.barra.toca .gota::before {
+  transform: scale(calc(var(--gsx, 1) * 1.08), calc(var(--gsy, 1) * 1.12));
+  background: color-mix(in srgb, var(--tarjeta-solida) 78%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 8px 20px rgba(20, 40, 60, 0.16);
+}
+.barra.toca.sigue .gota { transition: transform 0s, opacity 120ms ease-out; }
+.gota.fuera { opacity: 0; }
+.gota.fuera::before { transform: scale(0.86); }
+.barra.toca .gota.fuera { opacity: 1; }
+.gota.salta, .gota.salta::before { transition: none !important; }
+
+/* Obra: mismo hueco que los demás, pero un círculo macizo que manda */
+.barra button.principal { align-content: center; padding: 0; }
+.barra button.principal span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.barra button.principal svg {
+  box-sizing: content-box; width: 24px; height: 24px; padding: 11px; border-radius: 50%; color: #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--salvia) 86%, #fff), var(--salvia));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 12px color-mix(in srgb, var(--salvia) 40%, transparent);
+  transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 260ms ease-out;
+}
+.barra button.principal[aria-current="page"] svg {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 0 3px var(--tarjeta-solida), 0 0 0 5px var(--dorado), 0 6px 16px color-mix(in srgb, var(--salvia) 45%, transparent);
+}
+.barra button.principal:active svg, .barra.toca button.principal.sobre svg { transform: scale(0.93); }
+@media (prefers-reduced-motion: reduce) { .gota, .gota::before { transition-duration: 0s !important; } }
