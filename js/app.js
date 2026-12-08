@@ -49,7 +49,7 @@ function simulacion(general) {
   return { n: '—', mes: 'simulacion', etiqueta: 'Simulación', general, simulacion: true, notas: {}, capitulos };
 }
 
-const estado = { informes: [], reales: [], mes: 0, sel: null, pantalla: 'obra', fotos: [], foto: 0, sim: false, simPct: 50, play: false, genMostrado: 0, avVista: 'caps', album: null };
+const estado = { medida: 'meses', informes: [], reales: [], mes: 0, sel: null, pantalla: 'obra', fotos: [], foto: 0, sim: false, simPct: 50, play: false, genMostrado: 0, avVista: 'caps', album: null };
 let visor = null;
 
 // ---------- Formato ----------
@@ -104,47 +104,123 @@ function pintarResumen() {
   contar(estado.genMostrado, inf.general, estado.durMes ?? 1400);
 }
 
-// Lo que falta para las llaves, contado de otras maneras. Una sola cifra grande que cambia al tocar cada medida,
-// y debajo la misma cifra dibujada pieza a pieza. Sin repetir números: cada medida da un valor distinto.
+// Lo que falta para las llaves, contado de otras maneras. El panel nace de la píldora de días y vuelve a ella al
+// cerrarse: la píldora se queda donde estaba (arriba a la derecha del panel) y el resto se recorta a su alrededor.
+// Dentro, una cifra grande que cambia cifra a cifra, y una tira de puntos con toda la obra: lo que ya pasó y lo que falta.
 const MEDIDAS = [
-  { k: 'meses', ico: '🗓️', n: 'Meses', que: 'meses', v: d => d / 30.44, dec: 1, nota: d => `${(d / 365.25).toLocaleString('es-ES', { maximumFractionDigits: 1 })} años, dicho rápido` },
-  { k: 'findes', ico: '☀️', n: 'Findes', que: 'fines de semana', v: d => Math.floor(d / 7), nota: () => 'para acercarse a ver cómo va la grúa' },
-  { k: 'lunas', ico: '🌕', n: 'Lunas', que: 'lunas llenas', v: d => Math.round(d / 29.53), nota: () => 'la última ya la ves desde la terraza' },
-  { k: 'cafes', ico: '☕', n: 'Cafés', que: 'cafés', v: d => d * 2, nota: () => 'a dos al día, sin contar los de la mudanza' },
-  { k: 'ikea', ico: '🛋️', n: 'Ikea', que: 'visitas a Ikea', v: d => Math.round(d / 45), nota: () => '«solo a mirar»' },
+  { k: 'meses', n: 'Meses', que: 'meses', uno: 'un mes', medio: 'medio mes', dias: 30.44, dec: 1, forma: 'cuadro', nota: d => `${fmtN(d / 365.25, 1)} años, dicho rápido` },
+  { k: 'findes', n: 'Findes', que: 'fines de semana', uno: 'un fin de semana', medio: 'medio finde', dias: 7, nota: () => 'para acercarse a ver cómo va la grúa' },
+  { k: 'lunas', n: 'Lunas', que: 'lunas llenas', uno: 'una luna llena', medio: 'media luna', dias: 29.53, nota: () => 'la última ya la veis desde la terraza' },
+  { k: 'cafes', n: 'Cafés', que: 'cafés', uno: 'un café', medio: 'medio café', dias: 0.5, nota: () => 'a dos al día, sin contar los de la mudanza' },
+  { k: 'ikea', n: 'Ikea', que: 'visitas a Ikea', uno: 'una visita', medio: 'media visita', dias: 45, forma: 'cuadro', nota: () => '«solo a mirar»' },
 ];
+const EASE_SALE = 'cubic-bezier(0.23, 1, 0.32, 1)';
+const fmtN = (v, dec = 0) => v.toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+const valorDe = (m, d) => (m.k === 'findes' ? Math.floor(d / 7) : m.dec ? +(d / m.dias).toFixed(m.dec) : Math.round(d / m.dias));
+const PUNTOS = 100;
+function montarDias(caja) {
+  caja.dataset.listo = '1';
+  caja.innerHTML = `<div class="dias-sombra" aria-hidden="true"></div>
+    <div class="dias-caja">
+      <button type="button" class="dias-chip" data-cerrar aria-label="Cerrar"><strong id="dc-dias"></strong><span id="dc-est"></span></button>
+      <div class="dias-cab dc" style="--o:0"><span>Para las llaves</span><small id="dc-entrega"></small></div>
+      <p class="dias-cifra dc" style="--o:1"><strong class="rueda" id="dias-num"></strong><span id="dias-que"></span></p>
+      <p class="dias-nota dc" style="--o:2" id="dias-nota"></p>
+      <div class="dias-pts dc" style="--o:3" id="dias-pts" aria-hidden="true">${'<i></i>'.repeat(PUNTOS)}</div>
+      <p class="dias-ley dc" style="--o:4"><span><i class="ya"></i>Ya pasado</span><span><i class="falta"></i>Lo que falta</span><em id="dias-esc"></em></p>
+      <div class="dias-seg dc" style="--o:5" id="dias-seg" role="group" aria-label="Cómo contarlo"><b aria-hidden="true"></b>${MEDIDAS.map(x => `<button type="button" data-medida="${x.k}" aria-pressed="false">${x.n}</button>`).join('')}</div>
+    </div>`;
+  caja.addEventListener('click', e => {
+    if (e.target.closest('[data-cerrar]')) return menu(null);
+    const b = e.target.closest('[data-medida]');
+    if (b && b.dataset.medida !== estado.medida) { estado.medida = b.dataset.medida; dibujarDias('cambia'); }
+  });
+}
 function pintarDias(n, sim) {
-  const caja = $('#menu-dias'), num = (v, dec = 0) => v.toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  const caja = $('#menu-dias');
   pintarDias.n = n; pintarDias.sim = sim;
-  if (!caja.dataset.listo) {
-    caja.dataset.listo = '1';
-    caja.addEventListener('click', e => { const b = e.target.closest('[data-medida]'); if (b && b.dataset.medida !== estado.medida) { estado.medida = b.dataset.medida; navigator.vibrate?.(6); pintarDias(pintarDias.n, pintarDias.sim); } });
-    $('#llaves').addEventListener('click', () => { pintarDias.visto = null; requestAnimationFrame(() => pintarDias(pintarDias.n, pintarDias.sim)); });
+  if (!caja.dataset.listo) montarDias(caja);
+  $('#dc-dias').textContent = fmtN(n); $('#dc-est').textContent = `días${sim || ENTREGA.estimada ? ' est.' : ''}`;
+  $('#dc-entrega').textContent = sim ? 'Con el avance simulado' : `${ENTREGA.fecha.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase())}${ENTREGA.estimada ? ', estimada' : ''}`;
+  if (caja.classList.contains('abierto')) dibujarDias('quieto');
+}
+// Una cifra que cambia como en iOS: solo las cifras distintas, la nueva entra por abajo si sube (por arriba si baja)
+// y la vieja se va por el lado contrario, desenfocándose. Las que sobran se pliegan; las que faltan se abren.
+function rodar(el, texto, sube, animar) {
+  const vivos = () => [...el.children].filter(x => !x.classList.contains('sale'));
+  el.setAttribute('aria-label', texto);
+  if (!animar || reducido || !vivos().length) { el.innerHTML = [...texto].map(c => `<span class="dg" data-c="${c}"><i>${c}</i></span>`).join(''); return; }
+  const dir = sube ? 1 : -1, viejos = vivos().reverse(), nuevos = [...texto].reverse();
+  const entra = (i, d) => i.animate([{ transform: `translateY(${0.45 * dir}em)`, opacity: 0, filter: 'blur(5px)' }, { transform: 'none', opacity: 1, filter: 'blur(0px)' }], { duration: 460, delay: d, easing: EASE_SALE, fill: 'backwards' });
+  const sale = (i, d) => { i.classList.add('fuera'); i.animate([{ transform: 'none', opacity: 1, filter: 'blur(0px)' }, { transform: `translateY(${-0.45 * dir}em)`, opacity: 0, filter: 'blur(5px)' }], { duration: 280, delay: d, easing: EASE_SALE, fill: 'forwards' }).onfinish = () => i.remove(); };
+  let k = 0;
+  for (let p = 0; p < Math.max(viejos.length, nuevos.length); p++) {
+    const hueco = viejos[p], c = nuevos[p];
+    if (hueco && c !== undefined && hueco.dataset.c === c) continue;
+    const d = k++ * 32;
+    if (hueco && c !== undefined) {
+      hueco.dataset.c = c; const v = hueco.querySelector('i:not(.fuera)'); if (v) sale(v, d);
+      const ni = document.createElement('i'); ni.textContent = c; hueco.append(ni); entra(ni, d);
+    } else if (hueco) {
+      hueco.classList.add('sale'); const w = hueco.offsetWidth;
+      hueco.querySelectorAll('i:not(.fuera)').forEach(i => sale(i, d));
+      hueco.animate([{ width: `${w}px` }, { width: '0px' }], { duration: 360, delay: d, easing: EASE_SALE, fill: 'forwards' }).onfinish = () => hueco.remove();
+    } else {
+      const nh = document.createElement('span'), ni = document.createElement('i');
+      nh.className = 'dg'; nh.dataset.c = c; ni.textContent = c; nh.append(ni); el.prepend(nh);
+      const w = nh.offsetWidth; nh.animate([{ width: '0px' }, { width: `${w}px` }], { duration: 360, delay: d, easing: EASE_SALE, fill: 'backwards' }); entra(ni, d);
+    }
   }
-  if (!caja.classList.contains('abierto')) return;   // se dibuja al abrirlo, no en cada movimiento de la barra
-  const m = MEDIDAS.find(x => x.k === estado.medida) || MEDIDAS[0], valor = m.v(n);
-  if (!caja.firstChild) caja.innerHTML = `<div class="dias-heroe"><span class="dias-ico" id="dias-ico"></span><strong id="dias-num"></strong><span class="dias-que" id="dias-que"></span><small id="dias-nota"></small></div>
-    <div class="dias-graf" id="dias-graf" aria-hidden="true"></div><p class="dias-esc" id="dias-esc"></p>
-    <div class="dias-ops" role="group" aria-label="Cómo contarlo">${MEDIDAS.map(x => `<button type="button" data-medida="${x.k}" aria-pressed="false"><i>${x.ico}</i><span>${x.n}</span></button>`).join('')}</div>
-    <p class="dias-pie" id="dias-pie"></p>`;
-  $$('[data-medida]', caja).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.medida === m.k)));
-  $('#dias-ico').textContent = m.ico; $('#dias-que').textContent = m.que; $('#dias-nota').textContent = m.nota(n);
-  $('#dias-pie').textContent = `${num(n)} días · ${sim ? 'con el avance simulado' : `entrega prevista en ${ENTREGA.fecha.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}${ENTREGA.estimada ? ' (estimada)' : ''}`}`;
-  // La cifra rueda hasta el valor nuevo
-  cancelAnimationFrame(pintarDias.id);
-  const de = pintarDias.visto?.k === m.k ? pintarDias.visto.v : 0, t0 = performance.now(), el = $('#dias-num');
-  const paso = ahora => { const t = reducido ? 1 : Math.min(1, (ahora - t0) / 650), e = 1 - Math.pow(1 - t, 4); el.textContent = num(de + (valor - de) * e, m.dec || 0); if (t < 1) pintarDias.id = requestAnimationFrame(paso); };
-  pintarDias.id = requestAnimationFrame(paso);
-  // Y debajo, la misma cifra pieza a pieza (como mucho 100; si son más, cada pieza vale por varias)
-  const clave = `${m.k}:${Math.round(valor)}`;
-  if (pintarDias.visto?.clave !== clave) {
-    const total = Math.round(valor), cada = Math.max(1, Math.ceil(total / 100)), piezas = Math.max(0, Math.round(total / cada));
-    const g = $('#dias-graf'); g.className = `dias-graf ${piezas > 60 ? 'fino' : piezas > 30 ? 'medio' : ''}`; g.style.setProperty('--paso', `${Math.min(26, 620 / Math.max(1, piezas)).toFixed(1)}ms`);
-    g.innerHTML = Array.from({ length: piezas }, (_, i) => `<i style="--i:${i}">${m.ico}</i>`).join('');
-    $('#dias-esc').textContent = cada > 1 ? `cada ${m.ico} son ${cada}` : '';
-    const h = $('.dias-heroe', caja); h.classList.toggle('cambia', false); void h.offsetWidth; h.classList.toggle('cambia', true);
-  }
-  pintarDias.visto = { k: m.k, v: valor, clave };
+}
+// Un texto que cambia: el viejo se desenfoca y se va, el nuevo llega enfocándose
+function relevo(el, txt, animar) {
+  if (el.dataset.t === txt) return;
+  el.dataset.t = txt;
+  el.getAnimations().forEach(a => a.cancel());
+  if (!animar || reducido || !el.textContent) { el.textContent = txt; return; }
+  el.animate([{ opacity: 1, filter: 'blur(0px)', transform: 'none' }, { opacity: 0, filter: 'blur(4px)', transform: 'translateY(-3px)' }], { duration: 130, easing: 'ease-out', fill: 'forwards' }).onfinish = () => {
+    el.getAnimations().forEach(a => a.cancel()); el.textContent = txt;
+    el.animate([{ opacity: 0, filter: 'blur(4px)', transform: 'translateY(3px)' }, { opacity: 1, filter: 'blur(0px)', transform: 'none' }], { duration: 300, easing: EASE_SALE });
+  };
+}
+// La tira de puntos: toda la obra en la unidad elegida. Huecos lo que ya pasó, llenos lo que falta, y en naranja el de ahora.
+// Siempre los mismos 100 puntos: al cambiar de medida cambian de estado en una ola de izquierda a derecha.
+function ponerPuntos(m, n, base, animar) {
+  const g = $('#dias-pts'), tot = Math.max(1, valorDe(m, (ENTREGA.fecha - INICIO_OBRA) / 864e5));
+  const cada = [0.5, 1, 2, 5, 10, 20, 50, 100].find(c => tot / c <= PUNTOS) || 100, T = Math.round(tot / cada), F = Math.min(T, Math.round(valorDe(m, n) / cada)), ya = T - F;
+  const paso = Math.min(10, 340 / T);
+  g.dataset.forma = m.forma || 'punto';
+  // Solo las filas que hacen falta: la tira crece o encoge con la medida, sin huecos
+  const lado = g.firstElementChild.offsetWidth, filas = Math.ceil(T / 25);
+  if (lado) g.style.height = `${filas * lado + (filas - 1) * 4}px`;
+  [...g.children].forEach((p, i) => {
+    p.style.setProperty('--d', animar ? `${Math.round(base + Math.min(i, T) * paso)}ms` : '0ms');
+    p.className = i >= T ? '' : i < ya ? 'ya' : i === ya ? 'hoy' : 'falta';
+  });
+  return cada;
+}
+function dibujarDias(modo) {
+  const m = MEDIDAS.find(x => x.k === estado.medida) || MEDIDAS[0], n = pintarDias.n ?? 0, valor = valorDe(m, n), cambia = modo === 'cambia';
+  const antes = dibujarDias.valor; dibujarDias.valor = valor;
+  rodar($('#dias-num'), fmtN(valor, m.dec || 0), antes == null || valor >= antes, cambia);
+  relevo($('#dias-que'), m.que, cambia);
+  relevo($('#dias-nota'), m.nota(n), cambia);
+  const seg = $('#dias-seg'); seg.style.setProperty('--i', MEDIDAS.indexOf(m));
+  $$('[data-medida]', seg).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.medida === m.k)));
+  const g = $('#dias-pts');
+  if (modo === 'abre') { g.classList.add('fijo'); [...g.children].forEach(p => { p.className = ''; }); void g.offsetWidth; g.classList.remove('fijo'); }
+  const cada = ponerPuntos(m, n, modo === 'abre' ? 200 : 0, modo !== 'quieto');
+  relevo($('#dias-esc'), cada > 1 ? `Cada punto, ${fmtN(cada)} ${m.que}` : `Cada punto, ${cada < 1 ? m.medio : m.uno}`, cambia);
+}
+// Coloca el panel justo sobre la píldora y calcula el recorte que lo deja del tamaño de la píldora
+function medirDias() {
+  const p = $('#menu-dias'), pill = $('#llaves'), base = p.offsetParent.getBoundingClientRect(), tapa = pill.offsetParent.getBoundingClientRect();
+  const x = tapa.left - base.left + pill.offsetLeft, y = tapa.top - base.top + pill.offsetTop, w = pill.offsetWidth, h = pill.offsetHeight;
+  p.style.top = `${y}px`; p.style.right = `${base.width - x - w}px`;
+  p.style.setProperty('--pill-w', `${w}px`); p.style.setProperty('--pill-h', `${h}px`);
+  const W = p.offsetWidth, H = p.offsetHeight;
+  p.style.setProperty('--cerrado', `inset(0px 0px ${H - h}px ${W - w}px round ${h / 2}px)`);
+  p.style.setProperty('--sombra-t', `translate(${W - w}px, 0px) scale(${(w / W).toFixed(4)}, ${(h / H).toFixed(4)})`);
 }
 
 // El avance general sube contando, al ritmo de la maqueta.
@@ -616,6 +692,11 @@ function simular(activar) {
 }
 // Menús de las esquinas: se abre uno cada vez; sin nombre, se cierran todos
 function menu(id) {
+  const dias = $('#menu-dias'), estaba = dias.classList.contains('abierto');
+  if (id === 'menu-dias' && !estaba) {
+    // Se prepara cerrado, sin transición, sobre la píldora; en el siguiente cambio de clase crece desde ahí
+    dias.classList.add('fijo'); dibujarDias('abre'); medirDias(); void dias.offsetWidth; dias.classList.remove('fijo');
+  } else if (estaba && id !== 'menu-dias') medirDias();
   $$('.menu').forEach(m => { const si = m.id === id; m.classList.toggle('abierto', si); m.inert = !si; });
   $$('[data-menu]').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.menu === id)));
 }
@@ -710,7 +791,11 @@ function eventos() {
     }
   });
   $('#mes').addEventListener('change', e => cambiarMes(+e.target.value));
-  $('#lienzo').addEventListener('pointerdown', () => menu(null));
+  // Tocar la maqueta con un menú abierto solo lo cierra: ese toque no elige fase ni gira la cámara
+  document.addEventListener('pointerdown', ev => {
+    if (!$('.menu.abierto') || !ev.target.closest('#lienzo')) return;
+    menu(null); ev.stopPropagation();
+  }, true);
   let ultimaY = 0;
   window.addEventListener('scroll', () => {
     const y = window.scrollY, barra = $('.barra');
