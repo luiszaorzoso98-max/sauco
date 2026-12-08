@@ -66,8 +66,9 @@ function mundoLego() {
     partes.push(pieza(2, 2, '#7C4A2B', x, 0, z, 0, 5.8, false));
     [[6, 5.8], [4, 6.44], [2, 7.08]].forEach(([n, y], i) => partes.push(pieza(n, n, i % 2 ? '#4B9F4A' : '#237841', x, y, z, 0, 0.64)));
   };
-  arbolesCalle().forEach(([x, z]) => arbol(x, z));
-  for (let i = 0; i < 26; i++) { const a = r() * Math.PI * 2, d = 115 + r() * 120; arbol(Math.cos(a) * d, Math.sin(a) * d); }
+  // Solo lejos: ni pegados a la obra ni dentro de las manzanas con casas
+  const libre = (x, z) => !manzanas().some(([x0, x1, z0, z1]) => x > x0 - 6 && x < x1 + 6 && z > z0 - 6 && z < z1 + 6);
+  for (let i = 0, n = 0; n < 22 && i < 400; i++) { const a = r() * Math.PI * 2, d = 160 + r() * 120, x = Math.cos(a) * d, z = Math.sin(a) * d; if (libre(x, z)) { arbol(x, z); n++; } }
   // Piezas sueltas por el suelo, algunas tumbadas, y montones a medio recoger
   const medidas = [[2, 4], [2, 2], [1, 4], [1, 2], [2, 6], [1, 1]];
   for (let i = 0; i < 90; i++) {
@@ -81,11 +82,7 @@ function mundoLego() {
   for (let h = 0; h < 4; h++) for (let k = 0; k < 6 - h; k++) partes.push(pieza(4, 2, h % 2 ? '#0055BF' : '#F2CD37', -60, h * 1.92, -18 + k * 6.6 + h * 3.3));
   for (let h = 0; h < 9; h++) partes.push(pieza(2, 2, LEGO[h % LEGO.length], 62, h * 1.92, -4, h * 0.3));
   const g = new T.Group(); g.add(malla(unir(partes), matColor({ roughness: 0.25, envMapIntensity: 0.3 })));
-  // Piezas que caen sobre el tajo: se animan en animarMundos
-  const cae = new T.InstancedMesh(ladrillo(2, 2, '#ffffff').translate(-U, 0, -U), new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.25 }), 10);
-  for (let i = 0; i < 10; i++) cae.setColorAt(i, new T.Color(LEGO[i % LEGO.length]));
-  cae.count = 0; cae.frustumCulled = false; cae.castShadow = true; g.add(cae);
-  return { g, cae };
+  return { g };
 }
 
 // ---------- Simpson: barrio de dibujos animados ----------
@@ -128,7 +125,35 @@ function mundoSimpson() {
   // Central con dos torres de refrigeración que echan humo, sobre la colina del noroeste
   const torre = new T.LatheGeometry([[26, 0], [22, 16], [17, 38], [16.5, 48], [18.5, 62], [19, 64]].map(([x, y]) => new T.Vector2(x, y)), 24);
   const central = [mover(teñir(torre.clone(), '#A9C7A2'), -300, 18, -330), mover(teñir(torre.clone(), '#A9C7A2'), -240, 18, -360), caja(60, 22, 30, -270, 29, -300, '#C9C2A6'), caja(8, 40, 8, -230, 38, -300, '#C9C2A6')];
+  // Guiños al fondo: el Badulaque, la tienda de rosquillas con su rosquilla gigante y la taberna de Moe
+  const r2 = azar(9), carteles = [];
+  central.push(caja(30, 7, 16, -195, 3.5, 60, '#EFE6C9'), caja(31, 1.2, 17, -195, 7.6, 60, '#2E9E5B'), caja(0.4, 4, 14, -179.9, 2.6, 60, '#9FD4F2'));
+  carteles.push([['BADULAQUE', '#2E9E5B', '#FFE37A'], 26, 5, -179.6, 11, 60, Math.PI / 2]);
+  central.push(caja(16, 6, 13, 185, 3, -150, '#F4E1B5'), caja(16.4, 0.8, 13.4, 185, 6.4, -150, '#F49AC1'));
+  const rosquilla = [mover(teñir(new T.TorusGeometry(5.2, 2.3, 12, 28), '#D9A35B'), 0, 0, 0), mover(teñir(new T.TorusGeometry(5.3, 2.0, 12, 28, Math.PI).scale(1, 1, 1.18), '#F49AC1'), 0, 0.25, 0)];
+  for (let k = 0; k < 26; k++) { const a = r2() * Math.PI, rr = 3.6 + r2() * 3.4; rosquilla.push(caja(0.8, 0.22, 0.3, Math.cos(a) * rr, Math.sin(a) * rr, 2.45, ['#FFFFFF', '#5DA9E9', '#FFE37A', '#7FD14A', '#E94B3C'][k % 5])); }
+  central.push(mover(unir(rosquilla), 185, 15, -150, -Math.PI / 4));
+  central.push(caja(12, 6.5, 11, 60, 3.25, 205, '#7A4A3A'), caja(1.6, 3, 0.3, 60, 1.5, 199.4, '#2A1E12'));
+  carteles.push([["MOE'S", '#2A1E12', '#FF5A5A'], 10, 2.6, 60, 8.3, 199.3, Math.PI]);
   const g = new T.Group(), matDibujo = matColor({ roughness: 1 }), todo = unir([...casas, ...central]);
+  carteles.forEach(([[txt, fondo, tinta], w, h, x, y, z, ry]) => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const k = c.getContext('2d');
+    k.fillStyle = fondo; k.fillRect(0, 0, c.width, c.height); k.fillStyle = tinta; k.font = `900 ${Math.round(c.height * 0.62)}px -apple-system, "Arial Black", sans-serif`;
+    k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(txt, 256, c.height * 0.54, 480);
+    const tx = new T.CanvasTexture(c); tx.encoding = T.sRGBEncoding;
+    const pl = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tx, side: T.DoubleSide })); pl.position.set(x, y, z); pl.rotation.y = ry; g.add(pl);
+  });
+  // Dirigible publicitario que da vueltas alto
+  const dir = new T.Group();
+  const casco = new T.Mesh(new T.SphereGeometry(1, 24, 16).scale(22, 7, 7), new T.MeshStandardMaterial({ color: 0xE23A2E, roughness: 0.6 })); dir.add(casco);
+  [[0, 1], [0, -1]].forEach(([, s]) => { const a = new T.Mesh(new T.BoxGeometry(6, 0.4, 5), new T.MeshStandardMaterial({ color: 0xF4F4F4 })); a.position.set(-19, 0, 3 * s); dir.add(a); });
+  const timon = new T.Mesh(new T.BoxGeometry(6, 6, 0.4), new T.MeshStandardMaterial({ color: 0xF4F4F4 })); timon.position.set(-19, 3, 0); dir.add(timon);
+  const gondola = new T.Mesh(new T.BoxGeometry(6, 2, 3), new T.MeshStandardMaterial({ color: 0xF4F4F4 })); gondola.position.y = -7.5; dir.add(gondola);
+  { const c = document.createElement('canvas'); c.width = 512; c.height = 160; const k = c.getContext('2d');
+    k.fillStyle = '#ffffff'; k.fillRect(0, 0, 512, 160); k.fillStyle = '#E23A2E'; k.font = '900 120px -apple-system, "Arial Black", sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText('DUFF', 256, 86);
+    const tx = new T.CanvasTexture(c); tx.encoding = T.sRGBEncoding;
+    [1, -1].forEach(s => { const pl = new T.Mesh(new T.PlaneGeometry(20, 6.2), new T.MeshBasicMaterial({ map: tx })); pl.position.set(0, 0, 7.05 * s); if (s < 0) pl.rotation.y = Math.PI; dir.add(pl); }); }
+  g.add(dir);
   g.add(malla(todo, matDibujo), malla(unir(verde), matDibujo));
   // Contorno negro de dibujo animado
   g.add(new T.LineSegments(new T.EdgesGeometry(todo, 35), new T.LineBasicMaterial({ color: 0x2A1E12, transparent: true, opacity: 0.75 })));
@@ -144,10 +169,10 @@ function mundoSimpson() {
   // Humo: bolas blancas que salen de las torres, crecen y se desvanecen
   const humo = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }), 24);
   humo.frustumCulled = false; humo.userData.bocas = [[-300, 82, -330], [-240, 82, -360]]; g.add(humo);
-  return { g, humo };
+  return { g, humo, dir };
 }
 
-// ---------- Magia: bosque, lago, camino de faroles, velas flotantes y cielo estrellado (sin ciudad) ----------
+// ---------- Harry Potter (clave «magia»): bosque, lago, camino de faroles, velas flotantes, coche volador y cielo estrellado ----------
 function mundoMagia() {
   const r = azar(3), g = new T.Group();
   const lago = [150, 30, 42], castillo = [70, -250];
@@ -199,7 +224,16 @@ function mundoMagia() {
   const brillo = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(NV * 3), 3)),
     new T.PointsMaterial({ map: new T.CanvasTexture(cv), color: 0xffffff, size: 6, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
   brillo.frustumCulled = false; g.add(brillo);
-  return { g, velas, brillo };
+  // Un coche azul claro de los de antes que vuela dando vueltas al fondo
+  const coche = new T.Group(), azul = '#4E9FE0';
+  coche.add(malla(unir([caja(4.4, 0.9, 1.8, 0, 0.75, 0, azul), caja(2.3, 0.8, 1.64, -0.2, 1.6, 0, azul), caja(2.36, 0.56, 1.7, -0.2, 1.62, 0, '#D6EAF5'),
+    caja(2.0, 0.1, 1.68, -0.2, 2.04, 0, '#F2F2EE'), caja(0.12, 0.3, 1.9, 2.22, 0.55, 0, '#C9CED2'), caja(0.12, 0.3, 1.9, -2.22, 0.55, 0, '#C9CED2'),
+    caja(0.08, 0.22, 0.34, 2.22, 0.95, 0.6, '#FFF2B0'), caja(0.08, 0.22, 0.34, 2.22, 0.95, -0.6, '#FFF2B0'),
+    ...[[1.4, 0.92], [1.4, -0.92], [-1.4, 0.92], [-1.4, -0.92]].map(([x, z]) => teñir(new T.CylinderGeometry(0.4, 0.4, 0.28, 12).rotateX(Math.PI / 2).translate(x, 0.4, z), '#1E1E1E'))]),
+    matColor({ roughness: 0.4, metalness: 0.2 })));
+  const faros = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array([2.3, 0.95, 0.6, 2.3, 0.95, -0.6]), 3)), brillo.material);
+  coche.add(faros); coche.scale.setScalar(2.8); g.add(coche);
+  return { g, velas, brillo, coche };
 }
 
 // Obrero con túnica, sombrero de punta y varita para Magia (misma altura que el obrero normal)
@@ -218,7 +252,7 @@ export function crearMundos() {
   return { simpson: mundoSimpson(), lego: mundoLego(), magia: mundoMagia() };
 }
 
-// Mueve lo que vive en el mundo visible. puestos: dónde trabajan los obreros (ahí caen las piezas Lego)
+// Mueve lo que vive en el mundo visible: el humo y el dirigible de Simpson, las velas y el coche volador de Harry Potter
 const _m = new T.Matrix4(), _q = new T.Quaternion(), _v = new T.Vector3(), _s = new T.Vector3(), _eje = new T.Vector3(0, 1, 0);
 export function animarMundos(M, nombre, t, puestos = []) {
   if (nombre === 'simpson') {
@@ -229,6 +263,8 @@ export function animarMundos(M, nombre, t, puestos = []) {
       _m.compose(_v, _q.identity(), _s.set(s, s * 0.85, s)); h.setMatrixAt(i, _m);
     }
     h.instanceMatrix.needsUpdate = true;
+    const d = M.simpson.dir, a = -t * 0.05, vx = Math.sin(a), vz = -Math.cos(a);
+    d.position.set(Math.cos(a) * 230, 105 + Math.sin(t * 0.3) * 4, Math.sin(a) * 230); d.rotation.set(0, Math.atan2(-vz, vx), 0);
   } else if (nombre === 'magia') {
     const { velas, brillo } = M.magia, pos = brillo.geometry.attributes.position;
     velas.userData.sitio.forEach(([x, y, z, f], i) => {
@@ -237,18 +273,10 @@ export function animarMundos(M, nombre, t, puestos = []) {
       pos.setXYZ(i, _v.x, _v.y + 2.25, _v.z);
     });
     velas.instanceMatrix.needsUpdate = true; pos.needsUpdate = true;
+    // El coche: vuelta ancha y alta, mirando hacia donde va, con un leve alabeo
+    const a = t * 0.11, c = M.magia.coche, vx = -Math.sin(a), vz = Math.cos(a);
+    c.position.set(Math.cos(a) * 118, 44 + Math.sin(t * 0.7) * 5, Math.sin(a) * 118 - 20);
+    c.rotation.set(0, Math.atan2(-vz, vx), 0); c.rotateX(-0.18); c.rotateZ(Math.sin(t * 0.7) * 0.06);
     brillo.material.opacity = 0.8 + 0.15 * Math.sin(t * 3.1);
-  } else if (nombre === 'lego') {
-    // Una pieza cae sobre cada tajo, encaja con un pequeño rebote y se funde con la obra
-    const cae = M.lego.cae, n = Math.min(10, puestos.length);
-    cae.count = n;
-    for (let i = 0; i < n; i++) {
-      const o = puestos[(i * 3) % puestos.length], u = ((t + i * 0.37) % 1.6) / 1.6;
-      const baja = Math.min(1, u / 0.42), bote = u > 0.42 && u < 0.55 ? Math.sin((u - 0.42) / 0.13 * Math.PI) * 0.5 : 0;
-      const s = u < 0.85 ? 1 : Math.max(0.001, 1 - (u - 0.85) / 0.15);
-      _v.set(o.x + Math.sin(i * 1.7) * 1.4, o.y + 0.3 + 16 * (1 - baja * baja) + bote, o.z + Math.cos(i * 2.3) * 1.4);
-      _m.compose(_v, _q.setFromAxisAngle(_eje, (i % 2) * Math.PI / 2), _s.set(s, s, s)); cae.setMatrixAt(i, _m);
-    }
-    cae.instanceMatrix.needsUpdate = true;
   }
 }

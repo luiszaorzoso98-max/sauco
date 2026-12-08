@@ -1,7 +1,7 @@
 // Visor 3D: maqueta de la promoción que se colorea con el avance de cada capítulo.
 // Usa THREE, OrbitControls, BufferGeometryUtils y RoomEnvironment (vendor/, cargados como scripts clásicos).
 import { C, PARCELA, NIVELES, CAPS, ENTORNO, PLANTAS, fachada, desplazar, POR_CLAVE, PISCINA, SITIO, NUCLEOS, YCUB } from './modelo.js';
-import { crearMundos, animarMundos, obreroMago } from './mundos.js?v=0.9.49';
+import { crearMundos, animarMundos, obreroMago } from './mundos.js?v=0.9.50';
 
 const T = window.THREE;
 const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -13,7 +13,7 @@ const P = (x, y, z) => new T.Vector3(x - C, y, z - C);
 // Estilos de maqueta. Hiperrealista usa los colores reales; Simpson y Lego, un color por capítulo; Magia, los reales al anochecer.
 export const ESTILOS = {
   // Hiperrealista: solo lo que ya está construido, sol duro, reflejos y sombras marcadas
-  hiper:    { nombre: 'Hiperrealista', cielo: 0.12, sol: 0.62, exposicion: 1.05, entorno: 0.18, terreno: 0x8F9684, tierra: [0x8A6C47, 0x987950],
+  hiper:    { nombre: 'Estándar', cielo: 0.12, sol: 0.62, exposicion: 1.05, entorno: 0.18, terreno: 0x8F9684, tierra: [0x8A6C47, 0x987950],
               arista: '#8E968F', opArista: 0, opAristaHecho: 0, fantasma: [0xF4F6F8, 0], opInst: 0, fov: 30, calle: true, plano: false },
   // Simpson: dibujo animado, cielo azul con nubes, colores planos y contorno marcado; los obreros, amarillos; alrededor, un barrio de casitas (mundos.js)
   simpson:  { nombre: 'Simpson', cielo: 0.3, sol: 0.95, exposicion: 1, entorno: 0.04, terreno: 0x6CC24A, tierra: [0xC98A4B, 0xD69A58],
@@ -29,7 +29,7 @@ export const ESTILOS = {
               suelos: { asfalto: 0x6C6E68, acera: 0xA0A5A9, cesped: 0x58AB41 } },
   // Magia: anochecer violeta entre colinas, un castillo a lo lejos, gente volando en escoba y chispas doradas; sin ciudad:
   // bosque, lago, camino de faroles y velas flotando sobre la obra (mundos.js); los obreros, magos
-  magia:    { nombre: 'Magia', cielo: 0.55, sol: 0.55, exposicion: 0.72, entorno: 0.08, terreno: 0x2C4630, tierra: [0x5A4632, 0x66503A],
+  magia:    { nombre: 'Harry Potter', cielo: 0.55, sol: 0.55, exposicion: 0.72, entorno: 0.08, terreno: 0x2C4630, tierra: [0x5A4632, 0x66503A],
               arista: '#E8D9A8', opArista: 0.3, opAristaHecho: 0, fantasma: [0xFFE7A8, 0.1], opInst: 0.2, fov: 30, bruma: 0x3B2F5C, mundo: 'magia', mago: true,
               colorSol: 0xFFA25C, colorCielo: [0x8C78D8, 0x241B33], lucesSiempre: true, escobas: true, colinas: true,
               suelos: { asfalto: 0x34303F, acera: 0x5E5668, cesped: 0x355E37 } },
