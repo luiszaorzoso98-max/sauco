@@ -1,7 +1,7 @@
 // Visor 3D: maqueta de la promoción que se colorea con el avance de cada capítulo.
 // Usa THREE, OrbitControls, BufferGeometryUtils y RoomEnvironment (vendor/, cargados como scripts clásicos).
 import { C, PARCELA, NIVELES, CAPS, ENTORNO, PLANTAS, fachada, desplazar, POR_CLAVE, PISCINA, SITIO, NUCLEOS, YCUB } from './modelo.js';
-import { crearMundos, animarMundos, obreroMago } from './mundos.js?v=0.9.50';
+import { crearMundos, animarMundos, obreroMago } from './mundos.js?v=0.9.51';
 
 const T = window.THREE;
 const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -33,6 +33,12 @@ export const ESTILOS = {
               arista: '#E8D9A8', opArista: 0.3, opAristaHecho: 0, fantasma: [0xFFE7A8, 0.1], opInst: 0.2, fov: 30, bruma: 0x3B2F5C, mundo: 'magia', mago: true,
               colorSol: 0xFFA25C, colorCielo: [0x8C78D8, 0x241B33], lucesSiempre: true, escobas: true, colinas: true,
               suelos: { asfalto: 0x34303F, acera: 0x5E5668, cesped: 0x355E37 } },
+  // Juego de Tronos: invierno en el Norte, el Muro de hielo al fondo con el Castillo Negro, dragones, nieve, un arciano,
+  // el Trono de Hierro, estandartes de las casas y braseros (mundos.js)
+  tronos:   { nombre: 'Juego de Tronos', cielo: 0.5, sol: 0.72, exposicion: 0.84, entorno: 0.14, terreno: 0xCBD5DE, tierra: [0x6B5B4A, 0x7A6955],
+              arista: '#2C3238', opArista: 0.2, opAristaHecho: 0, fantasma: [0xEAF2F8, 0.1], opInst: 0.2, fov: 30, bruma: 0x8C9FB2, mundo: 'tronos',
+              colorSol: 0xE6EEF7, colorCielo: [0xDCE6F0, 0x5E6A76],
+              suelos: { asfalto: 0x5E5A55, acera: 0xAEB8C0, cesped: 0xD4DDE4 } },
 };
 Object.values(ESTILOS).forEach(e => { if (e.paleta) e.paleta = e.paleta.map(c => new T.Color(c)); });
 const AGUA_DIBUJO = new T.Color('#19B5F0');

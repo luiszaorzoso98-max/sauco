@@ -1,9 +1,9 @@
 // Sauco · app de seguimiento de obra. Pantallas, navegación y datos.
 import { CAPS, BLOQUES, POR_CLAVE, NIVELES, NOMBRE_NIVEL } from './modelo.js';
-import { Visor } from './visor.js?v=0.9.50';
-import { barrio, salirBarrio } from './barrio.js?v=0.9.50';
-import { casa, miCasa } from './casa.js?v=0.9.50';
-import { cerrarArranque } from './intro.js?v=0.9.50';
+import { Visor } from './visor.js?v=0.9.51';
+import { barrio, salirBarrio } from './barrio.js?v=0.9.51';
+import { casa, miCasa } from './casa.js?v=0.9.51';
+import { cerrarArranque } from './intro.js?v=0.9.51';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -732,7 +732,7 @@ function moverSimulador(v) {
   });
 }
 // ---------- Estilo de la maqueta (prueba para elegir) ----------
-const NOMBRE_ESTILO = { hiper: 'Estándar: la obra tal cual', simpson: 'Simpson: la obra en dibujos animados', lego: 'Lego: la obra con piezas de plástico', magia: 'Harry Potter: escobas, castillo y un coche que vuela' };
+const NOMBRE_ESTILO = { hiper: 'Estándar: la obra tal cual', simpson: 'Simpson: la obra en dibujos animados', lego: 'Lego: la obra con piezas de plástico', magia: 'Harry Potter: escobas, castillo y un coche que vuela', tronos: 'Juego de Tronos: el Muro, dragones y nieve' };
 function ponerEstilo(nombre, avisar = true) {
   if (!NOMBRE_ESTILO[nombre]) nombre = 'hiper';
   if (avisar) aviso(NOMBRE_ESTILO[nombre]);

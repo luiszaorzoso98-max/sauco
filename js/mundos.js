@@ -236,6 +236,128 @@ function mundoMagia() {
   return { g, velas, brillo, coche };
 }
 
+// ---------- Juego de Tronos: el Muro de hielo con el Castillo Negro, dragones, nieve, un arciano, el Trono de Hierro y estandartes ----------
+function halo(color) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), rg = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  rg.addColorStop(0, 'rgba(255,240,200,1)'); rg.addColorStop(0.3, color); rg.addColorStop(1, 'rgba(255,80,20,0)'); x.fillStyle = rg; x.fillRect(0, 0, 64, 64);
+  return new T.CanvasTexture(cv);
+}
+function dragon(cuerpo, ala, fuego) {
+  const d = new T.Group(), hueso = '#E8DCC0';
+  const partes = [
+    teñir(new T.SphereGeometry(1, 14, 10).scale(5, 1.9, 2.1), cuerpo),
+    teñir(new T.CylinderGeometry(0.7, 1.2, 5, 8).rotateZ(-1.2).translate(6.2, 1.6, 0), cuerpo),
+    teñir(new T.ConeGeometry(0.95, 3.4, 8).rotateZ(-Math.PI / 2).translate(9.8, 2.8, 0), cuerpo),
+    teñir(new T.ConeGeometry(1.4, 11, 8).rotateZ(Math.PI / 2).translate(-9.5, -0.3, 0), cuerpo),
+    ...[0.45, -0.45].map(z => teñir(new T.ConeGeometry(0.2, 1.3, 5).rotateZ(Math.PI / 2.4).translate(8.6, 3.8, z), hueso)),
+    ...[0, 1, 2, 3, 4, 5].map(k => teñir(new T.ConeGeometry(0.35, 1.2, 5).translate(4 - k * 2, 2.1 - k * 0.12, 0), hueso)),
+    ...[[2, 1.1], [2, -1.1], [-2.4, 1.1], [-2.4, -1.1]].map(([x, z]) => teñir(new T.CylinderGeometry(0.35, 0.25, 2, 6).translate(x, -2, z), cuerpo)),
+  ];
+  d.add(malla(unir(partes), matColor({ roughness: 0.6 })));
+  // Alas de membrana: cuatro picos con su hueso delante; la izquierda es la misma en espejo
+  const geo = new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array([
+    3, 0, 0, -3, 0, 0, -7, 0, 15,  3, 0, 0, -7, 0, 15, 0, 0, 18,  3, 0, 0, 0, 0, 18, 5, 0, 10]), 3));
+  geo.computeVertexNormals();
+  const mAla = new T.MeshStandardMaterial({ color: ala, roughness: 0.75, side: T.DoubleSide });
+  const brazo = new T.MeshStandardMaterial({ color: cuerpo, roughness: 0.6 });
+  const alas = [1, -1].map(lado => {
+    const a = new T.Group(); a.position.set(1, 1.1, 1.3 * lado);
+    const m = new T.Mesh(geo, mAla); m.castShadow = true; m.scale.z = lado; a.add(m);
+    const b = new T.Mesh(new T.CylinderGeometry(0.22, 0.32, 18, 6).rotateX(Math.PI / 2).translate(0, 0, 9), brazo); b.rotation.y = -0.17 * lado; b.scale.z = lado; a.add(b);
+    d.add(a); return a;
+  });
+  d.userData.alas = alas;
+  if (fuego) {
+    const llama = new T.Mesh(new T.ConeGeometry(2.6, 16, 12, 1, true).rotateZ(Math.PI / 2).translate(19.5, 2.6, 0),
+      new T.MeshBasicMaterial({ color: 0xFF7A1A, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false }));
+    d.add(llama); d.userData.llama = llama;
+  }
+  d.scale.setScalar(1.5);
+  return d;
+}
+function mundoTronos() {
+  const r = azar(11), g = new T.Group(), partes = [];
+  const arciano = [-84, 34], trono = [92, 70], muroZ = -240;
+  // Patio de piedra embarrada alrededor de la parcela
+  const forma = new T.Shape([[-58, -58], [58, -58], [58, 58], [-58, 58]].map(([x, z]) => new T.Vector2(x, z)));
+  forma.holes.push(new T.Path(PARCELA.map(([x, z]) => new T.Vector2(x - C, -(z - C))).reverse()));
+  const patio = new T.Mesh(new T.ShapeGeometry(forma), new T.MeshStandardMaterial({ color: 0x7E7A76, roughness: 0.95 }));
+  patio.rotation.x = -Math.PI / 2; patio.position.y = 0.03; patio.receiveShadow = true; g.add(patio);
+  // El Muro: hielo azulado a trozos, con nieve arriba
+  const muro = [];
+  for (let x = -1300; x < 1300; x += 64) {
+    const h = 118 + r() * 20, z = muroZ + (r() - 0.5) * 6;
+    muro.push(caja(66, h * 0.5, 34, x, h * 0.25, z, '#5F87A6'), caja(65, h * 0.5, 32, x, h * 0.75, z + 0.5, '#9CC2DB'), caja(66, 3, 34, x, h + 1.5, z, '#F2F7FA'));
+  }
+  g.add(malla(unir(muro), matColor({ roughness: 0.3, metalness: 0.05 }), false));
+  // El Castillo Negro al pie del Muro, con la escalera de madera en zigzag
+  const cx = -40, cz = muroZ + 40, piedra = '#3A393B', teja = '#26262A';
+  partes.push(caja(44, 20, 24, cx, 10, cz, piedra), caja(20, 12, 16, cx + 34, 6, cz + 6, piedra), caja(14, 8, 12, cx - 30, 4, cz + 10, '#4A4644'));
+  [[-22, -12], [22, -12], [-22, 12], [22, 12]].forEach(([x, z]) => partes.push(teñir(new T.CylinderGeometry(5, 5.4, 32, 10).translate(cx + x, 16, cz + z), piedra), teñir(new T.ConeGeometry(6.6, 9, 10).translate(cx + x, 36.5, cz + z), teja)));
+  for (let k = 0; k < 10; k++) {
+    const y = k * 12.5, dir = k % 2 ? -1 : 1, x0 = cx - 18, a = Math.atan2(12.5, 32);
+    partes.push(mover(teñir(new T.BoxGeometry(34, 0.8, 3.2), '#6B4A2E').rotateZ(dir * a), x0, y + 6.25, muroZ + 18.5));
+    partes.push(caja(5, 0.8, 4, x0 + dir * 18, y + 12.5, muroZ + 18.5, '#5A3E26'));
+  }
+  // Arciano: tronco blanco retorcido y copa roja
+  const [ax, az] = arciano;
+  partes.push(teñir(new T.CylinderGeometry(1.4, 2.4, 14, 8).translate(ax, 7, az), '#ECE6DA'),
+    mover(teñir(new T.CylinderGeometry(0.6, 1, 8, 6).rotateZ(-0.7), '#ECE6DA'), ax + 2.6, 15, az),
+    mover(teñir(new T.CylinderGeometry(0.6, 1, 8, 6).rotateZ(0.8), '#ECE6DA'), ax - 2.6, 15, az + 0.5),
+    caja(0.9, 0.5, 0.3, ax - 0.5, 8.6, az + 1.95, '#7A1A12'), caja(0.9, 0.5, 0.3, ax + 0.6, 8.6, az + 1.95, '#7A1A12'), caja(1.4, 0.4, 0.3, ax, 7, az + 2.05, '#7A1A12'));
+  [[0, 19, 0, 7], [5, 18, 2, 5], [-5, 18, -1, 5.4], [1, 22, -3, 4.6], [-2, 17, 4, 4.4]].forEach(([x, y, z, s], i) =>
+    partes.push(teñir(new T.IcosahedronGeometry(s, 0).translate(ax + x, y, az + z), i % 2 ? '#B3261E' : '#C8402C')));
+  // El Trono de Hierro sobre su escalinata, de espadas fundidas
+  const [tx, tz] = trono, espadas = [caja(16, 1.6, 14, 0, 0.8, 0, '#55595E'), caja(12, 1.6, 10, 0, 2.4, -1, '#5E6267'), caja(7, 3.4, 6, 0, 4.9, -1, '#3A3D42'), caja(7, 13, 1.4, 0, 9, -3.6, '#33363B')];
+  for (let k = 0; k < 46; k++) {
+    const l = 7 + r() * 9, ang = (r() - 0.5) * 1.9, px = (r() - 0.5) * 7;
+    espadas.push(mover(teñir(new T.BoxGeometry(0.32, l, 0.7).translate(0, l / 2, 0).rotateZ(ang), r() < 0.5 ? '#8E949A' : '#6F757B'), px, 6 + r() * 4, -4.4 - r() * 1.6));
+  }
+  for (let k = 0; k < 8; k++) espadas.push(mover(teñir(new T.BoxGeometry(0.3, 4, 0.6).rotateZ(Math.PI / 2 + (r() - 0.5) * 0.6), '#8E949A'), (k < 4 ? -3.8 : 3.8), 6.8, -1 - (k % 4) * 1.2));
+  partes.push(mover(unir(espadas).scale(1.5, 1.5, 1.5), tx, 0, tz, Math.atan2(-tx, -tz)));
+  // Estandartes de las grandes casas alrededor del patio
+  const casas = [['#8A939B', '#F2F2F2'], ['#9B1B1B', '#E2B43C'], ['#151515', '#C0261E'], ['#1F2A30', '#C9A646'], ['#2E6B34', '#E2B43C'], ['#E2B43C', '#151515'], ['#2B4C8C', '#D9D9D9'], ['#6B1F4A', '#D9D9D9']];
+  casas.forEach(([fondo, emblema], i) => {
+    const a = i / casas.length * Math.PI * 2 + 0.39, x = Math.cos(a) * 67, z = Math.sin(a) * 67, giro = -a + Math.PI / 2;
+    partes.push(teñir(new T.CylinderGeometry(0.22, 0.28, 14, 6).translate(x, 7, z), '#3A2B1E'), mover(teñir(new T.BoxGeometry(4.6, 0.3, 0.3), '#3A2B1E'), x, 13.6, z, giro));
+    partes.push(mover(teñir(new T.BoxGeometry(4, 6.4, 0.2).translate(0, 10.2, 0.25), fondo), x, 0, z, giro), mover(teñir(new T.BoxGeometry(1.8, 1.8, 0.24).rotateZ(Math.PI / 4).translate(0, 10.6, 0.3), emblema), x, 0, z, giro));
+  });
+  // Braseros encendidos
+  const fuegos = [];
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2, x = Math.cos(a) * 61, z = Math.sin(a) * 61;
+    partes.push(teñir(new T.CylinderGeometry(0.25, 0.5, 3, 6).translate(x, 1.5, z), '#2A2A2A'), teñir(new T.CylinderGeometry(1.6, 0.9, 1.4, 10).translate(x, 3.6, z), '#2A2A2A'));
+    fuegos.push(x, 4.8, z);
+  }
+  // Pinos nevados, sin pisar el Muro, el arciano ni el trono
+  const pino = unir([teñir(new T.CylinderGeometry(0.35, 0.5, 3, 6).translate(0, 1.5, 0), '#3B2A22'),
+    teñir(new T.ConeGeometry(3.6, 6, 7).translate(0, 5, 0), '#1E3A30'), teñir(new T.ConeGeometry(2.8, 5, 7).translate(0, 8, 0), '#244536'),
+    teñir(new T.ConeGeometry(1.8, 4, 7).translate(0, 10.8, 0), '#F2F6F8'), teñir(new T.ConeGeometry(2.9, 1.2, 7).translate(0, 7.3, 0), '#E8EEF2')]);
+  const pinos = [];
+  for (let i = 0; pinos.length < 160 && i < 3000; i++) {
+    const a = r() * Math.PI * 2, d = 78 + r() * 250, x = Math.cos(a) * d, z = Math.sin(a) * d;
+    if (z < muroZ + 62 || Math.hypot(x - ax, z - az) < 16 || Math.hypot(x - tx, z - tz) < 22) continue;
+    pinos.push([x, z, 0.8 + r() * 0.9, r() * 6]);
+  }
+  const bosque = new T.InstancedMesh(pino, matColor({ roughness: 1 }), pinos.length), m = new T.Matrix4(), q = new T.Quaternion(), eje = new T.Vector3(0, 1, 0);
+  pinos.forEach(([x, z, s, giro], i) => { q.setFromAxisAngle(eje, giro); m.compose(new T.Vector3(x, 0, z), q, new T.Vector3(s, s * (0.9 + (i % 4) * 0.12), s)); bosque.setMatrixAt(i, m); });
+  bosque.castShadow = true; bosque.receiveShadow = true; g.add(bosque);
+  g.add(malla(unir(partes), matColor({ roughness: 0.85 })));
+  const brasas = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(fuegos), 3)),
+    new T.PointsMaterial({ map: halo('rgba(255,140,40,0.7)'), color: 0xffffff, size: 9, transparent: true, opacity: 0.95, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
+  g.add(brasas);
+  // Nieve que cae despacio
+  const NN = 1400, base = new Float32Array(NN * 3);
+  for (let i = 0; i < NN; i++) { base[i * 3] = (r() - 0.5) * 520; base[i * 3 + 1] = r() * 180; base[i * 3 + 2] = (r() - 0.5) * 520; }
+  const nieve = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(base.slice(), 3)),
+    new T.PointsMaterial({ color: 0xffffff, size: 2.4, sizeAttenuation: false, transparent: true, opacity: 0.85, depthWrite: false }));
+  nieve.userData.base = base; nieve.frustumCulled = false; g.add(nieve);
+  // Tres dragones: negro y rojo (el que echa fuego), verde y bronce, y crema y oro
+  const dragones = [dragon('#1D1A1C', '#7A1E16', true), dragon('#2F4A2A', '#8C6A2A'), dragon('#D8CDB4', '#B08A5A')];
+  dragones.forEach(d => g.add(d));
+  return { g, dragones, nieve, brasas };
+}
+
 // Obrero con túnica, sombrero de punta y varita para Magia (misma altura que el obrero normal)
 export function obreroMago() {
   return unir([
@@ -249,10 +371,11 @@ export function obreroMago() {
 }
 
 export function crearMundos() {
-  return { simpson: mundoSimpson(), lego: mundoLego(), magia: mundoMagia() };
+  return { simpson: mundoSimpson(), lego: mundoLego(), magia: mundoMagia(), tronos: mundoTronos() };
 }
 
-// Mueve lo que vive en el mundo visible: el humo y el dirigible de Simpson, las velas y el coche volador de Harry Potter
+// Mueve lo que vive en el mundo visible: el humo y el dirigible de Simpson, las velas y el coche volador de Harry Potter,
+// y los dragones, la nieve y los braseros de Juego de Tronos
 const _m = new T.Matrix4(), _q = new T.Quaternion(), _v = new T.Vector3(), _s = new T.Vector3(), _eje = new T.Vector3(0, 1, 0);
 export function animarMundos(M, nombre, t, puestos = []) {
   if (nombre === 'simpson') {
@@ -278,5 +401,23 @@ export function animarMundos(M, nombre, t, puestos = []) {
     c.position.set(Math.cos(a) * 118, 44 + Math.sin(t * 0.7) * 5, Math.sin(a) * 118 - 20);
     c.rotation.set(0, Math.atan2(-vz, vx), 0); c.rotateX(-0.18); c.rotateZ(Math.sin(t * 0.7) * 0.06);
     brillo.material.opacity = 0.8 + 0.15 * Math.sin(t * 3.1);
+  } else if (nombre === 'tronos') {
+    const { dragones, nieve, brasas } = M.tronos;
+    // Cada dragón da su vuelta a su altura, batiendo las alas y ladeándose hacia dentro
+    dragones.forEach((d, i) => {
+      const sentido = i === 1 ? -1 : 1, R = 135 + i * 42, a = sentido * t * (0.12 - i * 0.02) + i * 2.1;
+      const vx = -Math.sin(a) * sentido, vz = Math.cos(a) * sentido;
+      d.position.set(Math.cos(a) * R, 62 + i * 16 + Math.sin(t * 0.6 + i) * 6, Math.sin(a) * R - 30);
+      d.rotation.set(0, Math.atan2(-vz, vx), 0); d.rotateX(-0.22 * sentido);
+      const w = Math.sin(t * 2.4 + i * 1.7) * 0.6 + 0.1; d.userData.alas[0].rotation.x = -w; d.userData.alas[1].rotation.x = w;
+      if (d.userData.llama) { const f = Math.max(0, Math.sin(t * 0.45)); d.userData.llama.material.opacity = Math.pow(f, 6) * 0.85; d.userData.llama.scale.set(1, 0.8 + 0.25 * Math.sin(t * 17), 0.8 + 0.25 * Math.cos(t * 13)); }
+    });
+    const b = nieve.userData.base, p = nieve.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const y = ((b[i * 3 + 1] - t * 7) % 180 + 180) % 180;
+      p.setXYZ(i, b[i * 3] + Math.sin(t * 0.5 + i) * 3, y, b[i * 3 + 2] + Math.cos(t * 0.4 + i * 1.3) * 3);
+    }
+    p.needsUpdate = true;
+    brasas.material.size = 9 + Math.sin(t * 9) * 0.8 + Math.sin(t * 23) * 0.5;
   }
 }

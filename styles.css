@@ -751,7 +751,7 @@ body.limpia .maqueta-der #ampliar { background: var(--vidrio); -webkit-backdrop-
 .menu-fila.marca[aria-pressed="true"]::after { background: var(--dorado) radial-gradient(circle at 24px 10px, #fff 7px, transparent 7.5px); }
 #momento svg { display: none; }
 .menu-tit { margin: 8px 12px 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texto-2); }
-.muestras { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding-bottom: 2px; }
+.muestras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding-bottom: 2px; }
 .muestras button { display: grid; justify-items: center; gap: 6px; padding: 8px 0 7px; border-radius: 16px; font-size: 10.5px; font-weight: 650; line-height: 1; color: var(--texto-2); background: none; transition: transform 160ms ease-out, color 160ms ease-out; }
 .muestras button:active { transform: scale(0.94); }
 .muestras i { width: 38px; height: 38px; border-radius: 99px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); transition: box-shadow 180ms ease-out; }
@@ -792,8 +792,10 @@ body.en-obra #aviso.ver { opacity: 1; transform: translate(-50%, 0); }
 .muestras [data-estilo="simpson"] i { background: radial-gradient(circle at 34% 30%, #fff 0 9%, transparent 10%), linear-gradient(180deg, #5BB8F5 0 46%, #FED90F 46%); box-shadow: inset 0 0 0 1.5px #2A1E12; }
 .muestras [data-estilo="lego"] i { background: radial-gradient(circle at 46% 46%, #E8402C 0 25%, #8F1206 27% 30%, transparent 31%), #C91A09; }
 .muestras [data-estilo="magia"] i { background: radial-gradient(circle at 70% 28%, #FFF3C4 0 9%, transparent 10%), radial-gradient(circle at 30% 62%, #FFD27A 0 3%, transparent 4%), linear-gradient(180deg, #1E1538 0%, #5B3F7A 58%, #E89A6A 100%); }
+.muestras [data-estilo="tronos"] i { background: radial-gradient(ellipse 22% 9% at 38% 30%, #1D1A1C 60%, transparent 64%), linear-gradient(180deg, #5E7286 0 34%, #BFD8E8 34% 62%, #EEF3F6 62%); }
 .maqueta[data-estilo="simpson"] { background: linear-gradient(180deg, #4FB2F4 0%, #9ED8FF 58%, #DDF2FF 100%); }
 .maqueta[data-estilo="lego"] { background: linear-gradient(180deg, #7CC4FF 0%, #BFE6FF 55%, #EAF6FF 100%); }
+.maqueta[data-estilo="tronos"] { background: linear-gradient(180deg, #4A5D70 0%, #7F94A8 50%, #B9C7D3 100%); }
 .maqueta[data-estilo="magia"] {
   background: linear-gradient(180deg, #1A1233 0%, #3E2C63 45%, #8A5A86 78%, #E39A6E 100%);
   --vidrio: rgba(30, 22, 56, 0.58); --texto: #F5F0FF; --texto-2: #C4B8E4; --fondo: #1A1233; --relleno: rgba(255, 255, 255, 0.1);
