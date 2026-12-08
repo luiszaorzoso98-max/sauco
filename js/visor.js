@@ -1017,6 +1017,8 @@ export class Visor {
     this._presencia(0); this.sucio = true;
   }
   rodaje(si) { this.rodando = si; if (!si) this.pintar(); }
+  // Deja la maqueta quieta un momento para que las animaciones de la interfaz tengan todo el fotograma
+  pausa(ms) { this._hasta = Math.max(this._hasta || 0, performance.now() + ms); }
   _anima(fn, dur, t0, id) {
     this.animaciones.forEach(a => { if (a.id === id) this.animaciones.delete(a); });
     if (!dur) { fn(1); return; }
@@ -1025,6 +1027,7 @@ export class Visor {
   _bucle(ahora) {
     requestAnimationFrame(this._bucle);
     if (document.hidden) return;
+    if (ahora < (this._hasta || 0)) { this._tPres = ahora; return; }
     this.animaciones.forEach(a => {
       const t = Math.min(1, (ahora - a.t0) / a.dur); a.fn(t);
       if (t >= 1) this.animaciones.delete(a);

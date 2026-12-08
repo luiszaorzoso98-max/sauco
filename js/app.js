@@ -133,7 +133,7 @@ function montarDias(caja) {
   caja.addEventListener('click', e => {
     if (e.target.closest('[data-cerrar]')) return menu(null);
     const b = e.target.closest('[data-medida]');
-    if (b && b.dataset.medida !== estado.medida) { estado.medida = b.dataset.medida; dibujarDias('cambia'); }
+    if (b && b.dataset.medida !== estado.medida) { estado.medida = b.dataset.medida; visor?.pausa(760); dibujarDias('cambia'); }
   });
 }
 function pintarDias(n, sim) {
@@ -151,8 +151,8 @@ function rodar(el, texto, sube, animar) {
   el.setAttribute('aria-label', texto);
   if (!animar || reducido || !vivos().length) { el.innerHTML = [...texto].map(c => `<span class="dg" data-c="${c}"><i>${c}</i></span>`).join(''); return; }
   const dir = sube ? 1 : -1, viejos = vivos().reverse(), nuevos = [...texto].reverse();
-  const entra = (i, d) => i.animate([{ transform: `translateY(${0.45 * dir}em)`, opacity: 0, filter: 'blur(5px)' }, { transform: 'none', opacity: 1, filter: 'blur(0px)' }], { duration: 460, delay: d, easing: EASE_SALE, fill: 'backwards' });
-  const sale = (i, d) => { i.classList.add('fuera'); i.animate([{ transform: 'none', opacity: 1, filter: 'blur(0px)' }, { transform: `translateY(${-0.45 * dir}em)`, opacity: 0, filter: 'blur(5px)' }], { duration: 280, delay: d, easing: EASE_SALE, fill: 'forwards' }).onfinish = () => i.remove(); };
+  const entra = (i, d) => i.animate([{ transform: `translateY(${0.45 * dir}em)`, opacity: 0, filter: 'blur(2px)' }, { transform: 'none', opacity: 1, filter: 'blur(0px)' }], { duration: 460, delay: d, easing: EASE_SALE, fill: 'backwards' });
+  const sale = (i, d) => { i.classList.add('fuera'); i.animate([{ transform: 'none', opacity: 1, filter: 'blur(0px)' }, { transform: `translateY(${-0.45 * dir}em)`, opacity: 0, filter: 'blur(2px)' }], { duration: 280, delay: d, easing: EASE_SALE, fill: 'forwards' }).onfinish = () => i.remove(); };
   let k = 0;
   for (let p = 0; p < Math.max(viejos.length, nuevos.length); p++) {
     const hueco = viejos[p], c = nuevos[p];
@@ -178,9 +178,9 @@ function relevo(el, txt, animar) {
   el.dataset.t = txt;
   el.getAnimations().forEach(a => a.cancel());
   if (!animar || reducido || !el.textContent) { el.textContent = txt; return; }
-  el.animate([{ opacity: 1, filter: 'blur(0px)', transform: 'none' }, { opacity: 0, filter: 'blur(4px)', transform: 'translateY(-3px)' }], { duration: 130, easing: 'ease-out', fill: 'forwards' }).onfinish = () => {
+  el.animate([{ opacity: 1, filter: 'blur(0px)', transform: 'none' }, { opacity: 0, filter: 'blur(2px)', transform: 'translateY(-3px)' }], { duration: 130, easing: 'ease-out', fill: 'forwards' }).onfinish = () => {
     el.getAnimations().forEach(a => a.cancel()); el.textContent = txt;
-    el.animate([{ opacity: 0, filter: 'blur(4px)', transform: 'translateY(3px)' }, { opacity: 1, filter: 'blur(0px)', transform: 'none' }], { duration: 300, easing: EASE_SALE });
+    el.animate([{ opacity: 0, filter: 'blur(2px)', transform: 'translateY(3px)' }, { opacity: 1, filter: 'blur(0px)', transform: 'none' }], { duration: 300, easing: EASE_SALE });
   };
 }
 // La tira de puntos: toda la obra en la unidad elegida. Huecos lo que ya pasó, llenos lo que falta, y en naranja el de ahora.
@@ -214,13 +214,8 @@ function dibujarDias(modo) {
 }
 // Coloca el panel justo sobre la píldora y calcula el recorte que lo deja del tamaño de la píldora
 function medirDias() {
-  const p = $('#menu-dias'), pill = $('#llaves'), base = p.offsetParent.getBoundingClientRect(), tapa = pill.offsetParent.getBoundingClientRect();
-  const x = tapa.left - base.left + pill.offsetLeft, y = tapa.top - base.top + pill.offsetTop, w = pill.offsetWidth, h = pill.offsetHeight;
-  p.style.top = `${y}px`; p.style.right = `${base.width - x - w}px`;
-  p.style.setProperty('--pill-w', `${w}px`); p.style.setProperty('--pill-h', `${h}px`);
-  const W = p.offsetWidth, H = p.offsetHeight;
-  p.style.setProperty('--cerrado', `inset(0px 0px ${H - h}px ${W - w}px round ${h / 2}px)`);
-  p.style.setProperty('--sombra-t', `translate(${W - w}px, 0px) scale(${(w / W).toFixed(4)}, ${(h / H).toFixed(4)})`);
+  const p = $('#menu-dias'), pill = $('#llaves'), base = p.offsetParent.getBoundingClientRect(), r = pill.getBoundingClientRect();
+  p.style.top = `${r.bottom - base.top + 10}px`; p.style.right = `${base.right - r.right}px`;
 }
 
 // El avance general sube contando, al ritmo de la maqueta.
@@ -588,7 +583,7 @@ function ir(p, opciones = {}) {
   estado.pantalla = p;
   $$('.barra button').forEach(b => { if (b.dataset.ir === p) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   $('.barra').classList.remove('oculta');
-  gota(p);
+  gota(p); visor?.pausa(460);
   // La barra responde ya; la pantalla nueva se pinta en el fotograma siguiente para que el trabajo pesado
   // no frene el arranque de la gota
   cancelAnimationFrame(ir.id);
@@ -711,10 +706,11 @@ function simular(activar) {
 // Menús de las esquinas: se abre uno cada vez; sin nombre, se cierran todos
 function menu(id) {
   const dias = $('#menu-dias'), estaba = dias.classList.contains('abierto');
+  if (id === 'menu-dias' || estaba) visor?.pausa(480);
   if (id === 'menu-dias' && !estaba) {
     // Se prepara cerrado, sin transición, sobre la píldora; en el siguiente cambio de clase crece desde ahí
     dias.classList.add('fijo'); dibujarDias('abre'); medirDias(); void dias.offsetWidth; dias.classList.remove('fijo');
-  } else if (estaba && id !== 'menu-dias') medirDias();
+  }
   $$('.menu').forEach(m => { const si = m.id === id; m.classList.toggle('abierto', si); m.inert = !si; });
   $$('[data-menu]').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.menu === id)));
 }

@@ -1554,3 +1554,37 @@ body.en-sim .menu.der { bottom: calc(max(var(--sal), 20px) + 216px); }
 }
 .barra button.principal:active svg, .barra.toca button.principal.sobre svg { transform: scale(0.93); }
 @media (prefers-reduced-motion: reduce) { .gota, .gota::before { transition-duration: 0s !important; } }
+
+/* =====================================================================
+   v0.9.37 · Días: se despliega bajo la píldora sin tapar la cabecera, y todo lo que se
+   mueve es transform u opacidad (sin recortes ni vidrio animado, que en Safari se atascan)
+   ===================================================================== */
+#llaves.dias-c, #llaves.dias-c[aria-expanded="true"] { opacity: 1; transition: transform 160ms var(--sale), background-color 200ms ease-out, box-shadow 200ms ease-out; }
+#llaves.dias-c[aria-expanded="true"] { background: var(--tarjeta-solida); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--dorado) 70%, transparent), 0 6px 16px rgba(24, 30, 20, 0.16); }
+
+#menu-dias { opacity: 0; visibility: hidden; pointer-events: none; transform-origin: calc(100% - 33px) -10px;
+  transform: translate3d(0, -6px, 0) scale(0.94); will-change: transform, opacity;
+  transition: opacity 160ms ease-out, transform 200ms cubic-bezier(0.23, 1, 0.32, 1), visibility 0s linear 200ms; }
+#menu-dias.abierto { opacity: 1; visibility: visible; pointer-events: auto; transform: none;
+  transition: opacity 200ms ease-out, transform 360ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s; }
+
+.dias-sombra, .dias-chip { display: none !important; }
+.dias-caja { clip-path: none !important; transition: none !important; padding: 4px 16px 14px;
+  background: color-mix(in srgb, var(--tarjeta-solida) 97%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 18px 40px rgba(24, 30, 20, 0.18), 0 3px 10px rgba(24, 30, 20, 0.06); }
+.dias-cab { height: auto; padding: 12px 0 0; }
+
+/* El contenido entra en cascada, solo con opacidad y desplazamiento */
+#menu-dias .dc { filter: none !important; transform: translate3d(0, 6px, 0); transition: opacity 100ms ease-out, transform 100ms ease-out; }
+#menu-dias.abierto .dc { transform: none; --t: calc(60ms + var(--o) * 35ms);
+  transition: opacity 260ms ease-out var(--t), transform 380ms cubic-bezier(0.23, 1, 0.32, 1) var(--t); }
+
+/* Puntos: solo opacidad, escala y color; el aro de "ya pasado" no se anima */
+.dias-pts i { transition: opacity 220ms ease-out var(--d, 0ms), transform 360ms cubic-bezier(0.23, 1, 0.32, 1) var(--d, 0ms),
+  background-color 220ms ease-out var(--d, 0ms), border-radius 260ms ease-out var(--d, 0ms); }
+.dias-pts { transition: height 360ms cubic-bezier(0.32, 0.72, 0, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  #menu-dias, #menu-dias.abierto { transform: none; }
+  #menu-dias .dc, #menu-dias.abierto .dc { transform: none; transition-property: opacity; }
+}
