@@ -1,6 +1,6 @@
 // Servicio de trabajo: guarda la app en el dispositivo para que funcione sin conexión.
 // Al publicar una versión nueva (o un informe nuevo), cambia VERSION para que los móviles se actualicen.
-const VERSION = 'sauco-0.9.34';
+const VERSION = 'sauco-0.9.35';
 const ARCHIVOS = [
   './', './index.html', './styles.css', './manifest.webmanifest', './plano_pb.jpg',
   './js/app.js', './js/modelo.js', './js/visor.js',

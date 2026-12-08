@@ -1000,18 +1000,6 @@ i.s-obra { background: var(--ba-obra); } i.s-fin { background: var(--ba-fin); }
    v0.9.16 · Obra como botón principal, bloqueo en el simulador, guía de instalación,
    vía del tiempo en la cabecera y filtros del barrio
    ===================================================================== */
-/* Obra, en el centro y más grande: un círculo que sobresale de la barra */
-.barra { grid-template-columns: 1fr 1fr 1.12fr 1fr 1fr; }
-.barra button.principal { z-index: 2; color: var(--salvia); font-weight: 700; }
-.barra button.principal svg {
-  box-sizing: content-box; width: 24px; height: 24px; padding: 11px; margin: -19px 0 2px; border-radius: 50%;
-  background: var(--salvia); color: #fff; box-shadow: 0 0 0 3px var(--fondo), 0 6px 14px rgba(48, 84, 26, 0.34);
-  transition: transform 220ms var(--sale), box-shadow 220ms ease-out;
-}
-.barra button.principal[aria-current="page"] svg { box-shadow: 0 0 0 3px var(--fondo), 0 0 0 5px color-mix(in srgb, var(--dorado) 80%, transparent), 0 6px 14px rgba(48, 84, 26, 0.34); }
-.barra button.principal:active svg, .barra.toca button.principal.sobre svg { transform: scale(0.94); }
-.barra.toca button.principal { color: var(--salvia); }
-.barra:has(.principal[aria-current="page"]):not(.toca) .gota { opacity: 0; }
 /* En el simulador, lo que es real (fotos, hitos, barrio) queda apagado */
 .barra button { transition: color 200ms ease-out, transform 220ms var(--sale), opacity 200ms ease-out; }
 body.en-sim .barra button:is([data-ir="fotos"], [data-ir="barrio"]) { opacity: 0.3; }
@@ -1504,3 +1492,22 @@ body.en-sim .menu.der { bottom: calc(max(var(--sal), 20px) + 216px); }
   .dias-seg > b { transition: none; }
 }
 @media (prefers-reduced-transparency: reduce) { .dias-caja { background: var(--tarjeta-solida); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* =====================================================================
+   v0.9.35 · Barra inferior: cinco huecos iguales, iconos macizos de un mismo trazo,
+   texto con más cuerpo y una pastilla blanca que marca dónde estás
+   ===================================================================== */
+.barra { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 5px; }
+.barra button {
+  gap: 4px; padding: 9px 0 8px; color: color-mix(in srgb, var(--texto) 52%, transparent);
+  font: 600 11px/1 var(--f-texto); letter-spacing: -0.005em;
+}
+.barra button svg { width: 24px; height: 24px; fill: currentColor; overflow: visible; transition: transform 220ms var(--sale); }
+.barra button[aria-current="page"] { color: var(--texto); font-weight: 650; }
+.barra.toca button[aria-current="page"] { color: color-mix(in srgb, var(--texto) 52%, transparent); }
+.barra.toca button.sobre { color: var(--texto); transform: none; }
+.barra.toca button.sobre svg { transform: scale(1.08); }
+.barra button:active svg { transform: scale(0.92); }
+.gota { left: 5px; top: 5px; bottom: 5px; background: var(--tarjeta-solida);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.08); }
+@media (prefers-reduced-motion: reduce) { .barra button svg { transition: none; } .barra.toca button.sobre svg, .barra button:active svg { transform: none; } }

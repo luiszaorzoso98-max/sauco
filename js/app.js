@@ -515,7 +515,7 @@ function arrastreHoja() {
 // La gota de vidrio de la barra se coloca bajo la pestaña activa
 function gota(p = estado.pantalla) {
   const barra = $('.barra'), bs = $$('.barra button'), g = $('#gota');
-  const w = (barra.clientWidth - 12) / bs.length, i = Math.max(0, bs.findIndex(b => b.dataset.ir === p));
+  const w = (barra.clientWidth - 10) / bs.length, i = Math.max(0, bs.findIndex(b => b.dataset.ir === p));
   g.style.width = `${w}px`; g.style.setProperty('--gx', `${i * w}px`);
 }
 // Se puede mantener el dedo y deslizar: la gota lo sigue, se estira con la velocidad y al soltar cae en la pestaña más cercana
@@ -536,7 +536,7 @@ function arrastreBarra() {
   barra.addEventListener('pointerdown', e => {
     if (e.button) return;
     const r = barra.getBoundingClientRect();
-    a = { id: e.pointerId, izq: r.left + 6, w: (r.width - 12) / bs.length, x0: e.clientX, ux: e.clientX, ut: e.timeStamp, movido: false, i: -1 };
+    a = { id: e.pointerId, izq: r.left + 5, w: (r.width - 10) / bs.length, x0: e.clientX, ux: e.clientX, ut: e.timeStamp, movido: false, i: -1 };
     try { barra.setPointerCapture(e.pointerId); } catch {}
     barra.classList.add('toca');
     a.sigue = setTimeout(() => barra.classList.add('sigue'), 170);   // primero va hasta el dedo; después lo sigue sin retraso
