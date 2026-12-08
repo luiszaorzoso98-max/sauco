@@ -112,7 +112,7 @@ function vecinos() {
   if (!D) return;
   enRuta = false; $('#ba-vuelve').hidden = true;
   const o = D.origen;
-  gm(`https://www.google.com/maps/d/embed?mid=${MID}&ll=${o.lat},${o.lon}&z=15&hl=es`, 'Mapa de los vecinos', /^https:\/\/www\.google\.com\/maps\//.test(D.mapa) ? D.mapa : '#');
+  gm(`https://www.google.com/maps/d/embed?mid=${MID}&ll=${o.lat},${o.lon}&z=15&hl=es`, '', /^https:\/\/www\.google\.com\/maps\//.test(D.mapa) ? D.mapa : '#');
 }
 // El mapa de lo que está elegido arriba: búsqueda de Google alrededor de Sauco o el mapa de los vecinos
 function mapaFiltro() {

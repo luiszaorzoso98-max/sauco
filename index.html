@@ -39,8 +39,8 @@
     @keyframes arranque-fuera { to { opacity: 0; visibility: hidden; } }
     @media (prefers-color-scheme: dark) { html, #arranque { background: #141712; } }
   </style>
-  <link rel="stylesheet" href="styles.css?v=0.9.48">
-  <script src="js/intro-pre.js?v=0.9.48"></script>
+  <link rel="stylesheet" href="styles.css?v=0.9.49">
+  <script src="js/intro-pre.js?v=0.9.49"></script>
 </head>
 <body>
   <div id="arranque" aria-hidden="true">
@@ -136,8 +136,8 @@
     </main>
 
     <!-- AVANCE -->
-    <main id="p-avance" class="pantalla" data-pantalla="avance" hidden>
-      <header class="cabecera"><div><p class="antetitulo" id="av-ante"></p><h1 class="titulo">Avance</h1></div></header>
+    <main id="p-avance" class="pantalla" data-pantalla="avance" aria-label="Avance" hidden>
+      <header class="cabecera"><div><p class="antetitulo" id="av-ante"></p></div></header>
       <div class="av-seg" id="av-seg" role="group" aria-label="Qué ver"><i aria-hidden="true"></i><button type="button" data-av="caps" aria-pressed="true">Capítulos</button><button type="button" data-av="hitos" aria-pressed="false">Hitos</button></div>
       <div id="av-caps" class="av-vista">
         <section class="tarjeta av-hero rv" id="av-hero" aria-label="Avance general"></section>
@@ -148,28 +148,26 @@
     </main>
 
     <!-- FOTOS -->
-    <main id="p-fotos" class="pantalla" data-pantalla="fotos" hidden>
-      <header class="cabecera"><div><p class="antetitulo">Del informe de obra</p><h1 class="titulo">Fotos</h1></div></header>
+    <main id="p-fotos" class="pantalla" data-pantalla="fotos" aria-label="Fotos" hidden>
       <div id="galeria"></div>
     </main>
 
     <!-- MI CASA -->
-    <main id="p-casa" class="pantalla" data-pantalla="casa" hidden>
-      <header class="cabecera"><div><p class="antetitulo">Residencial Sauco</p><h1 class="titulo">Mi casa</h1></div></header>
+    <main id="p-casa" class="pantalla" data-pantalla="casa" aria-label="Mi casa" hidden>
       <div id="casa" class="mc"></div>
     </main>
   </div>
 
     <!-- MI BARRIO -->
-    <main id="p-barrio" class="pantalla" data-pantalla="barrio" hidden>
-      <header class="cabecera"><div><p class="antetitulo">Los Berrocales · Vicálvaro</p><h1 class="titulo">Mi barrio</h1></div><span class="ba-vivo" id="ba-vivo"></span></header>
+    <main id="p-barrio" class="pantalla" data-pantalla="barrio" aria-label="Mi barrio" hidden>
+      <header class="cabecera"><div><p class="antetitulo">Los Berrocales · Vicálvaro</p></div><span class="ba-vivo" id="ba-vivo"></span></header>
       <div class="ba-filtros" id="ba-filtros" role="group" aria-label="Qué quieres ver"></div>
       <div class="ba-mapa" id="ba-mapa">
         <iframe id="ba-gm" title="Mapa de Google de Los Berrocales" allowfullscreen></iframe>
       </div>
       <div class="ba-gm-pie">
         <button type="button" class="ba-gm-bt" id="ba-vuelve" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Volver</button>
-        <span class="ba-gm-que" id="ba-gm-que">Mapa de los vecinos</span>
+        <span class="ba-gm-que" id="ba-gm-que"></span>
         <a class="ba-gm-bt ba-gm-abrir" id="ba-gm-abrir" href="#" target="_blank" rel="noopener noreferrer">Abrir en Google Maps</a>
       </div>
       <p class="ba-leyenda" id="ba-leyenda"></p>
@@ -212,6 +210,6 @@
   <script src="vendor/OrbitControls.js"></script>
   <script src="vendor/BufferGeometryUtils.js"></script>
   <script src="vendor/RoomEnvironment.js"></script>
-  <script type="module" src="js/app.js?v=0.9.48"></script>
+  <script type="module" src="js/app.js?v=0.9.49"></script>
 </body>
 </html>

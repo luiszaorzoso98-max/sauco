@@ -1,6 +1,7 @@
 // Visor 3D: maqueta de la promoción que se colorea con el avance de cada capítulo.
 // Usa THREE, OrbitControls, BufferGeometryUtils y RoomEnvironment (vendor/, cargados como scripts clásicos).
 import { C, PARCELA, NIVELES, CAPS, ENTORNO, PLANTAS, fachada, desplazar, POR_CLAVE, PISCINA, SITIO, NUCLEOS, YCUB } from './modelo.js';
+import { crearMundos, animarMundos, obreroMago } from './mundos.js?v=0.9.49';
 
 const T = window.THREE;
 const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -14,20 +15,22 @@ export const ESTILOS = {
   // Hiperrealista: solo lo que ya está construido, sol duro, reflejos y sombras marcadas
   hiper:    { nombre: 'Hiperrealista', cielo: 0.12, sol: 0.62, exposicion: 1.05, entorno: 0.18, terreno: 0x8F9684, tierra: [0x8A6C47, 0x987950],
               arista: '#8E968F', opArista: 0, opAristaHecho: 0, fantasma: [0xF4F6F8, 0], opInst: 0, fov: 30, calle: true, plano: false },
-  // Simpson: dibujo animado, cielo azul con nubes, colores planos y contorno marcado; los obreros, amarillos
+  // Simpson: dibujo animado, cielo azul con nubes, colores planos y contorno marcado; los obreros, amarillos; alrededor, un barrio de casitas (mundos.js)
   simpson:  { nombre: 'Simpson', cielo: 0.3, sol: 0.95, exposicion: 1, entorno: 0.04, terreno: 0x6CC24A, tierra: [0xC98A4B, 0xD69A58],
               arista: '#2A1E12', opArista: 0.14, opAristaHecho: 0.9, fantasma: [0xffffff, 0.08], opInst: 0.2, fov: 26, calle: true, bruma: 0x9ED8FF,
-              paleta: ['#FED90F', '#F4A46B', '#3B8EDE', '#7FC244', '#E94B3C', '#F3E2B6', '#A066C9', '#F09BB4'], brillo: 1, obrero: 2.6, amarillo: true, nubes: true, vivo: true,
+              paleta: ['#FED90F', '#F4A46B', '#3B8EDE', '#7FC244', '#E94B3C', '#F3E2B6', '#A066C9', '#F09BB4'], brillo: 1, obrero: 2.6, amarillo: true, nubes: true, vivo: true, mundo: 'simpson',
               suelos: { asfalto: 0x6B6B78, acera: 0xF2B98F, cesped: 0x7FD14A },
               colorCielo: [0xffffff, 0xF6E7A6] },
-  // Lego: piezas de plástico brillante sobre una base verde con tetones; los obreros, de muñeco amarillo
+  // Lego: piezas de plástico brillante sobre una base verde con tetones; los obreros, de muñeco amarillo; la obra crece por hiladas y
+  // alrededor hay casas de bloques, árboles y piezas sueltas (mundos.js)
   lego:     { nombre: 'Lego', cielo: 0.22, sol: 0.7, exposicion: 1, entorno: 0.3, terreno: 0x4B9F4A, tierra: [0x958A73, 0xA0A5A9],
               arista: '#05131D', opArista: 0.25, opAristaHecho: 0.12, fantasma: [0xffffff, 0.1], opInst: 0.16, fov: 18, bruma: 0xBFE6FF,
-              paleta: ['#C91A09', '#0055BF', '#F2CD37', '#237841', '#F4F4F4', '#FE8A18', '#1B2A34', '#A0A5A9'], brillo: 0.2, obrero: 3, amarillo: true, tetones: true, nubes: true, vivo: true,
+              paleta: ['#C91A09', '#0055BF', '#F2CD37', '#237841', '#F4F4F4', '#FE8A18', '#1B2A34', '#A0A5A9'], brillo: 0.2, obrero: 3, amarillo: true, tetones: true, nubes: true, vivo: true, mundo: 'lego',
               suelos: { asfalto: 0x6C6E68, acera: 0xA0A5A9, cesped: 0x58AB41 } },
-  // Magia: anochecer violeta entre colinas, un castillo a lo lejos, gente volando en escoba y chispas doradas
+  // Magia: anochecer violeta entre colinas, un castillo a lo lejos, gente volando en escoba y chispas doradas; sin ciudad:
+  // bosque, lago, camino de faroles y velas flotando sobre la obra (mundos.js); los obreros, magos
   magia:    { nombre: 'Magia', cielo: 0.55, sol: 0.55, exposicion: 0.72, entorno: 0.08, terreno: 0x2C4630, tierra: [0x5A4632, 0x66503A],
-              arista: '#E8D9A8', opArista: 0.3, opAristaHecho: 0, fantasma: [0xFFE7A8, 0.1], opInst: 0.2, fov: 30, calle: true, bruma: 0x3B2F5C,
+              arista: '#E8D9A8', opArista: 0.3, opAristaHecho: 0, fantasma: [0xFFE7A8, 0.1], opInst: 0.2, fov: 30, bruma: 0x3B2F5C, mundo: 'magia', mago: true,
               colorSol: 0xFFA25C, colorCielo: [0x8C78D8, 0x241B33], lucesSiempre: true, escobas: true, colinas: true,
               suelos: { asfalto: 0x34303F, acera: 0x5E5668, cesped: 0x355E37 } },
 };
@@ -251,6 +254,7 @@ export class Visor {
             pos = new T.Vector3(min.x, s.y0 + min.y, min.z);
           }
           pz.relleno = new T.Mesh(geo, mat); pz.relleno.position.copy(pos);
+          if (s.t === 'prisma' && (cap.k === 'ESTRUCTURAS' || cap.k === 'CUBIERTAS')) pz.tetones = this._tetonesDe(s, mat);
           pz.relleno.castShadow = !!cap.sombra || s.t === 'prisma'; pz.relleno.receiveShadow = true;
           pz.relleno.userData.cap = cap.k; this.escena.add(pz.relleno); this.clicables.push(pz.relleno);
           if (!s.lamina && !s.agua) {
@@ -278,6 +282,22 @@ export class Visor {
         return pz;
       });
     });
+  }
+
+  // Tetones Lego sobre un forjado o una cubierta: uno cada 1,6 m dentro de su contorno (y fuera de sus patios)
+  _tetonesDe(s, mat) {
+    const dentro = (x, z, poly) => { let si = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) si = !si; } return si; };
+    const xs = s.poly.map(p => p[0]), zs = s.poly.map(p => p[1]), pts = [];
+    for (let x = Math.floor(Math.min(...xs) / 1.6) * 1.6 + 0.8; x < Math.max(...xs); x += 1.6)
+      for (let z = Math.floor(Math.min(...zs) / 1.6) * 1.6 + 0.8; z < Math.max(...zs); z += 1.6)
+        if (dentro(x, z, s.poly) && !(s.huecos || []).some(h => dentro(x, z, h))) pts.push([x, z]);
+    if (!pts.length) return null;
+    this._geoTeton ??= new T.CylinderGeometry(0.48, 0.48, 0.34, 8);
+    const im = new T.InstancedMesh(this._geoTeton, mat, pts.length), m = new T.Matrix4();
+    pts.forEach(([x, z], i) => { m.makeTranslation(x - C, s.y1 + 0.17, z - C); im.setMatrixAt(i, m); });
+    im.visible = false; im.castShadow = true; this.escena.add(im);
+    (this._nTetones = (this._nTetones || 0) + pts.length);
+    return im;
   }
 
   // ---------- Entorno: calles, aceras, manzanas, farolas, coches, árboles, grúas y valla de obra ----------
@@ -318,6 +338,7 @@ export class Visor {
     this._instancias(g, new T.BoxGeometry(1, 1, 1), mat(0xF4F4F0), marcas).castShadow = false;
     // Manzanas vecinas con sus chaflanes: cuerpo con bandas de ventanas y ático retranqueado
     const tonos = [0xCFCBC2, 0xC6C2B8, 0xD4D0C8, 0xBFBBB2], vidrio = mat(0x8F99A3, { roughness: 0.6, transparent: true, opacity: 0.3, depthWrite: false });
+    const antes = g.children.length;
     e.manzanas.forEach((r, i) => {
       // Translúcidas y sin sombra: sitúan la parcela sin quitarle protagonismo a la obra
       const cuerpo = mat(tonos[i % tonos.length], { roughness: 0.9, transparent: true, opacity: 0.2, depthWrite: false }), alto = r[4] - 3;
@@ -325,15 +346,18 @@ export class Visor {
       placa(chaf(r, r[5], -3), alto, r[4], cuerpo).renderOrder = 3;
       for (let y = 2.2; y < alto - 0.5; y += 3) placa(chaf(r, r[5], 0.05), y, y + 0.12, vidrio).renderOrder = 3;
     });
+    // Los edificios vecinos van en su grupo: los temas con mundo propio (Simpson) los cambian por el suyo
+    this.vecinos = new T.Group(); this.vecinos.add(...g.children.slice(antes)); g.add(this.vecinos);
     this._instancias(g, this.GEO.farola, mat(0xffffff, { vertexColors: true, roughness: 0.6 }),
       e.farolas.map(([x, z]) => [x, 0, z, 1, 1, 1, x < 0 ? 0 : x > 77 ? Math.PI : z > 77 ? Math.PI / 2 : -Math.PI / 2]));
     const coches = this._instancias(g, this.GEO.coche, mat(0xffffff, { vertexColors: true, roughness: 0.35, metalness: 0.3 }),
       e.coches.map(([x, z, r]) => [x, 0, z, 1, 1, 1, r ? 0 : Math.PI / 2]));
     e.coches.forEach(([, , , c], i) => coches.setColorAt(i, new T.Color(c)));
-    this._instancias(g, this.GEO.arbol, mat(0xffffff, { vertexColors: true, roughness: 1 }),
-      e.arboles.filter((_, i) => i % 2 === 0).map(([x, z], i) => [x, 0.14, z, 0.9, 0.95 + (i % 3) * 0.08, 0.9, i]));
+    this.arbolesCalle = [];
+    this.arbolesCalle.push(this._instancias(g, this.GEO.arbol, mat(0xffffff, { vertexColors: true, roughness: 1 }),
+      e.arboles.filter((_, i) => i % 2 === 0).map(([x, z], i) => [x, 0.14, z, 0.9, 0.95 + (i % 3) * 0.08, 0.9, i])),
     this._instancias(g, this.GEO.cipres, mat(0xffffff, { vertexColors: true, roughness: 1 }),
-      e.arboles.filter((_, i) => i % 2 === 1).map(([x, z], i) => [x, 0.14, z, 1, 0.9 + (i % 3) * 0.12, 1, i]));
+      e.arboles.filter((_, i) => i % 2 === 1).map(([x, z], i) => [x, 0.14, z, 1, 0.9 + (i % 3) * 0.12, 1, i])));
     // Nombres reales de las calles, pintados en el asfalto, y rosa con el norte verdadero en el cruce noreste
     const pintura = (ancho, alto, dibujar) => {
       const cv = document.createElement('canvas'); cv.width = ancho; cv.height = alto; dibujar(cv.getContext('2d'));
@@ -423,7 +447,7 @@ export class Visor {
     const sue = s.suelos || { asfalto: 0x5A5E62, acera: 0xD4CFC4, cesped: 0x5A9A38 };
     Object.entries(sue).forEach(([k, c]) => this.suelos[k].color.setHex(c));
     const tm = this.terreno.material; tm.map = s.tetones ? this._tetones() : null; tm.color.setHex(s.tetones ? 0xffffff : s.terreno); tm.needsUpdate = true;
-    this.obreros.geometry = s.amarillo ? this.GEO.obreroAmarillo : this.GEO.obrero;
+    this.obreros.geometry = s.mago ? this.GEO.obreroMago : s.amarillo ? this.GEO.obreroAmarillo : this.GEO.obrero;
     this.paredes.material[1].color.setHex(s.tierra[0]); this.fondo.material.color.setHex(s.tierra[1]);
     this.matFantasma.color.setHex(s.fantasma[0]);
     this.camara.fov = s.fov; this.camara.updateProjectionMatrix();
@@ -504,7 +528,10 @@ export class Visor {
           const ver = visible && (f > 0 || (foco && pz.s.lamina));
           pz.relleno.visible = ver;
           if (ver) {
-            const t = pz.tam.clone(); t[pz.s.ax] *= Math.max(0.0001, f > 0 ? f : 1);
+            // En Lego la pieza crece a saltos de un tetón (1,6 m), como si se encajaran ladrillos
+            let fv = f;
+            if (est.tetones && f > 0 && f < 0.999) { const n = Math.max(1, Math.round(pz.tam[pz.s.ax] / 1.6)); fv = Math.ceil(f * n - 1e-6) / n; }
+            const t = pz.tam.clone(); t[pz.s.ax] *= Math.max(0.0001, fv > 0 ? fv : 1);
             pz.relleno.scale.copy(t);
             if (f === 0) { mat.transparent = true; mat.opacity = 0.3; mat.color.copy(DORADO); }
           }
@@ -515,6 +542,7 @@ export class Visor {
             pz.aristas.material.opacity = foco ? 1 : apagado ? 0.08 : (hecho ? est.opAristaHecho : est.opArista);
           }
           if (pz.fantasma) pz.fantasma.visible = visible && f < 0.999;
+          if (pz.tetones) pz.tetones.visible = !!est.tetones && ver && f >= 0.999;
         } else {
           const k = f > 0 ? Math.max(1, Math.round(f * pz.n)) : 0;
           pz.relleno.count = k; pz.relleno.visible = visible && k > 0;
@@ -529,6 +557,10 @@ export class Visor {
     // Calle y elementos de obra
     const enObra = (v['MOVIMIENTO DE TIERRAS'] || 0) > 0 || (v['CIMENTACION'] || 0) > 0;
     this.calle.visible = !!est.calle; this.rejilla.visible = !!est.rejilla;
+    if (this.mundos) {
+      Object.entries(this.mundos).forEach(([k, m]) => { m.g.visible = k === est.mundo; });
+      this.vecinos.visible = !est.mundo; this.arbolesCalle.forEach(a => { a.visible = !est.mundo; });
+    }
     if (this.fx) { this.fx.nubes.visible = !!est.nubes; this.fx.escobas.visible = this.fx.destellos.visible = !!est.escobas; this.fx.colinas.visible = !!est.colinas; }
     this.gruas.forEach(g => { g.userData.quiere = enObra && (v['ESTRUCTURAS'] || 0) < 99.5 && !est.abstracto; });
     this.valla.userData.quiere = enObra && (v['URBANIZACION'] || 0) < 99.5 && !!est.calle;
@@ -699,10 +731,15 @@ export class Visor {
       new T.PointsMaterial({ color: 0xFFD27A, size: 0.9, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
     fx.destellos.frustumCulled = false;
     Object.values(fx).forEach(o => { o.visible = false; this.escena.add(o); });
+    // Mundos propios de Simpson, Lego y Magia
+    this.mundos = crearMundos();
+    Object.values(this.mundos).forEach(m => { m.g.visible = false; this.escena.add(m.g); });
+    this.GEO.obreroMago = obreroMago();
     this._fx(0);
   }
   _fx(t) {
     const fx = this.fx;
+    if (this.mundos && this.est.mundo) animarMundos(this.mundos, this.est.mundo, t, this.puestos);
     const orbita = (o, bamboleo) => { const u = o.userData, a = u.f + t * u.v; o.position.set(Math.cos(a) * u.r, u.y + Math.sin(t * 0.5 + u.f) * bamboleo, Math.sin(a) * u.r); return a; };
     if (fx.nubes.visible) fx.nubes.children.forEach(o => orbita(o, 0.8));
     if (fx.escobas.visible) fx.escobas.children.forEach(o => {
