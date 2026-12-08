@@ -1,8 +1,8 @@
 // Sauco · app de seguimiento de obra. Pantallas, navegación y datos.
 import { CAPS, BLOQUES, POR_CLAVE, NIVELES, NOMBRE_NIVEL } from './modelo.js';
-import { Visor } from './visor.js';
-import { barrio, salirBarrio } from './barrio.js';
-import { casa, miCasa } from './casa.js';
+import { Visor } from './visor.js?v=0.9.41';
+import { barrio, salirBarrio } from './barrio.js?v=0.9.41';
+import { casa, miCasa } from './casa.js?v=0.9.41';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -133,7 +133,7 @@ function montarDias(caja) {
   caja.addEventListener('click', e => {
     if (e.target.closest('[data-cerrar]')) return menu(null);
     const b = e.target.closest('[data-medida]');
-    if (b && b.dataset.medida !== estado.medida) { estado.medida = b.dataset.medida; visor?.pausa(760); dibujarDias('cambia'); }
+    if (b && b.dataset.medida !== estado.medida) { estado.medida = b.dataset.medida; visor?.pausa?.(760); dibujarDias('cambia'); }
   });
 }
 function pintarDias(n, sim) {
@@ -574,7 +574,7 @@ const CTX_CASA = {
     estado.album = $$('#casa [data-acc="foto"]').map(b => ({ src: b.dataset.src, pie: b.querySelector('img')?.alt || '' }));
     abrirFoto(Math.max(0, estado.album.findIndex(f => f.src === src)), $(`#casa [data-src="${src}"] img`));
   },
-  marcar: (portal, planta, ver) => { visor?.marcarCasa(portal, planta, ver); if (ver) { ir('obra'); aviso('Tu portal y tu planta, marcados en naranja'); } },
+  marcar: (portal, planta, ver, pts) => { visor?.marcarCasa(portal, planta, ver, pts); if (ver) { ir('obra'); aviso(pts ? 'Tu piso, marcado en naranja' : 'Tu portal y tu planta, marcados en naranja'); } },
 };
 function ir(p, opciones = {}) {
   // En el simulador solo valen la maqueta y el avance: fotos, hitos y barrio son reales y darían lugar a error
@@ -583,7 +583,7 @@ function ir(p, opciones = {}) {
   estado.pantalla = p;
   $$('.barra button').forEach(b => { if (b.dataset.ir === p) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   $('.barra').classList.remove('oculta');
-  gota(p); visor?.pausa(460);
+  gota(p); visor?.pausa?.(460);
   // La barra responde ya; la pantalla nueva se pinta en el fotograma siguiente para que el trabajo pesado
   // no frene el arranque de la gota
   cancelAnimationFrame(ir.id);
@@ -706,7 +706,7 @@ function simular(activar) {
 // Menús de las esquinas: se abre uno cada vez; sin nombre, se cierran todos
 function menu(id) {
   const dias = $('#menu-dias'), estaba = dias.classList.contains('abierto');
-  if (id === 'menu-dias' || estaba) visor?.pausa(480);
+  if (id === 'menu-dias' || estaba) visor?.pausa?.(480);
   if (id === 'menu-dias' && !estaba) {
     // Se prepara cerrado, sin transición, sobre la píldora; en el siguiente cambio de clase crece desde ahí
     dias.classList.add('fijo'); dibujarDias('abre'); medirDias(); void dias.offsetWidth; dias.classList.remove('fijo');
@@ -923,7 +923,7 @@ async function iniciar() {
 
   try {
     visor = new Visor($('#lienzo'), { alSeleccionar: k => seleccionar(k) });
-    { const mia = miCasa(); if (mia) visor.marcarCasa(mia.portal, mia.planta); }
+    { const mia = miCasa(); if (mia) visor.marcarCasa(mia.portal, mia.planta, false, mia.pts); }
     // Arranca en el mes anterior y crece hasta el último: se ve de un vistazo lo que ha avanzado.
     if (estado.mes > 0) visor.valores(informe(estado.mes - 1).capitulos, false);
     setTimeout(() => visor.valores(informe().capitulos), 500);

@@ -1396,7 +1396,7 @@ body.en-sim .menu.der { bottom: calc(max(var(--sal), 20px) + 216px); }
 .mc-cielo .s-piso { fill: color-mix(in srgb, var(--texto) 15%, var(--tarjeta-solida)); stroke: var(--tarjeta-solida); stroke-width: 0.45; cursor: pointer; transition: fill 160ms ease-out; }
 .mc-cielo .s-piso.portal { fill: color-mix(in srgb, var(--dorado) 30%, var(--tarjeta-solida)); }
 .mc-cielo .s-piso.mio { fill: var(--dorado); stroke: #fff; stroke-width: 0.7; }
-.mc-cielo .s-macizo { fill: color-mix(in srgb, var(--texto) 32%, var(--tarjeta-solida)); }
+.mc-cielo .s-macizo, .mc-elige-svg .s-macizo { fill: color-mix(in srgb, var(--texto) 32%, var(--tarjeta-solida)); }
 .mc-cielo .s-fachada { stroke: #C2410C; stroke-width: 1.7; pointer-events: none; }
 .mc-cielo .s-portal { font: 700 2.6px var(--f-numero); text-anchor: middle; fill: var(--texto-3); pointer-events: none; }
 .mc-cielo .s-portal.mio { fill: var(--texto); }
@@ -1588,3 +1588,23 @@ body.en-sim .menu.der { bottom: calc(max(var(--sal), 20px) + 216px); }
   #menu-dias, #menu-dias.abierto { transform: none; }
   #menu-dias .dc, #menu-dias.abierto .dc { transform: none; transition-property: opacity; }
 }
+
+/* =====================================================================
+   v0.9.39 · Mi casa: dos plazas, eliges tu piso en el plano del portal y se marca exacto
+   en la maqueta (y se puede quitar)
+   ===================================================================== */
+.mc-campos label small { font-weight: 500; color: var(--texto-3); }
+.mc-elige { margin-top: 18px; }
+.mc-elige-t { margin: 0 0 4px; font: 650 15px/1.2 var(--f-texto); color: var(--texto); }
+.mc-elige-svg { margin-top: 10px; max-width: 320px; margin-inline: auto; border-radius: 16px; background: color-mix(in srgb, var(--texto) 4%, transparent); }
+.mc-elige-svg .e-otro { fill: color-mix(in srgb, var(--texto) 9%, var(--tarjeta-solida)); stroke: var(--tarjeta-solida); stroke-width: 0.35; }
+.mc-elige-svg .e-piso { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mc-elige-svg .e-piso polygon { fill: color-mix(in srgb, var(--salvia) 22%, var(--tarjeta-solida)); stroke: var(--salvia); stroke-width: 0.45;
+  transition: fill 180ms ease-out, stroke 180ms ease-out; }
+.mc-elige-svg .e-piso text { font: 700 3.4px var(--f-numero); text-anchor: middle; fill: var(--salvia); pointer-events: none; transition: fill 180ms ease-out; }
+.mc-elige-svg .e-piso.mio polygon { fill: var(--dorado); stroke: #fff; stroke-width: 0.7; }
+.mc-elige-svg .e-piso.mio text { fill: #fff; }
+.mc-elige-pie { margin: 8px 0 0; text-align: center; font: 500 12.5px/1.3 var(--f-texto); color: var(--texto-2); }
+.mc-maqueta { margin-top: 14px; }
+.mc-maqueta .mc-boton { flex: 1 1 auto; white-space: nowrap; }
+.mc-maqueta .mc-boton.suave { flex: 0 0 auto; }

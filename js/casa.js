@@ -76,12 +76,33 @@ function formulario() {
       <label class="ancho">Portal${sel('portal', NUCLEOS.map((_, i) => [i + 1, `Portal ${i + 1} · ${ALA_PORTAL[i].toLowerCase()}`]), yo.portal)}</label>
       <label>Planta${sel('planta', PLANTA.map((t, i) => [i, t]), yo.planta)}</label>
       <label>Letra${sel('letra', [...'ABCDEFGH'].map(l => [l, l]), yo.letra, 'Sin letra')}</label>
-      <label>Plaza de garaje<input name="plaza" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="n.º (o 10-11)" value="${esc(yo.plaza)}"></label>
+      <label>Plaza de garaje<input name="plaza" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="n.º" value="${esc(numeros(yo.plaza)[0] ?? '')}"></label>
+      <label>Otra plaza <small>(si tienes dos)</small><input name="plaza2" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="n.º" value="${esc(numeros(yo.plaza)[1] ?? '')}"></label>
       <label>Trastero<input name="trastero" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="n.º" value="${esc(yo.trastero)}"></label>
     </div>
+    <div class="mc-elige" id="mc-elige">${elige(yo.portal, miPiso()?.id)}</div>
     <div class="mc-fila"><button type="submit" class="mc-boton">Guardar</button>${yo.portal ? '<button type="button" class="mc-boton suave" data-acc="cancelar">Cancelar</button><button type="button" class="mc-enlace peligro" data-acc="borrar">Borrar mis datos</button>' : ''}</div>
     <p class="mc-priv">🔒 Se guarda solo en este móvil. No se envía ni se publica.</p>
   </form>`;
+}
+// En el formulario: los pisos del portal elegido, para tocar el tuyo. Se guarda en un campo oculto
+function elige(portal, id) {
+  if (!portal) return '<input type="hidden" name="piso" value="">';
+  const suyos = PISOS.filter(p => p.portal === +portal), marcado = suyos.find(p => p.id === id)?.id || '';
+  const caja = suyos.flatMap(p => p.pts), x0 = Math.min(...caja.map(p => p[0])) - 6, y0 = Math.min(...caja.map(p => p[1])) - 6;
+  const w = Math.max(...caja.map(p => p[0])) - x0 + 6, h = Math.max(...caja.map(p => p[1])) - y0 + 6, lado = Math.max(w, h, 34);
+  const vx = x0 - (lado - w) / 2, vy = y0 - (lado - h) / 2;
+  return `<input type="hidden" name="piso" value="${marcado}">
+    <p class="mc-elige-t">¿Cuál es tu piso?</p>
+    <p class="mc-txt">Toca el tuyo en el plano del portal ${portal}. Así lo marcamos exacto en la maqueta y calculamos su sol.</p>
+    <svg class="mc-plano mc-elige-svg" viewBox="${vx.toFixed(1)} ${vy.toFixed(1)} ${lado.toFixed(1)} ${lado.toFixed(1)}" role="group" aria-label="Pisos del portal ${portal}">
+      <polygon class="p-parcela" points="${poli(PARCELA)}"/>
+      ${MACIZOS.map(m => `<polygon class="s-macizo" points="${poli(m)}"/>`).join('')}
+      ${PISOS.filter(p => p.portal !== +portal).map(p => `<polygon class="e-otro" points="${poli(p.pts)}"/>`).join('')}
+      ${suyos.map((p, i) => { const cx = p.pts.reduce((t, q) => t + q[0], 0) / p.pts.length, cy = p.pts.reduce((t, q) => t + q[1], 0) / p.pts.length;
+        return `<g class="e-piso ${p.id === marcado ? 'mio' : ''}" data-acc="elegir" data-id="${p.id}" role="button" tabindex="0" aria-pressed="${p.id === marcado}" aria-label="Piso ${i + 1} del portal ${portal}"><polygon points="${poli(p.pts)}"/><text x="${cx.toFixed(1)}" y="${(cy + 1.4).toFixed(1)}">${i + 1}</text></g>`; }).join('')}
+    </svg>
+    <p class="mc-elige-pie" id="mc-elige-pie">${marcado ? 'Marcado. Si no es este, toca otro.' : 'Aún sin elegir: puedes guardar y elegirlo después.'}</p>`;
 }
 function ficha() {
   const chips = [yo.plaza && `🚗 Plaza ${esc(yo.plaza)}`, yo.trastero && `📦 Trastero ${esc(yo.trastero)}`].filter(Boolean);
@@ -116,7 +137,11 @@ function donde() {
         <i class="sot"><b>Garaje</b></i>
       </div>
     </div>
-    <button type="button" class="mc-boton ancho" data-acc="maqueta">Verlo en la maqueta 3D</button>
+    <div class="mc-fila mc-maqueta">
+      <button type="button" class="mc-boton" data-acc="maqueta">${yo.enMaqueta === false ? 'Ponerlo en la maqueta' : 'Verlo en la maqueta'}</button>
+      ${yo.enMaqueta === false ? '' : '<button type="button" class="mc-boton suave" data-acc="sinmaqueta">Quitarlo</button>'}
+    </div>
+    ${miPiso() ? '' : '<p class="nota">Sin tu piso elegido se marca la zona del portal. Elígelo en Editar para verlo exacto.</p>'}
   </section>`;
 }
 
@@ -341,11 +366,17 @@ function alPulsar(e) {
   }
   const b = e.target.closest('[data-acc]'); if (!b) return;
   const a = b.dataset.acc;
+  if (a === 'elegir') {
+    const caja = $('#mc-elige'); caja.querySelector('[name="piso"]').value = b.dataset.id;
+    $$('.e-piso', caja).forEach(g => { const si = g === b; g.classList.toggle('mio', si); g.setAttribute('aria-pressed', String(si)); });
+    $('#mc-elige-pie').textContent = 'Marcado. Si no es este, toca otro.'; navigator.vibrate?.(8); return;
+  }
   if (a === 'editar') { editando = true; pintar(); window.scrollTo({ top: 0, behavior: 'instant' }); }
   else if (a === 'cancelar') { editando = false; pintar(); }
   else if (a === 'borrar') { if (confirm('¿Borrar tu ficha de este móvil?')) { yo = {}; editando = false; try { localStorage.removeItem(CLAVE); } catch {} ctx.marcar?.(0); pintar(); } }
-  else if (a === 'maqueta') ctx.marcar?.(yo.portal, yo.planta, true);
-  else if (a === 'piso') { if (b.dataset.id !== miPiso()?.id) { yo.piso = b.dataset.id; yo.ciegas = []; guardar(); navigator.vibrate?.(8); repintar('sol'); repintar('donde'); } }
+  else if (a === 'maqueta') { yo.enMaqueta = true; guardar(); marcarEnMaqueta(true); repintar('donde'); }
+  else if (a === 'sinmaqueta') { yo.enMaqueta = false; guardar(); ctx.marcar?.(0); ctx.aviso?.('Quitado de la maqueta'); repintar('donde'); }
+  else if (a === 'piso') { if (b.dataset.id !== miPiso()?.id) { yo.piso = b.dataset.id; yo.ciegas = []; guardar(); navigator.vibrate?.(8); repintar('sol'); repintar('donde'); if (yo.enMaqueta !== false) marcarEnMaqueta(false); } }
   else if (a === 'fachada') { const k = b.dataset.k, l = yo.ciegas || []; yo.ciegas = l.includes(k) ? l.filter(v => v !== k) : [...l, k]; guardar(); repintar('sol'); }
   else if (a === 'estacion') { estacion = +b.dataset.i; repintar('sol'); }
   else if (a === 'ruta') { ruta = b.dataset.r; situando = null; repintar('rutas'); }
@@ -360,20 +391,28 @@ function alGuardar(e) {
   const f = new FormData(e.target), limpio = k => String(f.get(k) || '').trim().toUpperCase().replace(/[^0-9A-ZÑ \-]/g, '').slice(0, 7);
   const portal = +f.get('portal'), cambiaPortal = portal !== yo.portal;
   const antes = yo;
-  yo = { ...yo, portal, planta: +f.get('planta'), letra: limpio('letra').slice(0, 2), plaza: limpio('plaza'), trastero: limpio('trastero') };
-  if (cambiaPortal || antes.letra !== yo.letra) { delete yo.piso; delete yo.ciegas; }   // otro piso: hay que volver a elegirlo
+  const plazas = [limpio('plaza'), limpio('plaza2')].flatMap(numeros).filter((v, i, l) => l.indexOf(v) === i);
+  yo = { ...yo, portal, planta: +f.get('planta'), letra: limpio('letra').slice(0, 2), plaza: plazas.join(' y '), trastero: limpio('trastero') };
+  const piso = String(f.get('piso') || '');
+  if (piso && PISOS.some(p => p.id === piso && p.portal === portal)) { if (piso !== antes.piso) delete yo.ciegas; yo.piso = piso; }
+  else if (cambiaPortal) { delete yo.piso; delete yo.ciegas; }   // otro portal sin piso elegido: se elige después
+  yo.enMaqueta = true;
   delete yo.tipo; delete yo.mira;
   if (antes.plaza && antes.plaza !== yo.plaza) delete yo.pPlaza;          // otra plaza: hay que volver a señalarla
   if (antes.trastero && antes.trastero !== yo.trastero) delete yo.pTrastero;
   delete yo.mudanza;
-  editando = false; guardar(); ctx.marcar?.(yo.portal, yo.planta); pintar(); window.scrollTo({ top: 0, behavior: 'instant' });
+  editando = false; guardar(); marcarEnMaqueta(false); pintar(); window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 export function casa(contexto) {
   ctx = contexto;
   const raiz = $('#casa');
-  if (!raiz.dataset.listo) { raiz.dataset.listo = '1'; raiz.addEventListener('click', alPulsar); raiz.addEventListener('submit', alGuardar); }
+  if (!raiz.dataset.listo) {
+    raiz.dataset.listo = '1'; raiz.addEventListener('click', alPulsar); raiz.addEventListener('submit', alGuardar);
+    raiz.addEventListener('change', e => { if (e.target.name === 'portal') $('#mc-elige').innerHTML = elige(e.target.value, null); });
+  }
   situando = null; pintar();
 }
 // Lo guardado, para que la maqueta pueda marcar tu piso al arrancar
-export const miCasa = () => (yo.portal ? { portal: yo.portal, planta: yo.planta } : null);
+export const miCasa = () => (yo.portal && yo.enMaqueta !== false ? { portal: yo.portal, planta: yo.planta, pts: miPiso()?.pts } : null);
+function marcarEnMaqueta(ver) { if (yo.portal) ctx.marcar?.(yo.portal, yo.planta, ver, miPiso()?.pts); }

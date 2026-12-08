@@ -890,13 +890,19 @@ export class Visor {
   }
   // Lleva la cámara a las piezas de un capítulo
   // Mi casa: un volumen naranja en tu portal y tu planta, con una chincheta encima. Con «ver», la cámara va hasta él.
-  marcarCasa(portal, planta = 1, ver = false) {
+  marcarCasa(portal, planta = 1, ver = false, pts = null) {
     if (this._casa) { this.escena.remove(this._casa); this._casa.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); this._casa = null; }
     this.sucio = true;
     if (!portal || !NUCLEOS[portal - 1]) return;
-    const [x, z] = NUCLEOS[portal - 1], pl = PLANTAS[planta] || PLANTAS[1], g = new T.Group(), naranja = 0xFF7A1A;
-    const geo = new T.BoxGeometry(13.4, pl.h - 0.12, 13.4);
-    const caja = new T.Mesh(geo, new T.MeshBasicMaterial({ color: naranja, transparent: true, opacity: 0.42, depthWrite: false }));
+    const pl = PLANTAS[planta] || PLANTAS[1], g = new T.Group(), naranja = 0xFF7A1A;
+    // Con el contorno del piso se marca ese piso exacto; sin él, la zona del portal
+    const [x, z] = pts?.length ? [pts.reduce((t, p) => t + p[0], 0) / pts.length, pts.reduce((t, p) => t + p[1], 0) / pts.length] : NUCLEOS[portal - 1];
+    let geo;
+    if (pts?.length) {
+      geo = new T.ExtrudeGeometry(new T.Shape(pts.map(([px, pz]) => new T.Vector2(px - x, -(pz - z)))), { depth: pl.h - 0.12, bevelEnabled: false });
+      geo.rotateX(-Math.PI / 2); geo.translate(0, -(pl.h - 0.12) / 2, 0);
+    } else geo = new T.BoxGeometry(13.4, pl.h - 0.12, 13.4);
+    const caja = new T.Mesh(geo, new T.MeshBasicMaterial({ color: naranja, transparent: true, opacity: 0.5, depthWrite: false }));
     caja.position.copy(P(x, pl.y + pl.h / 2, z)); caja.renderOrder = 6; g.add(caja);
     const borde = new T.LineSegments(new T.EdgesGeometry(geo), new T.LineBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.9 }));
     borde.position.copy(caja.position); borde.renderOrder = 7; g.add(borde);
@@ -912,7 +918,10 @@ export class Visor {
     g.userData.caja = caja; this._casa = g; this.escena.add(g);
     if (!ver) return;
     const centro = caja.position.clone(), fuera = new T.Vector3(centro.x, 0, centro.z).normalize();
-    const pos = centro.clone().addScaledVector(fuera, 46).add(new T.Vector3(fuera.z * 18, 30, -fuera.x * 18));
+    // Distancia según el objetivo: que quepan unos 70 m alrededor del piso, sea cual sea el estilo de cámara
+    const lejos = 35 / Math.tan((this.camara.fov * Math.PI) / 360) / Math.min(1, this.camara.aspect * 1.6);
+    const dir = fuera.clone().add(new T.Vector3(fuera.z * 0.35, 0.85, -fuera.x * 0.35)).normalize();
+    const pos = centro.clone().addScaledVector(dir, lejos);
     const p0 = this.camara.position.clone(), o0 = this.ctrl.target.clone();
     this.ctrl.autoRotate = false; this.vistaActual = 'foco';
     this._anima(t => { const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; this.camara.position.lerpVectors(p0, pos, e); this.ctrl.target.lerpVectors(o0, centro, e); this.sucio = true; },
@@ -1032,7 +1041,7 @@ export class Visor {
       const t = Math.min(1, (ahora - a.t0) / a.dur); a.fn(t);
       if (t >= 1) this.animaciones.delete(a);
     });
-    if (this._casa && !reducido) { this._casa.userData.caja.material.opacity = 0.36 + 0.14 * Math.sin(ahora / 520); this.sucio = true; }
+    if (this._casa && !reducido) { this._casa.userData.caja.material.opacity = 0.58 + 0.16 * Math.sin(ahora / 520); this.sucio = true; }
     if (!reducido) {
       // Latido de lo que está en obras y reflejo del agua de la piscina
       const pulso = 0.32 + 0.2 * Math.sin(ahora / 420);
