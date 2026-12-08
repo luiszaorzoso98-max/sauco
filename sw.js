@@ -1,11 +1,11 @@
 // Servicio de trabajo: guarda la app en el dispositivo para que funcione sin conexión.
 // Al publicar una versión nueva (o un informe nuevo), cambia VERSION para que los móviles se actualicen.
-const VERSION = 'sauco-0.9.42';
+const VERSION = 'sauco-0.9.43';
 const ARCHIVOS = [
   './', './index.html', './styles.css', './manifest.webmanifest', './plano_pb.jpg',
   './js/app.js', './js/modelo.js', './js/visor.js',
   './vendor/three.min.js', './vendor/OrbitControls.js', './vendor/BufferGeometryUtils.js', './vendor/RoomEnvironment.js',
-  './datos/avance.json', './datos/situacion.svg', './datos/barrio.json', './js/barrio.js', './js/casa.js', './casa/garaje.jpg', './casa/baja.jpg',
+  './datos/avance.json', './datos/situacion.svg', './datos/barrio.json', './js/barrio.js', './js/intro.js', './js/intro-pre.js', './js/casa.js', './casa/garaje.jpg', './casa/baja.jpg',
   './iconos/sauco-s-180.png', './iconos/sauco-s-192.png', './iconos/sauco-s-512.png',
 ];
 

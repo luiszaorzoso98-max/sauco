@@ -1625,3 +1625,50 @@ body.en-sim .menu.der { bottom: calc(max(var(--sal), 20px) + 216px); }
 .ba-gm-bt:active { transform: scale(0.96); }
 .ba-gm-bt svg { width: 18px; height: 18px; }
 .ba-gm-abrir { background: var(--salvia); color: #fff; }
+
+/* =====================================================================
+   v0.9.43 · Animación de inicio: la ficha de Sauco entra con un muelle suave, el aro naranja
+   se llena hasta el avance real de la obra y todo se aparta. Duraciones en tokens --in-*
+   ===================================================================== */
+#arranque {
+  --in-ficha: 560ms; --in-pieza: 460ms; --in-paso: 80ms;       /* entrada */
+  --in-entra: 420ms;                                            /* cuándo puede empezar el aro */
+  --in-anillo: 950ms; --in-sosten: 380ms; --in-sale: 320ms;     /* aro, pausa y salida */
+  --in-muelle: cubic-bezier(0.34, 1.32, 0.64, 1);
+  --in-posa: cubic-bezier(0.165, 0.84, 0.44, 1);
+  transition: opacity var(--in-sale) ease-out;
+}
+.intro-corta #arranque { --in-ficha: 280ms; --in-pieza: 240ms; --in-paso: 30ms; --in-entra: 160ms; --in-anillo: 420ms; --in-sosten: 160ms; --in-sale: 240ms; }
+#arranque.in-quieta { --in-entra: 0ms; --in-anillo: 0ms; --in-sosten: 650ms; --in-sale: 260ms; }
+#arranque[hidden] { display: none; }
+
+.in-marca { display: flex; flex-direction: column; align-items: center; text-align: center;
+  transition: transform var(--in-sale) var(--sale), opacity var(--in-sale) ease-out; }
+.in-ficha { position: relative; width: 96px; height: 96px; border-radius: 22.5%; background: #1D2419;
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.06) inset, 0 12px 30px rgba(24, 30, 20, 0.22), 0 2px 6px rgba(24, 30, 20, 0.12); }
+.in-s { position: absolute; left: 0; right: 0; bottom: 13px; padding-right: 8px; font: 800 64px/1 var(--f-titulo); letter-spacing: -0.04em; color: #F2ECDF; }
+.in-aro { position: absolute; top: 9px; right: 9px; width: 28px; height: 28px; transform: rotate(-90deg); }
+.in-aro circle { fill: none; stroke-width: 5.5; }
+.in-aro-f { stroke: rgba(255, 122, 26, 0.24); }
+.in-aro-v { stroke: var(--dorado); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset var(--in-anillo) var(--in-posa); }
+.in-nombre { margin: 20px 0 0; font: 750 28px/1.1 var(--f-titulo); letter-spacing: -0.02em; color: var(--texto); }
+.in-lema { margin: 6px 0 0; font: 500 14.5px/1.3 var(--f-texto); color: color-mix(in srgb, var(--texto) 58%, transparent); }
+.in-cifra { margin: 10px 0 0; min-height: 1.3em; font: 650 15px/1.3 var(--f-texto); font-variant-numeric: tabular-nums; color: var(--dorado-texto);
+  opacity: 0; transition: opacity 200ms ease-out; }
+.in-llena .in-cifra { opacity: 1; }
+
+@keyframes in-ficha { from { opacity: 0; transform: scale(0.82); } to { opacity: 1; transform: none; } }
+@keyframes in-sube { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
+.in-ficha { animation: in-ficha var(--in-ficha) var(--in-muelle) both; }
+.in-s { animation: in-sube var(--in-pieza) var(--sale) var(--in-paso) both; }
+.in-nombre { animation: in-sube var(--in-pieza) var(--sale) calc(var(--in-paso) * 2) both; }
+.in-lema { animation: in-sube var(--in-pieza) var(--sale) calc(var(--in-paso) * 3) both; }
+
+/* Salida: más rápida que la entrada; la marca crece un pelo mientras el velo se funde */
+#arranque.in-sale { opacity: 0; pointer-events: none; }
+#arranque.in-sale .in-marca { transform: scale(1.05); opacity: 0; transition-duration: calc(var(--in-sale) * 0.8); }
+
+@media (prefers-color-scheme: dark) { .in-ficha { background: #222B1E; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08) inset, 0 12px 30px rgba(0, 0, 0, 0.4); } }
+/* Reducir movimiento: la ficha quieta, el aro ya lleno y solo fundidos */
+@media (prefers-reduced-motion: reduce) { .in-ficha, .in-s, .in-nombre, .in-lema { animation: none !important; } }
+#arranque.in-quieta.in-sale .in-marca { transform: none; }

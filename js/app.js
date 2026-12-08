@@ -1,8 +1,9 @@
 // Sauco · app de seguimiento de obra. Pantallas, navegación y datos.
 import { CAPS, BLOQUES, POR_CLAVE, NIVELES, NOMBRE_NIVEL } from './modelo.js';
-import { Visor } from './visor.js?v=0.9.42';
-import { barrio, salirBarrio } from './barrio.js?v=0.9.42';
-import { casa, miCasa } from './casa.js?v=0.9.42';
+import { Visor } from './visor.js?v=0.9.43';
+import { barrio, salirBarrio } from './barrio.js?v=0.9.43';
+import { casa, miCasa } from './casa.js?v=0.9.43';
+import { cerrarArranque } from './intro.js?v=0.9.43';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -910,7 +911,7 @@ async function iniciar() {
     estado.reales = (await r.json()).informes || [];
   } catch { estado.reales = []; }
   estado.informes = [...estado.reales];
-  if (!estado.informes.length) { $('#arranque')?.classList.add('fuera'); $('#hero').innerHTML = '<p class="vacio">Todavía no hay informes de obra cargados.</p>'; return; }
+  if (!estado.informes.length) { cerrarArranque(null); $('#hero').innerHTML = '<p class="vacio">Todavía no hay informes de obra cargados.</p>'; return; }
   estado.mes = estado.informes.length - 1;
 
   rellenarMeses();
@@ -939,7 +940,7 @@ async function iniciar() {
 
   // La hoja sube desde abajo hasta su altura de reposo
   medirHoja();
-  $('#arranque')?.classList.add('fuera');
+  cerrarArranque(estado.informes.at(-1)?.general);
 
   const p = new URLSearchParams(location.search).get('pantalla');
   if (p && ['avance', 'fotos', 'docs', 'barrio', 'casa'].includes(p)) ir(p);
