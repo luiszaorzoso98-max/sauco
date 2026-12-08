@@ -788,21 +788,16 @@ body.limpia .tapa > *, body.limpia .base-obra > :not(#btn-vistas), body.limpia .
 body.en-obra #aviso { top: calc(var(--sat) + 66px); transform: translate(-50%, -8px) scale(0.96); opacity: 0; pointer-events: none; transition: opacity 180ms ease-out, transform 220ms var(--sale); }
 body.en-obra #aviso.ver { opacity: 1; transform: translate(-50%, 0); }
 
-/* ---------- Estilos inventados: Juguete, Cyber y Nevada ---------- */
-.muestras [data-estilo="juguete"] i { background: conic-gradient(#FF5A5F 0 25%, #FFB400 25% 50%, #00C2A8 50% 75%, #3D8BFF 75% 100%); }
-.muestras [data-estilo="cyber"] i { background: radial-gradient(circle at 50% 50%, #0C1436 36%, #35F2FF 41%, #0C1436 52%, #FF3DCB 88%); }
-.muestras [data-estilo="nevada"] i { background: radial-gradient(circle at 30% 30%, #fff 0 5%, transparent 6%), radial-gradient(circle at 68% 22%, #fff 0 4%, transparent 5%), radial-gradient(circle at 55% 52%, #fff 0 5%, transparent 6%), radial-gradient(circle at 24% 62%, #fff 0 4%, transparent 5%), linear-gradient(180deg, #33476B 0%, #7C93B8 62%, #EDF3F9 64%); }
-.maqueta[data-estilo="juguete"] { background: linear-gradient(180deg, #6EC6FF 0%, #BFE6FF 55%, #FFE9F4 100%); }
-.maqueta[data-estilo="cyber"] {
-  background: radial-gradient(120% 70% at 50% 0%, #1B1F55 0%, #0A0D22 55%, #05070F 100%);
-  --vidrio: rgba(14, 20, 52, 0.6); --texto: #EAF6FF; --texto-2: #9FB4E8; --fondo: #070A18; --relleno: rgba(255, 255, 255, 0.1);
-  --vidrio-luz: inset 0 0 0 1px rgba(53, 242, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.1); --vidrio-sombra: 0 10px 36px rgba(0, 0, 0, 0.5);
-  --dorado-texto: #FF9A4D;
-}
-.maqueta[data-estilo="nevada"] {
-  background: linear-gradient(180deg, #2B3B5C 0%, #6F86AC 55%, #C9D6E6 100%);
-  --vidrio: rgba(28, 40, 66, 0.55); --texto: #F2F6FC; --texto-2: #B7C6DE; --fondo: #1B2740; --relleno: rgba(255, 255, 255, 0.12);
-  --vidrio-luz: inset 0 0 0 1px rgba(255, 255, 255, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.2); --vidrio-sombra: 0 10px 36px rgba(10, 20, 40, 0.4);
+/* ---------- Temas: Simpson, Lego y Magia (v0.9.44) ---------- */
+.muestras [data-estilo="simpson"] i { background: radial-gradient(circle at 34% 30%, #fff 0 9%, transparent 10%), linear-gradient(180deg, #5BB8F5 0 46%, #FED90F 46%); box-shadow: inset 0 0 0 1.5px #2A1E12; }
+.muestras [data-estilo="lego"] i { background: radial-gradient(circle at 46% 46%, #E8402C 0 25%, #8F1206 27% 30%, transparent 31%), #C91A09; }
+.muestras [data-estilo="magia"] i { background: radial-gradient(circle at 70% 28%, #FFF3C4 0 9%, transparent 10%), radial-gradient(circle at 30% 62%, #FFD27A 0 3%, transparent 4%), linear-gradient(180deg, #1E1538 0%, #5B3F7A 58%, #E89A6A 100%); }
+.maqueta[data-estilo="simpson"] { background: linear-gradient(180deg, #4FB2F4 0%, #9ED8FF 58%, #DDF2FF 100%); }
+.maqueta[data-estilo="lego"] { background: linear-gradient(180deg, #7CC4FF 0%, #BFE6FF 55%, #EAF6FF 100%); }
+.maqueta[data-estilo="magia"] {
+  background: linear-gradient(180deg, #1A1233 0%, #3E2C63 45%, #8A5A86 78%, #E39A6E 100%);
+  --vidrio: rgba(30, 22, 56, 0.58); --texto: #F5F0FF; --texto-2: #C4B8E4; --fondo: #1A1233; --relleno: rgba(255, 255, 255, 0.1);
+  --vidrio-luz: inset 0 0 0 1px rgba(255, 210, 122, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12); --vidrio-sombra: 0 10px 36px rgba(10, 6, 24, 0.45);
   --dorado-texto: #FFB37A;
 }
 
@@ -1628,7 +1623,7 @@ body.en-sim .menu.der { bottom: calc(max(var(--sal), 20px) + 216px); }
 
 /* =====================================================================
    v0.9.43 · Animación de inicio: la ficha de Sauco entra con un muelle suave, el aro naranja
-   se llena hasta el avance real de la obra y todo se aparta. Duraciones en tokens --in-*
+   se dibuja (el del icono) y todo se aparta. Desde la 0.9.44 la S se levanta y no hay cifra. Duraciones en tokens --in-*
    ===================================================================== */
 #arranque {
   --in-ficha: 560ms; --in-pieza: 460ms; --in-paso: 80ms;       /* entrada */
@@ -1653,14 +1648,13 @@ body.en-sim .menu.der { bottom: calc(max(var(--sal), 20px) + 216px); }
 .in-aro-v { stroke: var(--dorado); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset var(--in-anillo) var(--in-posa); }
 .in-nombre { margin: 20px 0 0; font: 750 28px/1.1 var(--f-titulo); letter-spacing: -0.02em; color: var(--texto); }
 .in-lema { margin: 6px 0 0; font: 500 14.5px/1.3 var(--f-texto); color: color-mix(in srgb, var(--texto) 58%, transparent); }
-.in-cifra { margin: 10px 0 0; min-height: 1.3em; font: 650 15px/1.3 var(--f-texto); font-variant-numeric: tabular-nums; color: var(--dorado-texto);
-  opacity: 0; transition: opacity 200ms ease-out; }
-.in-llena .in-cifra { opacity: 1; }
 
 @keyframes in-ficha { from { opacity: 0; transform: scale(0.82); } to { opacity: 1; transform: none; } }
 @keyframes in-sube { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
 .in-ficha { animation: in-ficha var(--in-ficha) var(--in-muelle) both; }
-.in-s { animation: in-sube var(--in-pieza) var(--sale) var(--in-paso) both; }
+/* La S se levanta de abajo arriba, como una obra que sube planta a planta */
+@keyframes in-obra { from { clip-path: inset(100% 0 0 0); transform: translate3d(0, 4px, 0); } to { clip-path: inset(0); transform: none; } }
+.in-s { animation: in-obra calc(var(--in-pieza) * 1.5) cubic-bezier(0.77, 0, 0.175, 1) var(--in-paso) both; }
 .in-nombre { animation: in-sube var(--in-pieza) var(--sale) calc(var(--in-paso) * 2) both; }
 .in-lema { animation: in-sube var(--in-pieza) var(--sale) calc(var(--in-paso) * 3) both; }
 
@@ -1672,3 +1666,22 @@ body.en-sim .menu.der { bottom: calc(max(var(--sal), 20px) + 216px); }
 /* Reducir movimiento: la ficha quieta, el aro ya lleno y solo fundidos */
 @media (prefers-reduced-motion: reduce) { .in-ficha, .in-s, .in-nombre, .in-lema { animation: none !important; } }
 #arranque.in-quieta.in-sale .in-marca { transform: none; }
+
+/* =====================================================================
+   v0.9.44 · Barrio: una fila de categorías encima del mapa, fija al bajar, y el mapa cambia al tocarlas
+   ===================================================================== */
+.ba-filtros { position: sticky; top: calc(var(--sat, 0px) + 4px); z-index: 6; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+  margin: 0 -16px; padding: 8px 16px; scroll-padding: 0 16px; background: color-mix(in srgb, var(--fondo) 86%, transparent); -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%); -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); }
+.ba-filtros::-webkit-scrollbar { display: none; }
+.ba-f { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px 0 12px; border-radius: 999px;
+  font: 650 14px/1 var(--f-texto); white-space: nowrap; background: var(--tarjeta-solida); color: var(--texto);
+  box-shadow: 0 0 0 1px var(--linea), 0 2px 8px rgba(34, 38, 30, 0.08); }
+.ba-f[aria-pressed="true"] { background: var(--texto); color: var(--fondo); box-shadow: 0 4px 12px rgba(34, 38, 30, 0.22); }
+.ba-f i { width: 9px; height: 9px; border-radius: 50%; background: var(--texto-3); }
+:is(.ba-f) i.f-todo { background: conic-gradient(var(--ba-equ) 0 25%, var(--ba-com) 0 50%, var(--salvia-2) 0 75%, var(--ba-obra) 0); }
+:is(.ba-f, .ba-cerca, .ba-h-cab) i.f-super { background: #E5533D; } :is(.ba-f, .ba-cerca, .ba-h-cab) i.f-farma { background: #2FA36B; } :is(.ba-f, .ba-cerca, .ba-h-cab) i.f-salud { background: #D6455D; }
+:is(.ba-f, .ba-cerca, .ba-h-cab) i.f-cole { background: var(--ba-equ); } :is(.ba-f, .ba-cerca, .ba-h-cab) i.f-trans { background: #3B6FD8; } :is(.ba-f, .ba-cerca, .ba-h-cab) i.f-ver { background: var(--salvia-2); }
+:is(.ba-f, .ba-cerca, .ba-h-cab) i.f-comer { background: #F08A24; } :is(.ba-f, .ba-cerca, .ba-h-cab) i.f-cafe { background: #8A5A3B; } :is(.ba-f, .ba-cerca, .ba-h-cab) i.f-gym { background: #8E5BD6; }
+:is(.ba-f, .ba-cerca, .ba-h-cab) i.f-gaso { background: #5C6670; } :is(.ba-f, .ba-cerca, .ba-h-cab) i.f-viv { background: var(--ba-obra); } :is(.ba-f, .ba-cerca, .ba-h-cab) i.f-ind { background: var(--ba-ind); }
+.ba-mapa { margin-top: 4px; }
+.ba-cerca .ba-nota-g { padding: 12px 2px 2px; font: 500 13px/1.45 var(--f-texto); color: var(--texto-2); list-style: none; }

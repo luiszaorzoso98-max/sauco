@@ -9,25 +9,30 @@ const NEGRO = new T.Color(0);
 const BLANCO = new T.Color(1, 1, 1);
 const P = (x, y, z) => new T.Vector3(x - C, y, z - C);
 
-// Estilos de maqueta. Realista usa los colores reales y muestra la calle; los demás usan un color por capítulo.
+// Estilos de maqueta. Hiperrealista usa los colores reales; Simpson y Lego, un color por capítulo; Magia, los reales al anochecer.
 export const ESTILOS = {
   // Hiperrealista: solo lo que ya está construido, sol duro, reflejos y sombras marcadas
   hiper:    { nombre: 'Hiperrealista', cielo: 0.12, sol: 0.62, exposicion: 1.05, entorno: 0.18, terreno: 0x8F9684, tierra: [0x8A6C47, 0x987950],
               arista: '#8E968F', opArista: 0, opAristaHecho: 0, fantasma: [0xF4F6F8, 0], opInst: 0, fov: 30, calle: true, plano: false },
-  // Juguete: un diorama de plástico brillante, con muñecos gigantes, globos y nubes
-  juguete:  { nombre: 'Juguete', cielo: 0.13, sol: 0.62, exposicion: 1, entorno: 0.14, terreno: 0x3DB548, tierra: [0xB8672A, 0xC97835],
-              arista: '#FFFFFF', opArista: 0.6, opAristaHecho: 0, fantasma: [0xffffff, 0.1], opInst: 0.16, fov: 16, bruma: 0xBFE6FF,
-              paleta: true, brillo: 0.4, obrero: 3.4, globos: true, nubes: true },
-  // Cyber: holograma nocturno con drones, focos, un escáner que recorre el edificio y obreros luminosos
-  cyber:    { nombre: 'Cyber', cielo: 0.7, sol: 0.3, exposicion: 1.1, entorno: 0.12, terreno: 0x05070F, tierra: [0x0B1026, 0x080C1C],
-              arista: '#35F2FF', opArista: 0.5, opAristaHecho: 1, fantasma: [0xFF3DCB, 0.05], opInst: 0.3, fov: 40, relleno: 0x0C1436, bruma: 0x05070F,
-              sinSombras: true, rejilla: true, drones: true, escaner: true, brilloObrero: 0xFF3DCB, obrero: 2.2 },
-  // Nevada: anochecer de invierno, nieve cayendo, suelo blanco y ventanas encendidas
-  nevada:   { nombre: 'Nevada', cielo: 0.15, sol: 0.16, exposicion: 1, entorno: 0.09, terreno: 0xF4F8FC, tierra: [0xDDE6EF, 0xE9F0F7],
-              arista: '#8E968F', opArista: 0, opAristaHecho: 0, fantasma: [0xDCEBFF, 0.06], opInst: 0.05, fov: 30, calle: true, bruma: 0x93A9C7,
-              niebla: true, nieve: true, lucesSiempre: true, colorSol: 0xC6D6FF, colorCielo: [0xB9CBEA, 0x70809A] },
+  // Simpson: dibujo animado, cielo azul con nubes, colores planos y contorno marcado; los obreros, amarillos
+  simpson:  { nombre: 'Simpson', cielo: 0.3, sol: 0.95, exposicion: 1, entorno: 0.04, terreno: 0x6CC24A, tierra: [0xC98A4B, 0xD69A58],
+              arista: '#2A1E12', opArista: 0.14, opAristaHecho: 0.9, fantasma: [0xffffff, 0.08], opInst: 0.2, fov: 26, calle: true, bruma: 0x9ED8FF,
+              paleta: ['#FED90F', '#F4A46B', '#3B8EDE', '#7FC244', '#E94B3C', '#F3E2B6', '#A066C9', '#F09BB4'], brillo: 1, obrero: 2.6, amarillo: true, nubes: true, vivo: true,
+              suelos: { asfalto: 0x6B6B78, acera: 0xF2B98F, cesped: 0x7FD14A },
+              colorCielo: [0xffffff, 0xF6E7A6] },
+  // Lego: piezas de plástico brillante sobre una base verde con tetones; los obreros, de muñeco amarillo
+  lego:     { nombre: 'Lego', cielo: 0.22, sol: 0.7, exposicion: 1, entorno: 0.3, terreno: 0x4B9F4A, tierra: [0x958A73, 0xA0A5A9],
+              arista: '#05131D', opArista: 0.25, opAristaHecho: 0.12, fantasma: [0xffffff, 0.1], opInst: 0.16, fov: 18, bruma: 0xBFE6FF,
+              paleta: ['#C91A09', '#0055BF', '#F2CD37', '#237841', '#F4F4F4', '#FE8A18', '#1B2A34', '#A0A5A9'], brillo: 0.2, obrero: 3, amarillo: true, tetones: true, nubes: true, vivo: true,
+              suelos: { asfalto: 0x6C6E68, acera: 0xA0A5A9, cesped: 0x58AB41 } },
+  // Magia: anochecer violeta entre colinas, un castillo a lo lejos, gente volando en escoba y chispas doradas
+  magia:    { nombre: 'Magia', cielo: 0.55, sol: 0.55, exposicion: 0.72, entorno: 0.08, terreno: 0x2C4630, tierra: [0x5A4632, 0x66503A],
+              arista: '#E8D9A8', opArista: 0.3, opAristaHecho: 0, fantasma: [0xFFE7A8, 0.1], opInst: 0.2, fov: 30, calle: true, bruma: 0x3B2F5C,
+              colorSol: 0xFFA25C, colorCielo: [0x8C78D8, 0x241B33], lucesSiempre: true, escobas: true, colinas: true,
+              suelos: { asfalto: 0x34303F, acera: 0x5E5668, cesped: 0x355E37 } },
 };
-const PALETA = ['#FF5A5F', '#FFB400', '#00C2A8', '#3D8BFF', '#FF7AC6', '#8E6CFF', '#7ED957', '#FF8A3D'].map(c => new T.Color(c));
+Object.values(ESTILOS).forEach(e => { if (e.paleta) e.paleta = e.paleta.map(c => new T.Color(c)); });
+const AGUA_DIBUJO = new T.Color('#19B5F0');
 
 // Momento del día: dirección y color del sol, luz de cielo, exposición y bruma
 const MOMENTOS = {
@@ -81,11 +86,11 @@ function geometrias() {
     teñir(new T.CylinderGeometry(0.07, 0.1, 6, 6).translate(0, 3, 0), '#3A3E42'),
     caja(1.2, 0.08, 0.08, 0.55, 6, 0, '#3A3E42'), caja(0.55, 0.14, 0.28, 1.1, 5.92, 0, '#EDEDED'),
   ]);
-  const obrero = unir([
+  const obrero = (piel = '#D9A982') => unir([
     caja(0.16, 0.85, 0.2, -0.1, 0.425, 0, '#2B3A55'), caja(0.16, 0.85, 0.2, 0.1, 0.425, 0, '#2B3A55'),
     caja(0.46, 0.62, 0.27, 0, 1.15, 0, '#FF7A1A'), caja(0.12, 0.56, 0.14, -0.3, 1.1, 0, '#FF7A1A'), caja(0.12, 0.56, 0.14, 0.3, 1.1, 0, '#FF7A1A'),
     caja(0.47, 0.06, 0.28, 0, 1.2, 0, '#E9F06A'),
-    teñir(new T.SphereGeometry(0.13, 10, 8).translate(0, 1.6, 0), '#D9A982'),
+    teñir(new T.SphereGeometry(0.13, 10, 8).translate(0, 1.6, 0), piel),
     teñir(new T.SphereGeometry(0.16, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 1.64, 0), '#F5D20A'),
   ]);
   const cipres = unir([
@@ -96,7 +101,7 @@ function geometrias() {
   return {
     caja: unidad(), marco: unidad(), baranda: unidad(), placa: unidad(), seto: unidad(),
     cil: new T.CylinderGeometry(0.5, 0.5, 1, 10), ico: new T.IcosahedronGeometry(0.5, 1),
-    arbol, sombrilla, tumbona, juego, coche, farola, obrero, cipres,
+    arbol, sombrilla, tumbona, juego, coche, farola, cipres, obrero: obrero(), obreroAmarillo: obrero('#FED90F'),
   };
 }
 const CON_COLOR = new Set(['arbol', 'sombrilla', 'tumbona', 'juego', 'coche', 'farola']);
@@ -217,7 +222,7 @@ export class Visor {
       this.piezas[cap.k] = specs.map(s => {
         const w = (s.w ?? 1) / (total || 1);
         const pz = { cap, s, ini: acum, w, nivel: NIVELES.indexOf(s.nivel || 'PB'),
-          real: new T.Color(s.agua ? '#0A93C2' : s.color || cap.c), juguete: s.agua ? new T.Color('#19B5F0') : PALETA[CAPS.indexOf(cap) % PALETA.length], maqueta: new T.Color(s.agua ? '#12A9E0' : cap.cm || cap.c) };
+          real: new T.Color(s.agua ? '#0A93C2' : s.color || cap.c), ci: CAPS.indexOf(cap), maqueta: new T.Color(s.agua ? '#12A9E0' : cap.cm || cap.c) };
         acum += w;
         const opBase = s.agua ? 0.86 : cap.op ?? 1;
         const mat = new T.MeshStandardMaterial({ color: pz.real, transparent: opBase < 1, opacity: opBase, ...acabado(s, cap), envMapIntensity: 0.9,
@@ -284,6 +289,7 @@ export class Visor {
       b.position.copy(P((r[0] + r[1]) / 2, (y0 + y1) / 2, (r[2] + r[3]) / 2)); b.receiveShadow = true; grupo.add(b); return b;
     };
     const asfalto = mat(0x5A5E62, { roughness: 0.95 }), acera = mat(0xD4CFC4), cesped = mat(0x5A9A38, { roughness: 1 });
+    this.suelos = { asfalto, acera, cesped };   // los temas de color los repintan
     // Placa extruida a partir de un contorno en planta, con huecos: para el asfalto, las aceras y las manzanas con chaflán
     const placa = (poli, y0, y1, material, huecos = []) => {
       const camino = (pts, Clase) => { const s = new Clase(); pts.forEach(([x, z], i) => s[i ? 'lineTo' : 'moveTo'](x - C, C - z)); s.closePath(); return s; };
@@ -410,8 +416,14 @@ export class Visor {
     const s = this.est = ESTILOS[nombre] || ESTILOS.hiper;
     this.cielo.intensity = s.cielo; this.sol.intensity = s.sol; this.sol.castShadow = !s.sinSombras;
     this.render.toneMappingExposure = s.exposicion;
-    this.escena.traverse(o => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; ms.forEach(mt => { if (mt.envMapIntensity !== undefined) mt.envMapIntensity = s.entorno; }); });
-    this.terreno.material.color.setHex(s.terreno);
+    // Los temas de dibujo van sin la curva cinematográfica, que apaga los colores; cambiarla obliga a recompilar los materiales
+    const curva = s.vivo ? T.LinearToneMapping : T.ACESFilmicToneMapping, recompilar = this.render.toneMapping !== curva;
+    this.render.toneMapping = curva;
+    this.escena.traverse(o => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; ms.forEach(mt => { if (mt.envMapIntensity !== undefined) mt.envMapIntensity = s.entorno; if (recompilar) mt.needsUpdate = true; }); });
+    const sue = s.suelos || { asfalto: 0x5A5E62, acera: 0xD4CFC4, cesped: 0x5A9A38 };
+    Object.entries(sue).forEach(([k, c]) => this.suelos[k].color.setHex(c));
+    const tm = this.terreno.material; tm.map = s.tetones ? this._tetones() : null; tm.color.setHex(s.tetones ? 0xffffff : s.terreno); tm.needsUpdate = true;
+    this.obreros.geometry = s.amarillo ? this.GEO.obreroAmarillo : this.GEO.obrero;
     this.paredes.material[1].color.setHex(s.tierra[0]); this.fondo.material.color.setHex(s.tierra[1]);
     this.matFantasma.color.setHex(s.fantasma[0]);
     this.camara.fov = s.fov; this.camara.updateProjectionMatrix();
@@ -421,6 +433,19 @@ export class Visor {
     this.pintar();
     this.momento(this.mom);
     this.vista('aerea');
+  }
+
+  // Base de Lego: un tetón cada 1,6 m pintado en una textura que se repite por todo el suelo
+  _tetones() {
+    if (this._texTetones) return this._texTetones;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
+    x.fillStyle = '#4B9F4A'; x.fillRect(0, 0, 64, 64);
+    x.fillStyle = 'rgba(0, 0, 0, 0.22)'; x.beginPath(); x.arc(35, 35, 19, 0, Math.PI * 2); x.fill();          // sombra
+    x.fillStyle = '#58B157'; x.beginPath(); x.arc(32, 32, 19, 0, Math.PI * 2); x.fill();                      // tetón
+    x.strokeStyle = 'rgba(255, 255, 255, 0.35)'; x.lineWidth = 2.5; x.beginPath(); x.arc(32, 32, 16, Math.PI * 0.95, Math.PI * 1.6); x.stroke();   // brillo
+    const t = this._texTetones = new T.CanvasTexture(cv);
+    t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(1 / 1.6, 1 / 1.6); t.anisotropy = 8;
+    return t;
   }
 
   // La bruma empieza detrás del edificio, esté la cámara cerca o lejos (en pantallas altas y en Boceto se aleja mucho)
@@ -461,7 +486,7 @@ export class Visor {
         const f = pz.w > 0 ? Math.max(0, Math.min(1, (p - pz.ini) / pz.w)) : 0;
         const visible = pz.nivel <= this.corte, curso = f > 0 && f < 0.999;
         const mat = pz.relleno.material, vc = mat.vertexColors;
-        const base = RELLENO || (est.paleta ? pz.juguete : est.colorMaqueta ? pz.maqueta : pz.real);
+        const base = RELLENO || (est.paleta ? (pz.s.agua ? AGUA_DIBUJO : est.paleta[pz.ci % est.paleta.length]) : est.colorMaqueta ? pz.maqueta : pz.real);
         const rug = (mat.userData.rug ??= mat.roughness); mat.roughness = est.brillo ?? rug;
         const marca = curso && this.resaltar;
         mat.color.copy(marca ? DORADO : vc ? (RELLENO || BLANCO) : base);
@@ -473,7 +498,7 @@ export class Visor {
           // Tierra que se retira: empieza llena y desaparece al vaciarse
           pz.relleno.visible = visible && f < 0.999;
           const t = pz.tam.clone(); t[pz.s.ax] *= Math.max(0.0001, 1 - f); pz.relleno.scale.copy(t);
-          mat.color.copy(base); mat.emissiveIntensity = 0; mat.transparent = apagado; mat.opacity = apagado ? 0.15 : 1;
+          mat.color.copy(est.paleta ? pz.real : base); mat.emissiveIntensity = 0;   // la tierra sigue siendo tierra también en los temas de color mat.transparent = apagado; mat.opacity = apagado ? 0.15 : 1;
           if (pz.aristas) { pz.aristas.visible = visible && (curso || foco); pz.aristas.scale.copy(t); pz.aristas.material.color.copy(DORADO); pz.aristas.material.opacity = 1; }
         } else if (pz.s.t === 'box' || pz.s.t === 'prisma') {
           const ver = visible && (f > 0 || (foco && pz.s.lamina));
@@ -504,7 +529,7 @@ export class Visor {
     // Calle y elementos de obra
     const enObra = (v['MOVIMIENTO DE TIERRAS'] || 0) > 0 || (v['CIMENTACION'] || 0) > 0;
     this.calle.visible = !!est.calle; this.rejilla.visible = !!est.rejilla;
-    if (this.fx) { this.fx.globos.visible = !!est.globos; this.fx.nubes.visible = !!est.nubes; this.fx.drones.visible = !!est.drones; this.fx.escaner.visible = !!est.escaner; this.fx.nieve.visible = !!est.nieve; }
+    if (this.fx) { this.fx.nubes.visible = !!est.nubes; this.fx.escobas.visible = this.fx.destellos.visible = !!est.escobas; this.fx.colinas.visible = !!est.colinas; }
     this.gruas.forEach(g => { g.userData.quiere = enObra && (v['ESTRUCTURAS'] || 0) < 99.5 && !est.abstracto; });
     this.valla.userData.quiere = enObra && (v['URBANIZACION'] || 0) < 99.5 && !!est.calle;
     this._enObra = enObra;
@@ -621,58 +646,77 @@ export class Visor {
     this.acopio.castShadow = true; this.acopio.receiveShadow = true; this.acopio.visible = false; this.escena.add(this.acopio);
   }
 
-  // Efectos propios de cada estilo: globos y nubes (Juguete), drones, focos y escáner (Cyber), nieve (Nevada)
+  // Efectos propios de cada estilo: nubes (Simpson y Lego); colinas con castillo, escobas y chispas (Magia)
   _efectos() {
-    const fx = this.fx = {}, basico = (color, extra = {}) => new T.MeshBasicMaterial({ color, fog: false, ...extra });
-    const luz = (color, op) => basico(color, { transparent: true, opacity: op, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
-    // Globos aerostáticos de colores
-    fx.globos = new T.Group();
-    [['#FF5A5F', '#FFFFFF'], ['#3D8BFF', '#FFB400'], ['#00C2A8', '#FF7AC6'], ['#8E6CFF', '#FFFFFF'], ['#FFB400', '#FF5A5F']].forEach(([a, b], i) => {
-      const gajos = [];
-      for (let k = 0; k < 8; k++) gajos.push(teñir(new T.SphereGeometry(5, 4, 14, k * Math.PI / 4, Math.PI / 4), k % 2 ? a : b));
-      const globo = unir([...gajos.map(g => g.scale(1, 1.18, 1).translate(0, 9, 0)), teñir(new T.CylinderGeometry(1.4, 1, 1.6, 10).translate(0, 2.2, 0), a), caja(1.5, 1.2, 1.5, 0, 0, 0, '#9A6A3A')]);
-      const m = new T.Mesh(globo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.35 }));
-      m.scale.setScalar(1.5); m.castShadow = true; m.userData = { r: 62 + i * 9, y: 26 + (i * 13) % 30, f: i * 1.3, v: 0.05 + (i % 3) * 0.012 }; fx.globos.add(m);
-    });
+    const fx = this.fx = {}, mat = (color, extra = {}) => new T.MeshStandardMaterial({ color, roughness: 0.8, ...extra });
     // Nubes de algodón alrededor
     fx.nubes = new T.Group();
     const nube = unir([[0, 0, 0, 5], [4.5, 0.6, 1, 3.8], [-4.4, 0.2, -0.6, 3.6], [1.5, 2.4, -0.5, 3.2], [-1.8, 1.8, 1.4, 2.8]].map(([x, y, z, r]) => new T.IcosahedronGeometry(r, 1).translate(x, y, z)));
     const matNube = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true });
     for (let i = 0; i < 9; i++) { const m = new T.Mesh(nube, matNube); const e = 0.8 + (i % 4) * 0.25; m.scale.set(e, e * 0.7, e); m.userData = { r: 95 + (i * 23) % 60, y: 14 + (i * 11) % 34, f: i * 0.7, v: 0.012 + (i % 3) * 0.004 }; fx.nubes.add(m); }
-    // Drones con foco
-    fx.drones = new T.Group();
-    for (let i = 0; i < 7; i++) {
-      const g = new T.Group(), color = i % 2 ? 0xFF3DCB : 0x35F2FF;
-      g.add(new T.Mesh(new T.BoxGeometry(1.6, 0.35, 1.6), basico(0x1A2250)), new T.Mesh(new T.SphereGeometry(0.55, 10, 8), basico(color)));
-      const haz = new T.Mesh(new T.ConeGeometry(5.5, 30, 20, 1, true), luz(color, 0.11)); haz.position.y = -15; g.add(haz);
-      const helice = new T.Mesh(new T.BoxGeometry(3.2, 0.06, 0.22), basico(0xEAF6FF)); helice.position.y = 0.3; g.add(helice);
-      g.userData = { r: 30 + (i * 17) % 34, y: 30 + (i % 3) * 3, f: i * 0.9, v: (i % 2 ? -1 : 1) * (0.16 + (i % 4) * 0.04), helice }; fx.drones.add(g);
+    // Colinas alrededor y, en la más alta, un castillo con torres y tejados de punta; la luna detrás
+    fx.colinas = new T.Group();
+    const matColina = mat(0x2F4A2E, { roughness: 1, flatShading: true });
+    [[-190, -200, 110, 34], [70, -250, 150, 52], [260, -120, 120, 38], [270, 190, 130, 34], [-60, 270, 140, 40], [-270, 90, 120, 36], [-260, -60, 100, 30]].forEach(([x, z, r, h]) => {
+      const c = new T.Mesh(new T.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), matColina);
+      c.scale.set(r, h, r * 0.8); c.position.set(x, -2, z); c.receiveShadow = true; fx.colinas.add(c);
+    });
+    const piedra = mat(0x4A4458, { roughness: 0.95 }), tejado = mat(0x2B2440, { roughness: 0.7 }), ventana = new T.MeshBasicMaterial({ color: 0xFFC46B, fog: false });
+    const castillo = new T.Group();
+    const torre = (x, z, r, h) => {
+      const t = new T.Mesh(new T.CylinderGeometry(r, r * 1.08, h, 12), piedra); t.position.set(x, h / 2, z); castillo.add(t);
+      const p = new T.Mesh(new T.ConeGeometry(r * 1.35, h * 0.55, 12), tejado); p.position.set(x, h + h * 0.27, z); castillo.add(p);
+      for (let k = 0; k < 3; k++) { const v = new T.Mesh(new T.BoxGeometry(r * 0.35, r * 0.6, 0.2), ventana); v.position.set(x, h * (0.45 + k * 0.17), z + r * 1.02); castillo.add(v); }
+    };
+    const nave = new T.Mesh(new T.BoxGeometry(44, 20, 16), piedra); nave.position.set(0, 10, 0); castillo.add(nave);
+    const tejadoNave = new T.Mesh(new T.ConeGeometry(17, 14, 4), tejado); tejadoNave.rotation.y = Math.PI / 4; tejadoNave.scale.set(1.85, 1, 0.68); tejadoNave.position.set(0, 27, 0); castillo.add(tejadoNave);
+    [[-26, 0, 6, 46], [26, 0, 6, 40], [-10, -14, 4.5, 56], [12, 12, 5, 34], [0, -2, 3.5, 70]].forEach(a => torre(...a));
+    castillo.position.set(70, 46, -250); fx.colinas.add(castillo);
+    const luna = new T.Mesh(new T.SphereGeometry(30, 24, 16), new T.MeshBasicMaterial({ color: 0xFFF3C4, fog: false }));
+    luna.position.set(-380, 260, -900); fx.colinas.add(luna);
+    // Gente volando en escoba: palo, ramas, túnica, cabeza, sombrero de punta y capa; dan vueltas, se inclinan en las curvas y suben y bajan
+    fx.escobas = new T.Group();
+    const madera = mat(0x7A4E2A), paja = mat(0xD9B25A, { roughness: 1 }), piel = mat(0xE7B994), pelo = [0x3A2414, 0xC9772E, 0x1C1C1C, 0xE8C46A];
+    const tunicas = [0x2B2D42, 0x5B2333, 0x1F4E3D, 0x2E3A87, 0x4A2B5E, 0x3A3A3A];
+    for (let i = 0; i < 8; i++) {
+      const g = new T.Group(), tunica = mat(tunicas[i % tunicas.length]);
+      const palo = new T.Mesh(new T.CylinderGeometry(0.07, 0.09, 3.6, 6), madera); palo.rotation.z = Math.PI / 2; g.add(palo);
+      const ramas = new T.Mesh(new T.ConeGeometry(0.45, 1.2, 8), paja); ramas.rotation.z = Math.PI / 2; ramas.position.x = -2.2; g.add(ramas);
+      const cuerpo = new T.Mesh(new T.ConeGeometry(0.42, 1.25, 8), tunica); cuerpo.position.set(-0.2, 0.62, 0); cuerpo.rotation.z = -0.35; g.add(cuerpo);
+      const cabeza = new T.Mesh(new T.SphereGeometry(0.24, 10, 8), piel); cabeza.position.set(0.02, 1.38, 0); g.add(cabeza);
+      const melena = new T.Mesh(new T.SphereGeometry(0.26, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat(pelo[i % pelo.length])); melena.position.copy(cabeza.position); melena.position.x -= 0.03; g.add(melena);
+      if (i % 3 !== 2) { const gorro = new T.Mesh(new T.ConeGeometry(0.3, 0.8, 10), tunica); gorro.position.set(-0.05, 1.82, 0); gorro.rotation.z = 0.35; g.add(gorro); }
+      const capa = new T.Mesh(new T.PlaneGeometry(1.3, 0.9), mat(tunicas[(i + 2) % tunicas.length], { side: T.DoubleSide })); capa.position.set(-0.85, 0.75, 0); capa.rotation.z = -1.15; g.add(capa);
+      g.traverse(o => { o.castShadow = true; });
+      g.scale.setScalar(2.6);
+      g.userData = { r: 34 + (i * 13) % 52, y: 20 + (i * 7) % 26, f: i * 0.8, v: (i % 2 ? -1 : 1) * (0.2 + (i % 3) * 0.05), capa };
+      fx.escobas.add(g);
     }
-    // Escáner: una lámina de luz que sube por el edificio, con su borde brillante
-    fx.escaner = new T.Group();
-    const lam = new T.Mesh(new T.PlaneGeometry(86, 86), luz(0x35F2FF, 0.1)); lam.rotation.x = -Math.PI / 2;
-    const borde = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(86, 0.01, 86)), new T.LineBasicMaterial({ color: 0x9FFBFF, fog: false }));
-    fx.escaner.add(lam, borde);
-    // Nieve
-    const N = 2400, pos = new Float32Array(N * 3);
-    for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - 0.5) * 300; pos[i * 3 + 1] = Math.random() * 110 - 6; pos[i * 3 + 2] = (Math.random() - 0.5) * 300; }
-    fx.nieve = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(pos, 3)),
-      new T.PointsMaterial({ color: 0xffffff, size: 1.7, transparent: true, opacity: 0.95, depthWrite: false, fog: false }));
-    fx.nieve.frustumCulled = false;
+    // Chispas doradas que flotan y suben despacio
+    const N = 500, pos = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - 0.5) * 220; pos[i * 3 + 1] = Math.random() * 70; pos[i * 3 + 2] = (Math.random() - 0.5) * 220; }
+    fx.destellos = new T.Points(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(pos, 3)),
+      new T.PointsMaterial({ color: 0xFFD27A, size: 0.9, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false, fog: false }));
+    fx.destellos.frustumCulled = false;
     Object.values(fx).forEach(o => { o.visible = false; this.escena.add(o); });
     this._fx(0);
   }
   _fx(t) {
     const fx = this.fx;
     const orbita = (o, bamboleo) => { const u = o.userData, a = u.f + t * u.v; o.position.set(Math.cos(a) * u.r, u.y + Math.sin(t * 0.5 + u.f) * bamboleo, Math.sin(a) * u.r); return a; };
-    if (fx.globos.visible) fx.globos.children.forEach(o => { orbita(o, 2.5); o.rotation.y = t * 0.1 + o.userData.f; });
     if (fx.nubes.visible) fx.nubes.children.forEach(o => orbita(o, 0.8));
-    if (fx.drones.visible) fx.drones.children.forEach(o => { const a = orbita(o, 1.5); o.rotation.y = -a; o.userData.helice.rotation.y = t * 40; });
-    if (fx.escaner.visible) { const u = (t * 0.11) % 1; fx.escaner.position.y = -5 + u * 34; fx.escaner.children[0].material.opacity = 0.14 * Math.sin(u * Math.PI); fx.escaner.children[1].material.opacity = Math.sin(u * Math.PI); fx.escaner.children[1].material.transparent = true; }
-    if (fx.nieve.visible) {
-      const p = fx.nieve.geometry.attributes.position, a = p.array, dt = Math.min(0.05, Math.max(0, t - (this._tNieve ?? t))); this._tNieve = t;
-      for (let i = 0; i < a.length; i += 3) { a[i + 1] -= (5 + (i % 7)) * dt; a[i] += Math.sin(t * 0.6 + i) * dt * 1.4; if (a[i + 1] < -6) a[i + 1] = 104; }
+    if (fx.escobas.visible) fx.escobas.children.forEach(o => {
+      const a = orbita(o, 3.5), u = o.userData, s = Math.sign(u.v);
+      // Mira hacia donde va (tangente a la vuelta), se inclina hacia dentro y la capa ondea
+      o.rotation.set(0, -a - s * Math.PI / 2, 0);
+      o.rotateX(0.32 * s); o.rotateZ(Math.cos(t * 0.5 + u.f) * 0.12);
+      u.capa.rotation.y = Math.sin(t * 7 + u.f) * 0.35;
+    });
+    if (fx.destellos.visible) {
+      const p = fx.destellos.geometry.attributes.position, a = p.array, dt = Math.min(0.05, Math.max(0, t - (this._tChispa ?? t))); this._tChispa = t;
+      for (let i = 0; i < a.length; i += 3) { a[i + 1] += (1.2 + (i % 5) * 0.4) * dt; a[i] += Math.sin(t * 0.7 + i) * dt * 0.8; if (a[i + 1] > 72) a[i + 1] = 0; }
       p.needsUpdate = true;
+      fx.destellos.material.opacity = 0.6 + 0.25 * Math.sin(t * 2.3);
     }
   }
 

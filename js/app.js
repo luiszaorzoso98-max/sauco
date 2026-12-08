@@ -1,9 +1,9 @@
 // Sauco · app de seguimiento de obra. Pantallas, navegación y datos.
 import { CAPS, BLOQUES, POR_CLAVE, NIVELES, NOMBRE_NIVEL } from './modelo.js';
-import { Visor } from './visor.js?v=0.9.43';
-import { barrio, salirBarrio } from './barrio.js?v=0.9.43';
-import { casa, miCasa } from './casa.js?v=0.9.43';
-import { cerrarArranque } from './intro.js?v=0.9.43';
+import { Visor } from './visor.js?v=0.9.48';
+import { barrio, salirBarrio } from './barrio.js?v=0.9.48';
+import { casa, miCasa } from './casa.js?v=0.9.48';
+import { cerrarArranque } from './intro.js?v=0.9.48';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -732,7 +732,7 @@ function moverSimulador(v) {
   });
 }
 // ---------- Estilo de la maqueta (prueba para elegir) ----------
-const NOMBRE_ESTILO = { hiper: 'Hiperrealista: solo lo construido', juguete: 'Juguete: la obra en miniatura', cyber: 'Cyber: drones y escáner', nevada: 'Nevada: anochecer de invierno' };
+const NOMBRE_ESTILO = { hiper: 'Hiperrealista: solo lo construido', simpson: 'Simpson: la obra en dibujos animados', lego: 'Lego: la obra con piezas de plástico', magia: 'Magia: escobas al anochecer entre colinas' };
 function ponerEstilo(nombre, avisar = true) {
   if (!NOMBRE_ESTILO[nombre]) nombre = 'hiper';
   if (avisar) aviso(NOMBRE_ESTILO[nombre]);
@@ -911,7 +911,7 @@ async function iniciar() {
     estado.reales = (await r.json()).informes || [];
   } catch { estado.reales = []; }
   estado.informes = [...estado.reales];
-  if (!estado.informes.length) { cerrarArranque(null); $('#hero').innerHTML = '<p class="vacio">Todavía no hay informes de obra cargados.</p>'; return; }
+  if (!estado.informes.length) { cerrarArranque(); $('#hero').innerHTML = '<p class="vacio">Todavía no hay informes de obra cargados.</p>'; return; }
   estado.mes = estado.informes.length - 1;
 
   rellenarMeses();
@@ -940,7 +940,7 @@ async function iniciar() {
 
   // La hoja sube desde abajo hasta su altura de reposo
   medirHoja();
-  cerrarArranque(estado.informes.at(-1)?.general);
+  cerrarArranque();
 
   const p = new URLSearchParams(location.search).get('pantalla');
   if (p && ['avance', 'fotos', 'docs', 'barrio', 'casa'].includes(p)) ir(p);

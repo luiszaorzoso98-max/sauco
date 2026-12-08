@@ -7,14 +7,31 @@ const $ = (s, r = document) => r.querySelector(s);
 const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const MID = '1I-djYVup-I39zN1wPsYvIu7nv2yUX6c';
 const KML = `https://www.google.com/maps/d/kml?mid=${MID}&forcekml=1`;
-// Un solo filtro a la vez: lo elegido se queda encendido en el mapa y la lista de abajo enseña lo más cercano de eso
-const FILTROS = [['todo', 'Todo', 'sitios'], ['viv', 'Viviendas', 'promociones'], ['equ', 'Colegios', 'dotaciones'], ['com', 'Compras', 'con metro'], ['ver', 'Parques', 'zonas verdes'], ['ind', 'Trabajo', 'parcelas']];
-const TITULO = { todo: 'Cerca de casa', viv: 'Promociones más cercanas', equ: 'Colegios y dotaciones', com: 'Compras, metro y servicios', ver: 'Parques y zonas verdes', ind: 'Oficinas e industria' };
+// Un solo filtro a la vez y se ve en el mapa nada más tocarlo. Las categorías del día a día salen de OpenStreetMap
+// (datos/servicios.json, a 2,6 km de Sauco): la lista va por distancia y el mapa enseña el camino andando hasta el más cercano.
+// Vecinos, Viviendas y Trabajo enseñan el mapa de los vecinos.
+// [clave, nombre, búsqueda en Google para «Abrir en Google Maps» (o nada: mapa de los vecinos), qué del mapa de los vecinos entra en la lista, título]
+const FILTROS = [
+  ['todo', 'Vecinos', null, 'todo', 'Cerca de casa'],
+  ['super', 'Súper', 'supermercado', /Ahorram|Mercadona/, 'Supermercados'],
+  ['farma', 'Farmacias', 'farmacia', null, 'Farmacias'],
+  ['salud', 'Salud', 'centro de salud', null, 'Centros de salud'],
+  ['cole', 'Colegios', 'colegio', 'equ', 'Colegios y dotaciones'],
+  ['trans', 'Metro y bus', 'estación de metro', /Metro/, 'Metro y bus'],
+  ['ver', 'Parques', 'parque', 'ver', 'Parques y zonas verdes'],
+  ['comer', 'Restaurantes', 'restaurante', null, 'Restaurantes'],
+  ['cafe', 'Cafeterías', 'cafetería', null, 'Cafeterías'],
+  ['gym', 'Gimnasios', 'gimnasio', null, 'Gimnasios'],
+  ['gaso', 'Gasolineras', 'gasolinera', /Gasolinera/, 'Gasolineras'],
+  ['viv', 'Viviendas', null, 'viv', 'Promociones más cercanas'],
+  ['ind', 'Trabajo', null, 'ind', 'Oficinas e industria'],
+];
+const F = Object.fromEntries(FILTROS.map(f => [f[0], { n: f[1], q: f[2], de: f[3], t: f[4] }]));
 const CORTA = 6;
 const TIPO = { viv: 'Promoción de viviendas', equ: 'Equipamiento público', com: 'Comercio y servicios', ver: 'Zona verde', ind: 'Oficinas e industria' };
 const CERCA = [/Ahorram/, /Mercadona/, /CEIPSO/, /IES/, /Metro L9B/, /Metro L1 Valdecarros/, /Centro Comercial/, /Gasolinera/, /Emera/];
 
-let D, E, montado = false, enRuta = false, elegido = null, listo = null, filtro = 'todo', entera = false, vivo = false, hoja = null;
+let D, E, SRV = [], montado = false, enRuta = false, elegido = null, listo = null, filtro = 'todo', entera = false, vivo = false, hoja = null;
 
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const centro = e => e.xy || [e.p.reduce((a, p) => a + p[0], 0) / e.p.length, e.p.reduce((a, p) => a + p[1], 0) / e.p.length];
@@ -23,11 +40,11 @@ const dist = m => m < 950 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFix
 const corto = e => /CEIPSO/.test(e.n) ? 'Colegio (CEIPSO)' : /IES/.test(e.n) ? 'Instituto y FP' : /Emera/.test(e.n) ? 'Residencia de mayores' : e.n;
 const rotulado = e => !e.yo && ((e.c === 'com' && !/^Inmobiliaria/.test(e.n)) || /^Futuro|Emera/.test(e.n));
 const coords = e => { const [x, y] = centro(e), o = D.origen; return [(o.lat - y / 110950).toFixed(6), (o.lon + x / (111320 * Math.cos(o.lat * Math.PI / 180))).toFixed(6)]; };
-const punto = e => `c-${e.c}${e.s === 'Finalizada' ? ' s-fin' : e.s ? ' s-obra' : ''}`;
+const punto = e => e.k ? `f-${e.k}` : `c-${e.c}${e.s === 'Finalizada' ? ' s-fin' : e.s ? ' s-obra' : ''}`;
 
 // ---------- Hoja inferior: lo esencial asomado y, al tirar hacia arriba, el detalle ----------
 function ficha(e) {
-  const tipo = [e.yo ? 'Tu casa' : TIPO[e.c], e.t, e.e ? `Etapa ${e.e}` : ''].filter(Boolean).join(' · ');
+  const tipo = [e.yo ? 'Tu casa' : TIPO[e.c] || F[e.k]?.n, e.t, e.e ? `Etapa ${e.e}` : ''].filter(Boolean).join(' · ');
   const m = lejos(e), min = Math.max(1, Math.round(m * 1.3 / 80));
   const estado = e.yo ? ['s-obra', 'En construcción'] : e.c !== 'viv' ? null : e.s === 'Finalizada' ? ['s-fin', 'Terminada'] : e.s ? ['s-obra', 'En construcción'] : ['', 'Sin empezar o sin datos'];
   const lineas = e.yo ? ['Parcelas RC-6.10.1 y 6.10.2', '100 viviendas VPPL de 2 y 3 dormitorios', 'Obra iniciada el 27 de octubre de 2026'] : (e.d || '').split(' · ').filter(Boolean);
@@ -35,7 +52,7 @@ function ficha(e) {
   const enlace = /^https:\/\//.test(e.u || '') ? `<a class="ba-bt" href="${esc(e.u)}" target="_blank" rel="noopener noreferrer">Más información</a>` : '';
   return `<div class="ba-h-cab"><i class="ba-h-ico ${e.yo ? 'yo' : punto(e)}"></i><div><h3>${esc(e.yo ? 'Residencial Sauco' : corto(e))}</h3><p class="ba-h-tipo">${esc(tipo)}</p></div><button type="button" class="ba-x" aria-label="Cerrar">✕</button></div>
     <p class="ba-h-datos">${e.yo ? '<span class="ba-chip yo">Aquí vas a vivir</span>' : `<span class="ba-chip"><b>${dist(m)}</b> de Sauco</span><span class="ba-chip">≈ <b>${min} min</b> andando</span>`}${estado ? `<span class="ba-chip est"><i class="${estado[0]}"></i>${estado[1]}</span>` : ''}</p>
-    <div class="ba-h-mas">${lineas.length ? `<ul class="ba-h-lista">${lineas.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : '<p class="ba-h-nada">El mapa de los vecinos no trae más datos de este sitio.</p>'}
+    <div class="ba-h-mas">${lineas.length ? `<ul class="ba-h-lista">${lineas.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : `<p class="ba-h-nada">${e.k ? 'Sitio sacado de OpenStreetMap: horarios y teléfono, en Google Maps.' : 'El mapa de los vecinos no trae más datos de este sitio.'}</p>`}
     <p class="ba-h-bts">${e.yo ? '' : `<a class="ba-bt pri" href="https://www.google.com/maps/dir/?api=1&amp;origin=${o.lat},${o.lon}&amp;destination=${lat},${lon}&amp;travelmode=walking" target="_blank" rel="noopener noreferrer">Cómo llegar</a>`}${enlace}</p></div>`;
 }
 // La hoja tiene tres posiciones: cerrada, asomada (cabecera y datos clave) y abierta entera. Sigue al dedo y cae en la más cercana a donde iba.
@@ -75,11 +92,12 @@ function montarHoja() {
   sitio(); addEventListener('resize', sitio);
 }
 
+const sitio = i => typeof i === 'string' ? SRV[+i.slice(1)] : E[i];   // «s3» es el cuarto servicio de OpenStreetMap
 function elegir(i) {
   elegido = i;
-  if (i == null) { hoja.cerrar(); return vecinos(); }
-  hoja.abrir(ficha(E[i]));
-  ruta(E[i]);
+  if (i == null) { hoja.cerrar(); return mapaFiltro(); }
+  hoja.abrir(ficha(sitio(i)));
+  ruta(sitio(i));
 }
 
 // ---------- Google Maps embebido ----------
@@ -95,6 +113,21 @@ function vecinos() {
   enRuta = false; $('#ba-vuelve').hidden = true;
   const o = D.origen;
   gm(`https://www.google.com/maps/d/embed?mid=${MID}&ll=${o.lat},${o.lon}&z=15&hl=es`, 'Mapa de los vecinos', /^https:\/\/www\.google\.com\/maps\//.test(D.mapa) ? D.mapa : '#');
+}
+// El mapa de lo que está elegido arriba: búsqueda de Google alrededor de Sauco o el mapa de los vecinos
+function mapaFiltro() {
+  const f = F[filtro]; if (!D) return;
+  if (!f.q) return vecinos();
+  const o = D.origen, q = encodeURIComponent(f.q), primero = filas_()[0];
+  if (primero) {
+    // Lo más cercano de la categoría: el camino andando desde casa, que es lo que cambia a la vista al tocar el filtro
+    const e = primero[0], [lat, lon] = coords(e);
+    enRuta = false; $('#ba-vuelve').hidden = true;
+    gm(`https://maps.google.com/maps?saddr=${o.lat},${o.lon}&daddr=${lat},${lon}&dirflg=w&z=15&hl=es&output=embed`, `Más cerca: ${corto(e)}`,
+      `https://www.google.com/maps/search/${q}/@${o.lat},${o.lon},15z?hl=es`);
+    $('#ba-gm-abrir').textContent = 'Ver más';
+  } else gm(`https://maps.google.com/maps?q=${q}&sll=${o.lat},${o.lon}&ll=${o.lat},${o.lon}&z=14&hl=es&output=embed`, `${f.n} cerca de Sauco`,
+    `https://www.google.com/maps/search/${q}/@${o.lat},${o.lon},15z?hl=es`);
 }
 function ruta(e) {
   const o = D.origen;
@@ -115,38 +148,57 @@ const detras = e => generico(e) || /^(Inmobiliaria|¿)/.test(e.n);   // las ofic
 const ordenados = c => cercanos(c).sort((a, b) => detras(a[0]) - detras(b[0]) || lejos(a[0]) - lejos(b[0]));
 
 // La lista de abajo sigue al filtro: con «Todo», lo imprescindible del día a día; con una categoría, lo más cercano de ella
-function lista() {
+function filas_() {
   let filas;
   if (filtro === 'todo') {
     filas = CERCA.map(re => E.map((e, i) => [e, i]).filter(([e]) => re.test(e.n)).sort((a, b) => lejos(a[0]) - lejos(b[0]))[0]).filter(Boolean);
     const verde = cercanos('ver')[0];
     if (verde) filas.push([{ ...verde[0], n: 'Zona verde más cercana' }, verde[1]]);
     filas.sort((a, b) => lejos(a[0]) - lejos(b[0]));
-  } else filas = filtro === 'ver' ? cercanos(filtro) : ordenados(filtro);
+  } else {
+    const de = F[filtro].de;
+    filas = de instanceof RegExp ? E.map((e, i) => [e, i]).filter(([e]) => de.test(e.n)).sort((a, b) => lejos(a[0]) - lejos(b[0]))
+      : !de ? [] : de === 'ver' ? cercanos(de) : ordenados(de);
+    // Lo de OpenStreetMap de esa categoría, sin repetir lo que ya trae el mapa de los vecinos a menos de 150 m
+    const osm = SRV.map((e, i) => [e, `s${i}`]).filter(([e]) => e.k === filtro && !filas.some(([v]) => Math.hypot(centro(v)[0] - e.xy[0], centro(v)[1] - e.xy[1]) < 150 && v.n.split(' ')[0].toLowerCase() === e.n.split(' ')[0].toLowerCase()));
+    if (osm.length) filas = [...filas, ...osm].sort((a, b) => lejos(a[0]) - lejos(b[0]));
+  }
+  return filas;
+}
+function lista() {
+  let filas = filas_();
   const total = filas.length, resto = filtro !== 'todo' && !entera && total > CORTA + 1;
   if (resto) filas = filas.slice(0, CORTA);
-  const sub = e => filtro === 'todo' ? e.d || '' : e.c === 'viv' ? [e.s || 'Sin empezar o sin datos', e.t, e.e ? `Etapa ${e.e}` : ''].filter(Boolean).join(' · ') : [generico(e) && e.c !== 'ver' ? 'Parcela reservada, sin proyecto conocido' : '', e.d].filter(Boolean).join(' · ');
-  $('#ba-cerca-t').textContent = TITULO[filtro];
-  $('#ba-cerca-n').textContent = filtro === 'todo' ? '' : `${total}`;
+  const sub = e => e.k ? (e.t || '') : filtro === 'todo' ? e.d || '' : e.c === 'viv' ? [e.s || 'Sin empezar o sin datos', e.t, e.e ? `Etapa ${e.e}` : ''].filter(Boolean).join(' · ') : [generico(e) && e.c !== 'ver' ? 'Parcela reservada, sin proyecto conocido' : '', e.d].filter(Boolean).join(' · ');
+  $('#ba-cerca-t').textContent = F[filtro].t;
+  $('#ba-cerca-n').textContent = filtro === 'todo' || !total ? '' : `${total}`;
   $('#ba-cerca').innerHTML = filas.map(([e, i]) => `<li><button type="button" data-i="${i}"><i class="${punto(e)}"></i><span><b>${esc(corto(e))}</b>${sub(e) ? `<small>${esc(sub(e))}</small>` : ''}</span><em>${dist(lejos(e))}</em></button></li>`).join('')
-    + (resto ? `<li><button type="button" class="ba-mas-l" data-mas>Ver los ${total}</button></li>` : '');
+    + (resto ? `<li><button type="button" class="ba-mas-l" data-mas>Ver los ${total}</button></li>` : '')
+    + (F[filtro].q ? `<li class="ba-nota-g">${total ? 'Toca uno para ver el camino en el mapa. Faltan sitios nuevos: con «Ver más» se abre la búsqueda en Google Maps.' : 'No hay datos guardados de esta categoría cerca: con «Abrir en Google Maps» se busca allí.'}</li>` : '');
   $('#ba-leyenda').hidden = !['todo', 'viv'].includes(filtro);
-  $('#ba-coles').hidden = !['todo', 'equ'].includes(filtro);
+  $('#ba-coles').hidden = !['todo', 'cole'].includes(filtro);
 }
 
-function filtrar(f) {
+function filtrar(f, mover = false) {
   filtro = f; entera = false;
   document.querySelectorAll('#ba-filtros [data-f]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === f)));
-  if (elegido != null && f !== 'todo' && E[elegido].c !== f && !E[elegido].yo) elegir(null);
+  if (elegido != null) { elegido = null; hoja.cerrar(); }
+  mapaFiltro();
   lista();
+  if (!mover) return;
+  // El botón elegido se centra en la fila y, si el mapa no se ve, se sube hasta él: el cambio tiene que verse
+  const b = $(`#ba-filtros [data-f="${f}"]`), fila = $('#ba-filtros');
+  fila.scrollTo({ left: b.offsetLeft - (fila.clientWidth - b.offsetWidth) / 2, behavior: reducido ? 'instant' : 'smooth' });
+  const m = $('#ba-mapa').getBoundingClientRect();
+  if (m.top < 0 || m.bottom > innerHeight) $('#ba-filtros').scrollIntoView({ behavior: reducido ? 'instant' : 'smooth', block: 'start' });
 }
 
 // Todo lo que depende de los datos: se repite si el mapa en directo trae cambios
 function datos() {
-  if (elegido != null) elegir(null); else vecinos();
-  const cuantos = { todo: E.filter(e => !['eta', 'via'].includes(e.c)).length };
-  E.forEach(e => { cuantos[e.c] = (cuantos[e.c] || 0) + 1; });
-  $('#ba-filtros').innerHTML = FILTROS.map(([f, n, d]) => `<button type="button" class="ba-f" data-f="${f}" aria-pressed="${f === filtro}"><i class="c-${f}"></i><b>${n}</b><small>${cuantos[f] || 0} ${d}</small></button>`).join('');
+  const o = D.origen, k = 111320 * Math.cos(o.lat * Math.PI / 180);
+  SRV.forEach(e => { e.xy = [(e.lon - o.lon) * k, (o.lat - e.lat) * 110950]; });
+  if (!$('#ba-filtros').children.length)
+    $('#ba-filtros').innerHTML = FILTROS.map(([f, n]) => `<button type="button" class="ba-f" data-f="${f}" aria-pressed="${f === filtro}"><i class="f-${f}"></i>${n}</button>`).join('');
   filtrar(filtro);
   const n = c => E.filter(e => e.c === 'viv' && (c === 'x' ? !e.s : e.s === c)).length;
   $('#ba-leyenda').innerHTML = `<span><i class="c-viv s-fin"></i>${n('Finalizada')} terminadas</span><span><i class="c-viv s-obra"></i>${n('En construcción')} en obras</span><span><i class="c-viv"></i>${n('x')} sin empezar o sin datos</span>`;
@@ -156,7 +208,7 @@ function pie() {
   const f = new Date(D.leido + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
   $('#ba-vivo').textContent = vivo ? 'En directo' : `Copia del ${f.replace(/ \d{4}$/, '')}`; $('#ba-vivo').classList.toggle('si', vivo);
   $('#ba-fuente').textContent = (vivo ? `Datos leídos ahora mismo del mapa colaborativo «${D.titulo}» que mantienen los vecinos del barrio: lo que cambien allí se ve aquí al volver a entrar.`
-    : `Datos del mapa colaborativo «${D.titulo}» que mantienen los vecinos del barrio, en la copia del ${f} porque ahora no se ha podido leer en directo.`) + ' Distancias en línea recta desde Sauco; los minutos andando son aproximados. Mapa: © Google.';
+    : `Datos del mapa colaborativo «${D.titulo}» que mantienen los vecinos del barrio, en la copia del ${f} porque ahora no se ha podido leer en directo.`) + ` Supermercados, farmacias, salud, colegios, transporte, restaurantes, cafeterías, gimnasios y gasolineras: © colaboradores de OpenStreetMap${SRV.fecha ? `, copia del ${new Date(SRV.fecha + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}. Distancias en línea recta desde Sauco; los minutos andando son aproximados. Mapa: © Google.`;
   $('#ba-abrir').href = /^https:\/\/www\.google\.com\/maps\//.test(D.mapa) ? D.mapa : '#';
 }
 
@@ -167,11 +219,11 @@ function montar() {
   const f = $('#ba-gm');
   f.addEventListener('load', () => f.classList.remove('carga'));
   $('#ba-vuelve').addEventListener('click', () => elegir(null));
-  $('#ba-filtros').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b && b.dataset.f !== filtro) filtrar(b.dataset.f); });
+  $('#ba-filtros').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b && b.dataset.f !== filtro) filtrar(b.dataset.f, true); });
   $('#ba-cerca').addEventListener('click', e => {
     if (e.target.closest('[data-mas]')) { entera = true; return lista(); }
     const b = e.target.closest('[data-i]'); if (!b) return;
-    elegir(+b.dataset.i);
+    elegir(b.dataset.i.startsWith('s') ? b.dataset.i : +b.dataset.i);
     $('#ba-mapa').scrollIntoView({ behavior: reducido ? 'instant' : 'smooth', block: 'start' });
   });
 }
@@ -269,7 +321,8 @@ async function directo() {
 
 // Se llama cada vez que se entra en la pestaña: la primera carga los datos y dibuja
 export function barrio() {
-  listo ??= fetch('datos/barrio.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => { D = d; E = d.elementos; montar(); datos(); directo(); })
+  listo ??= fetch('datos/servicios.json').then(r => r.ok ? r.json() : { sitios: [] }).catch(() => ({ sitios: [] })).then(sv => { SRV = sv.sitios || []; SRV.fecha = sv.leido; })
+    .then(() => fetch('datos/barrio.json')).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => { D = d; E = d.elementos; montar(); datos(); directo(); })
     .catch(e => { listo = null; console.error(e); $('#ba-fuente').textContent = 'No se ha podido cargar el mapa del barrio. Vuelve a intentarlo con conexión.'; });
   return listo;
 }
