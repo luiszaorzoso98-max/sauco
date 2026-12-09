@@ -38,11 +38,14 @@ const PISOS = [
 // Escaleras, ascensores y rellanos: no son vivienda, pero hacen de pared
 const MACIZOS = [R(27.85, 4, 30.75, 18.5), R(58.9, 11.1, 63, 18.5), R(63, 11.1, 70.5, 14.7), R(63, 36.7, 77.5, 39.3), R(68.2, 61.7, 71.45, 68.9),
   R(3.3, 28.45, 18.3, 31), R(10.47, 59.05, 18.3, 63.2), R(10.47, 63.2, 13.95, 70.6)];
+// El solar vacío del sur, entre el portal 1 y la rampa del garaje: ahí se levantará otro bloque de nuestra altura.
+// Para el sol cuenta como edificio (tapa y quita las fachadas que pegan con él)
+const HUECO = R(25.3, 63.2, 56, 77.5);
 const PATIO = [[18.3, 22.3], [22.1, 18.5], [63, 18.5], [63, 59.4], [61.3, 63.2], [56, 63.2], [56, 77.5], [25.3, 77.5], [25.3, 63.2], [18.3, 63.2]];
 const miPiso = () => PISOS.find(p => p.id === yo.piso) || PISOS.find(p => p.portal === yo.portal && p.letra && p.letra === yo.letra) || null;
 // Las fachadas de un piso salen de su contorno: cada lado que no pega con otro piso ni con la escalera da a la calle o al patio
 function fachadasDe(piso) {
-  const libre = q => !PISOS.some(o => o !== piso && dentro(q, o.pts)) && !MACIZOS.some(m => dentro(q, m));
+  const libre = q => !PISOS.some(o => o !== piso && dentro(q, o.pts)) && !MACIZOS.some(m => dentro(q, m)) && !dentro(q, HUECO);
   const grupos = new Map(), n = piso.pts.length;
   piso.pts.forEach((a, i) => {
     const b = piso.pts[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 1.5) return;
@@ -98,6 +101,7 @@ function elige(portal, id) {
     <svg class="mc-plano mc-elige-svg" viewBox="${vx.toFixed(1)} ${vy.toFixed(1)} ${lado.toFixed(1)} ${lado.toFixed(1)}" role="group" aria-label="Pisos del portal ${portal}">
       <polygon class="p-parcela" points="${poli(PARCELA)}"/>
       ${MACIZOS.map(m => `<polygon class="s-macizo" points="${poli(m)}"/>`).join('')}
+      <polygon class="s-futuro" points="${poli(HUECO)}"/><text class="s-futuro-t" x="40.65" y="71.4">Bloque futuro</text>
       ${PISOS.filter(p => p.portal !== +portal).map(p => `<polygon class="e-otro" points="${poli(p.pts)}"/>`).join('')}
       ${suyos.map((p, i) => { const cx = p.pts.reduce((t, q) => t + q[0], 0) / p.pts.length, cy = p.pts.reduce((t, q) => t + q[1], 0) / p.pts.length;
         return `<g class="e-piso ${p.id === marcado ? 'mio' : ''}" data-acc="elegir" data-id="${p.id}" role="button" tabindex="0" aria-pressed="${p.id === marcado}" aria-label="Piso ${i + 1} del portal ${portal}"><polygon points="${poli(p.pts)}"/><text x="${cx.toFixed(1)}" y="${(cy + 1.4).toFixed(1)}">${i + 1}</text></g>`; }).join('')}
@@ -161,8 +165,26 @@ const ESTACIONES = [['Invierno', '21 dic', 11, 21, 1], ['Primavera y otoño', '2
 let estacion = (m => (m === 11 || m < 2 ? 0 : m >= 5 && m <= 7 ? 2 : 1))(new Date().getMonth());
 function sol() {
   const rad = Math.PI / 180, piso = miPiso(), todas = piso ? fachadasDe(piso) : [], fs = todas;   // todas las fachadas libres del piso: el contorno ya dice si dan a la calle o al patio
-  // En el patio, el ala de enfrente (a unos 42 m) tapa el sol bajo; a la calle basta con que asome
-  const bajoPatio = Math.max(3, Math.atan((ALTURA[4] + 3.3 - (ALTURA[yo.planta] + 1.5)) / 42) / rad);
+  // Sombras: desde cada ventana se traza una línea hacia el sol en la planta. Si choca con nuestro edificio o con el
+  // bloque del hueco (misma altura, ALTURA[4] + 3,3 m de cubierta), el sol tiene que estar más alto que su borde.
+  const salto = ALTURA[4] + 3.3 - (ALTURA[yo.planta] + 1.5);
+  const BLOQUES = [...PISOS.map(p => p.pts), ...MACIZOS, HUECO].map(pts => ({ pts, x0: Math.min(...pts.map(p => p[0])), x1: Math.max(...pts.map(p => p[0])), y0: Math.min(...pts.map(p => p[1])), y1: Math.max(...pts.map(p => p[1])) }));
+  const choca = q => BLOQUES.some(b => q[0] >= b.x0 && q[0] <= b.x1 && q[1] >= b.y0 && q[1] <= b.y1 && dentro(q, b.pts));
+  const muestras = f => f.lados.flatMap(([a, b]) => [0.2, 0.5, 0.8].map(t => [a[0] + (b[0] - a[0]) * t + 0.4 * Math.sin((f.r - N) * rad), a[1] + (b[1] - a[1]) * t - 0.4 * Math.cos((f.r - N) * rad)]));
+  const cache = new Map();
+  const tapa = (p, az) => {   // altura mínima del sol (grados) para que llegue a ese punto
+    const k = `${p[0].toFixed(2)},${p[1].toFixed(2)},${Math.round(az)}`;
+    if (cache.has(k)) return cache.get(k);
+    const dx = Math.sin((Math.round(az) - N) * rad), dy = -Math.cos((Math.round(az) - N) * rad);
+    let v = 3;   // a la calle basta con que asome por encima del horizonte
+    for (let d = 0.5; d < 120; d += 0.5) {
+      const q = [p[0] + dx * d, p[1] + dy * d];
+      if (q[0] < -2 || q[0] > 80 || q[1] < -2 || q[1] > 80) break;   // fuera de la manzana: ya no hay nada que tape
+      if (choca(q)) { v = Math.max(3, Math.atan(salto / d) / rad); break; }
+    }
+    cache.set(k, v); return v;
+  };
+  fs.forEach(f => { f.puntos = muestras(f); });
   const año = new Date().getFullYear(), H0 = 5, H1 = 22;
   const hora = m => `${Math.floor(m / 60)}:${String(Math.round(m % 60)).padStart(2, '0')}`;
   const dura = t => (t ? `${Math.floor(t / 60)} h${t % 60 ? ` ${t % 60} min` : ''}` : 'Sin sol');
@@ -170,7 +192,7 @@ function sol() {
     const tramos = [], cielo = []; let abierto = null, total = 0;
     for (let m = H0 * 60; m <= H1 * 60; m += 5) {
       const [az, alt] = solEn(Date.UTC(año, mes, dia, 0, m - utc * 60));
-      const da = fs.some(f => alt > (f.patio ? bajoPatio : 3) && Math.cos((az - f.r) * rad) > 0.12);
+      const da = alt > 3 && fs.some(f => Math.cos((az - f.r) * rad) > 0.12 && f.puntos.some(p => alt > tapa(p, az)));
       if (alt > 0) cielo.push({ m, az, alt, da });
       if (da && abierto === null) abierto = m;
       if ((!da || m === H1 * 60) && abierto !== null) { tramos.push([abierto, m]); total += m - abierto; abierto = null; }
@@ -199,6 +221,7 @@ function sol() {
       <polygon class="p-parcela" points="${poli(PARCELA)}"/>
       <rect class="p-agua" x="42" y="29.5" width="11.5" height="17" rx="1.5"/>
       ${MACIZOS.map(m => `<polygon class="s-macizo" points="${poli(m)}"/>`).join('')}
+      <polygon class="s-futuro" points="${poli(HUECO)}"/><text class="s-futuro-t" x="40.65" y="71.4">Bloque futuro</text>
       ${PISOS.map(p => `<polygon class="s-piso ${p.portal === yo.portal ? 'portal' : ''} ${p === piso ? 'mio' : ''}" data-acc="piso" data-id="${p.id}" points="${poli(p.pts)}"/>`).join('')}
       ${fs.flatMap(f => f.lados).map(([a, b]) => `<line class="s-fachada" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`).join('')}
       ${NUCLEOS.map((_, i) => `<text class="s-portal ${i + 1 === yo.portal ? 'mio' : ''}" x="${ASCENSOR[i][0]}" y="${ASCENSOR[i][1] + 1.2}">P${i + 1}</text>`).join('')}
@@ -209,7 +232,7 @@ function sol() {
     <p class="mc-titular">${x.total ? `${dura(x.total)} de sol directo` : 'Sin sol directo'} <small class="mc-cuando">${x.tramos.length ? x.tramos.map(([a, b]) => `de ${hora(a)} a ${hora(b)}`).join(' y ') : `el ${x.d} el sol no llega a tus fachadas`}</small></p>
     <p class="mc-leyenda"><span>☀️ Sale a las ${hora(sale.m)} y se pone a las ${hora(pone.m)}</span><span><i class="l-sol"></i>Horas con sol en tu piso</span><span><i class="l-mia"></i>Tu piso</span><span><i class="l-fachada"></i>Fachadas de tu piso</span></p>
     <p class="mc-txt">${lectura}</p>` : ''}
-    <p class="nota">${piso ? `Hora oficial, día ${x.d}. Si el piso marcado no es el tuyo, toca el tuyo en el dibujo. ` : ''}Reparto de pisos según el plano de situación del dosier comercial (julio de 2024, plantas 2 y 4): no trae las letras y puede haber cambiado con el proyecto definitivo. No cuenta balcones ni los edificios de otras parcelas${piso && fs.some(f => f.patio) ? '; en el patio descuenta la sombra del ala de enfrente' : ''}.</p>
+    <p class="nota">${piso ? `Hora oficial, día ${x.d}. Si el piso marcado no es el tuyo, toca el tuyo en el dibujo. ` : ''}Reparto de pisos según el plano de situación del dosier comercial (julio de 2024, plantas 2 y 4): no trae las letras y puede haber cambiado con el proyecto definitivo. No cuenta balcones ni los edificios de otras parcelas. Sí descuenta la sombra de nuestro propio edificio y la del bloque que se construirá en el solar del sur, contado con nuestra misma altura.</p>
   </section>`;
 }
 

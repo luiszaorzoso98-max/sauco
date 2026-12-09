@@ -1733,3 +1733,7 @@ body.en-sim .menu.der { bottom: calc(max(var(--sal), 20px) + 216px); }
   .pista { animation: pista-suave 1400ms ease var(--pista-retraso, 0ms) 2; }
   @keyframes pista-suave { 50% { box-shadow: var(--vidrio-luz), 0 0 0 3px var(--dorado), 0 6px 18px rgba(20, 26, 16, 0.22); } }
 }
+
+/* Mi casa: el bloque que se construirá en el solar del sur (v0.9.55) */
+.mc-cielo .s-futuro, .mc-elige-svg .s-futuro { fill: color-mix(in srgb, var(--texto) 10%, transparent); stroke: color-mix(in srgb, var(--texto) 45%, transparent); stroke-width: 0.35; stroke-dasharray: 1.2 0.9; pointer-events: none; }
+.mc-cielo .s-futuro-t, .mc-elige-svg .s-futuro-t { font: 600 2.6px var(--f-texto); fill: var(--texto-2); text-anchor: middle; pointer-events: none; }
