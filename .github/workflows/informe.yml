@@ -1,0 +1,104 @@
+# Informe mensual de obra: sube el PDF de CIMA a la rama «informes» (desde el móvil vale: github.com → rama
+# informes → Add file → Upload files) y esta tarea hace el resto:
+#   1. lee el PDF y añade el mes a datos/avance.json, con sus fotos (herramientas/actualizar.py);
+#      si algo no cuadra (faltan capítulos, el avance baja…) se para y no publica nada;
+#   2. sube la versión de la app, publica en main y espera a que la web nueva esté en línea;
+#   3. deja la rama «informes» igual que main, sin el PDF: el PDF nunca se publica en la web;
+#   4. manda la notificación al móvil de quien la tenga activada (Supabase, función sauco-avisa).
+name: Informe nuevo
+
+on:
+  push:
+    branches: [informes]
+    paths: ['**.pdf', '**.PDF']
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: informe
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Coger la app (main)
+        uses: actions/checkout@v4
+        with: { ref: main, path: app }
+
+      - name: Coger el PDF subido (rama informes)
+        uses: actions/checkout@v4
+        with: { ref: informes, path: subida }
+
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+
+      - name: Instalar lectores de PDF
+        run: pip install --quiet pymupdf pillow
+
+      - name: Leer el informe y comprobarlo
+        run: |
+          mapfile -t PDFS < <(cd subida && git ls-files '*.pdf' '*.PDF' | sed 's|^|subida/|')
+          if [ ${#PDFS[@]} -eq 0 ]; then echo "No hay ningún PDF en la rama informes"; exit 1; fi
+          printf 'Informe: %s\n' "${PDFS[@]}"
+          python app/herramientas/actualizar.py "${PDFS[@]}" --resumen resumen.json
+          cat resumen.json
+
+      - name: Subir la versión de la app
+        id: version
+        working-directory: app
+        run: |
+          ACTUAL=$(sed -n "s/^const VERSION = 'sauco-\(.*\)';/\1/p" sw.js)
+          NUEVA=$(echo "$ACTUAL" | awk -F. '{print $1"."$2"."$3+1}')
+          grep -rlF "$ACTUAL" index.html sw.js js | xargs sed -i "s/${ACTUAL//./\\.}/$NUEVA/g"
+          echo "nueva=$NUEVA" >> "$GITHUB_OUTPUT"
+          echo "Versión $ACTUAL → $NUEVA"
+
+      - name: Publicar en main
+        working-directory: app
+        run: |
+          git config user.name "sauco-informes"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A datos fotos index.html sw.js js
+          ETIQUETA=$(python -c "import json;print(json.load(open('../resumen.json'))['etiqueta'])")
+          git commit -q -m "Informe de obra de $ETIQUETA (v${{ steps.version.outputs.nueva }})"
+          git push -q origin HEAD:main
+
+      - name: Quitar el PDF de la rama informes
+        working-directory: app
+        run: git push -q --force origin HEAD:informes
+
+      - name: Pedir a GitHub Pages que publique y esperar a la web nueva
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUEVA: ${{ steps.version.outputs.nueva }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent || echo "Pages: la petición falló; espero igualmente"
+          URL=$(gh api "repos/$GITHUB_REPOSITORY/pages" -q .html_url)
+          for i in $(seq 1 60); do
+            if curl -fsS "${URL}sw.js?t=$(date +%s)" | grep -q "sauco-$NUEVA"; then echo "En línea: $URL (v$NUEVA)"; exit 0; fi
+            sleep 10
+          done
+          echo "La web no se ha actualizado en 10 minutos: no mando la notificación"; exit 1
+
+      - name: Avisar a los móviles
+        env:
+          CLAVE: ${{ secrets.SAUCO_CLAVE_AVISO }}
+        run: |
+          python - <<'PY' > aviso.json
+          import json
+          r = json.load(open('resumen.json'))
+          es = lambda v, d=2: f"{v:.{d}f}".replace('.', ',')
+          mes = r['etiqueta'].split()[0].lower()
+          texto = f"La obra va por el {es(r['general'])} %"
+          if r.get('anterior') is not None:
+              texto += f" ({'+' if r['general'] >= r['anterior'] else ''}{es(r['general'] - r['anterior'], 1)} puntos)"
+          texto += ". Entra para ver qué ha cambiado y las fotos nuevas."
+          print(json.dumps({'n': r['n'], 'titulo': f'Nuevo informe de obra: {mes}', 'texto': texto}, ensure_ascii=False))
+          PY
+          cat aviso.json
+          curl -fsS -X POST "https://eyirpckaxfkzmxlgarvt.supabase.co/functions/v1/sauco-avisa" \
+            -H "Content-Type: application/json" -H "x-sauco-clave: $CLAVE" --data @aviso.json
