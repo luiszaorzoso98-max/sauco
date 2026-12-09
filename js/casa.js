@@ -160,7 +160,7 @@ function solEn(fecha) {
 const ESTACIONES = [['Invierno', '21 dic', 11, 21, 1], ['Primavera y otoño', '21 mar', 2, 21, 1], ['Verano', '21 jun', 5, 21, 2]];
 let estacion = (m => (m === 11 || m < 2 ? 0 : m >= 5 && m <= 7 ? 2 : 1))(new Date().getMonth());
 function sol() {
-  const rad = Math.PI / 180, piso = miPiso(), todas = piso ? fachadasDe(piso) : [], fs = todas.filter(f => !(yo.ciegas || []).includes(f.k));
+  const rad = Math.PI / 180, piso = miPiso(), todas = piso ? fachadasDe(piso) : [], fs = todas;   // todas las fachadas libres del piso: el contorno ya dice si dan a la calle o al patio
   // En el patio, el ala de enfrente (a unos 42 m) tapa el sol bajo; a la calle basta con que asome
   const bajoPatio = Math.max(3, Math.atan((ALTURA[4] + 3.3 - (ALTURA[yo.planta] + 1.5)) / 42) / rad);
   const año = new Date().getFullYear(), H0 = 5, H1 = 22;
@@ -187,11 +187,10 @@ function sol() {
   const F = piso ? [piso.pts.reduce((t, p) => t + p[0], 0) / piso.pts.length, piso.pts.reduce((t, p) => t + p[1], 0) / piso.pts.length] : [C, C];
   const enteras = x.cielo.filter(p => p.m % 60 === 0), sale = x.cielo[0], pone = x.cielo[x.cielo.length - 1];
   const luz = x.tramos.map(([a, b]) => x.cielo.filter(p => p.m >= a && p.m <= b));
-  const rumbos = fs.map(f => viento(f.r)).filter((v, i, l) => l.indexOf(v) === i);
+  const rumbos = fs.map(f => `${viento(f.r)} (${f.patio ? 'patio' : 'calle'})`).filter((v, i, l) => l.indexOf(v) === i);
   return `<section class="tarjeta mc-sol rv">
     <h3>El sol en tu casa</h3>
-    ${piso ? `<p class="mc-titular">${rumbos.length ? `Tu piso da al ${rumbos.join(' y al ')}` : 'Sin fachadas con ventanas'}</p>
-    <div class="mc-ops chicas" role="group" aria-label="Fachadas con ventanas de tu piso">${todas.map(f => `<button type="button" data-acc="fachada" data-k="${f.k}" aria-pressed="${fs.includes(f)}">${esc(f.n)} · ${viento(f.r)}</button>`).join('')}</div>`
+    ${piso ? `<p class="mc-titular">${rumbos.length ? `Tu piso da al ${rumbos.join(' y al ')}` : 'Sin fachadas al exterior'}</p>`
     : `<p class="mc-aviso">Toca tu piso en el dibujo: los del portal ${yo.portal} están resaltados. Con su contorno sabemos a qué calles da.</p>`}
     <svg class="mc-plano mc-cielo" viewBox="${piso ? '-36 -36 149.5 149.5' : '-4 -4 85.5 85.5'}" role="img" aria-label="${piso ? `La planta del edificio con tu piso marcado y el recorrido del sol en ${x.n.toLowerCase()}: ${x.total ? `${dura(x.total)} de sol directo` : 'sin sol directo'}` : 'La planta del edificio con los pisos de tu portal resaltados'}">
       ${piso ? `<polyline class="s-arco" points="${poli(x.cielo.map(enCielo))}"/>
@@ -208,9 +207,9 @@ function sol() {
     </svg>
     ${piso ? `<div class="mc-ops chicas mc-est" role="group" aria-label="Estación">${dias.map((d, i) => `<button type="button" data-acc="estacion" data-i="${i}" aria-pressed="${i === estacion}"><strong>${d.n}</strong><small>${dura(d.total)}</small></button>`).join('')}</div>
     <p class="mc-titular">${x.total ? `${dura(x.total)} de sol directo` : 'Sin sol directo'} <small class="mc-cuando">${x.tramos.length ? x.tramos.map(([a, b]) => `de ${hora(a)} a ${hora(b)}`).join(' y ') : `el ${x.d} el sol no llega a tus fachadas`}</small></p>
-    <p class="mc-leyenda"><span>☀️ Sale a las ${hora(sale.m)} y se pone a las ${hora(pone.m)}</span><span><i class="l-sol"></i>Horas con sol en tu piso</span><span><i class="l-mia"></i>Tu piso</span><span><i class="l-fachada"></i>Fachadas con ventanas</span></p>
+    <p class="mc-leyenda"><span>☀️ Sale a las ${hora(sale.m)} y se pone a las ${hora(pone.m)}</span><span><i class="l-sol"></i>Horas con sol en tu piso</span><span><i class="l-mia"></i>Tu piso</span><span><i class="l-fachada"></i>Fachadas de tu piso</span></p>
     <p class="mc-txt">${lectura}</p>` : ''}
-    <p class="nota">${piso ? `Hora oficial, día ${x.d}. Si alguna fachada no tiene ventanas, desmárcala arriba; si el piso marcado no es el tuyo, toca el tuyo en el dibujo. ` : ''}Reparto de pisos según el plano de situación del dosier comercial (julio de 2024, plantas 2 y 4): no trae las letras y puede haber cambiado con el proyecto definitivo. No cuenta balcones ni los edificios de otras parcelas${piso && fs.some(f => f.patio) ? '; en el patio descuenta la sombra del ala de enfrente' : ''}.</p>
+    <p class="nota">${piso ? `Hora oficial, día ${x.d}. Si el piso marcado no es el tuyo, toca el tuyo en el dibujo. ` : ''}Reparto de pisos según el plano de situación del dosier comercial (julio de 2024, plantas 2 y 4): no trae las letras y puede haber cambiado con el proyecto definitivo. No cuenta balcones ni los edificios de otras parcelas${piso && fs.some(f => f.patio) ? '; en el patio descuenta la sombra del ala de enfrente' : ''}.</p>
   </section>`;
 }
 
@@ -377,7 +376,6 @@ function alPulsar(e) {
   else if (a === 'maqueta') { yo.enMaqueta = true; guardar(); marcarEnMaqueta(true); repintar('donde'); }
   else if (a === 'sinmaqueta') { yo.enMaqueta = false; guardar(); ctx.marcar?.(0); ctx.aviso?.('Quitado de la maqueta'); repintar('donde'); }
   else if (a === 'piso') { if (b.dataset.id !== miPiso()?.id) { yo.piso = b.dataset.id; yo.ciegas = []; guardar(); navigator.vibrate?.(8); repintar('sol'); repintar('donde'); if (yo.enMaqueta !== false) marcarEnMaqueta(false); } }
-  else if (a === 'fachada') { const k = b.dataset.k, l = yo.ciegas || []; yo.ciegas = l.includes(k) ? l.filter(v => v !== k) : [...l, k]; guardar(); repintar('sol'); }
   else if (a === 'estacion') { estacion = +b.dataset.i; repintar('sol'); }
   else if (a === 'ruta') { ruta = b.dataset.r; situando = null; repintar('rutas'); }
   else if (a === 'situar') { situando = b.dataset.q || null; repintar('rutas'); if (situando) $('#mc-sotano').scrollIntoView({ behavior: reducido ? 'instant' : 'smooth', block: 'center' }); }
