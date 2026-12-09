@@ -1707,3 +1707,29 @@ body.en-sim .menu.der { bottom: calc(max(var(--sal), 20px) + 216px); }
 .avisos-c button.suave { background: var(--relleno); color: var(--texto); }
 .avisos-c button:active { transform: scale(0.97); }
 .avisos-c button:disabled { opacity: .55; }
+
+/* ---------- Esquinas de la maqueta: que se vea que son botones (v0.9.53) ---------- */
+/* Menú y Vista llevan su nombre, como Simular y los días; los cuatro con borde fino y algo más de sombra */
+.esq.esq-t { width: 50px; height: 50px; border-radius: 18px; grid-template-rows: auto auto; align-content: center; gap: 4px; }
+.esq.esq-t svg { width: 19px; height: 19px; }
+.esq.esq-t span { font: 650 10px/1 var(--f-texto); letter-spacing: 0.01em; color: var(--texto-2); }
+.esq.esq-t[aria-expanded="true"] span { color: inherit; }
+.base-obra .esq.esq-t { width: 64px; height: 64px; border-radius: 22px; gap: 6px; }
+.base-obra .esq.esq-t span { font-size: 11px; font-weight: 700; }
+.esq.esq-t, #llaves.dias-c, .base-obra .sim-b {
+  box-shadow: var(--vidrio-luz), inset 0 0 0 1px color-mix(in srgb, var(--texto) 12%, transparent), 0 6px 18px rgba(20, 26, 16, 0.22);
+}
+#llaves.dias-c span { display: inline-flex; align-items: center; gap: 2px; }
+#llaves .flechita { width: 9px; height: 9px; opacity: .8; }
+/* Pista de la primera vez: un aro dorado que respira dos veces */
+.pista { animation: pista 1400ms cubic-bezier(0.23, 1, 0.32, 1) var(--pista-retraso, 0ms) 2; }
+@keyframes pista {
+  0% { box-shadow: var(--vidrio-luz), 0 0 0 0 color-mix(in srgb, var(--dorado) 70%, transparent), 0 6px 18px rgba(20, 26, 16, 0.22); transform: scale(1); }
+  30% { transform: scale(1.06); }
+  60% { transform: scale(1); }
+  100% { box-shadow: var(--vidrio-luz), 0 0 0 12px color-mix(in srgb, var(--dorado) 0%, transparent), 0 6px 18px rgba(20, 26, 16, 0.22); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pista { animation: pista-suave 1400ms ease var(--pista-retraso, 0ms) 2; }
+  @keyframes pista-suave { 50% { box-shadow: var(--vidrio-luz), 0 0 0 3px var(--dorado), 0 6px 18px rgba(20, 26, 16, 0.22); } }
+}

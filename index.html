@@ -39,8 +39,8 @@
     @keyframes arranque-fuera { to { opacity: 0; visibility: hidden; } }
     @media (prefers-color-scheme: dark) { html, #arranque { background: #141712; } }
   </style>
-  <link rel="stylesheet" href="styles.css?v=0.9.52">
-  <script src="js/intro-pre.js?v=0.9.52"></script>
+  <link rel="stylesheet" href="styles.css?v=0.9.53">
+  <script src="js/intro-pre.js?v=0.9.53"></script>
 </head>
 <body>
   <div id="arranque" aria-hidden="true">
@@ -58,7 +58,7 @@
         <div class="escena"><canvas id="lienzo" aria-label="Maqueta 3D. Arrastra para girar, pellizca para acercar."></canvas></div>
         <div class="maqueta-cargando" id="cargando">Preparando la maqueta…</div>
         <div class="tapa entra" style="--i:0">
-          <button type="button" class="esq vidrio" data-menu="menu-izq" aria-expanded="false" aria-controls="menu-izq" aria-label="Novedades, bloques y estilos"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+          <button type="button" class="esq esq-t vidrio" data-menu="menu-izq" aria-expanded="false" aria-controls="menu-izq" aria-label="Novedades, bloques y estilos"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span aria-hidden="true">Menú</span></button>
           <div class="tiempo-c">
             <button type="button" class="play" id="play" aria-pressed="false" aria-label="Reproducir la obra desde el principio"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.8v10.4a.6.6 0 0 0 .9.5l8.3-5.2a.6.6 0 0 0 0-1L5.4 2.3a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg></button>
             <div class="mes-c"><div class="hero-c" id="hero" aria-label="Avance general"></div><span class="mes-via" id="mes-via" aria-hidden="true"></span></div><select id="mes" hidden aria-hidden="true" tabindex="-1"></select>
@@ -95,7 +95,7 @@
         </div>
         <div class="base-obra entra" style="--i:2">
           <button type="button" class="sim-b vidrio" id="simular" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="8" cy="10" r="3" fill="currentColor"/></svg><span>Simular</span></button>
-          <button type="button" class="esq vidrio" id="btn-vistas" data-menu="menu-der" aria-expanded="false" aria-controls="menu-der" aria-label="Opciones de vista"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h5M13 6h3M4 14h3M11 14h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="11" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="14" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+          <button type="button" class="esq esq-t vidrio" id="btn-vistas" data-menu="menu-der" aria-expanded="false" aria-controls="menu-der" aria-label="Opciones de vista"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h5M13 6h3M4 14h3M11 14h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="11" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="14" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span aria-hidden="true">Vista</span></button>
         </div>
         <div class="ficha" id="ficha" hidden></div>
       </section>
@@ -213,6 +213,6 @@
   <script src="vendor/OrbitControls.js"></script>
   <script src="vendor/BufferGeometryUtils.js"></script>
   <script src="vendor/RoomEnvironment.js"></script>
-  <script type="module" src="js/app.js?v=0.9.52"></script>
+  <script type="module" src="js/app.js?v=0.9.53"></script>
 </body>
 </html>

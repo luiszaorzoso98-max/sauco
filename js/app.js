@@ -1,10 +1,10 @@
 // Sauco · app de seguimiento de obra. Pantallas, navegación y datos.
 import { CAPS, BLOQUES, POR_CLAVE, NIVELES, NOMBRE_NIVEL } from './modelo.js';
-import { Visor } from './visor.js?v=0.9.52';
-import { barrio, salirBarrio } from './barrio.js?v=0.9.52';
-import { casa, miCasa } from './casa.js?v=0.9.52';
-import { cerrarArranque } from './intro.js?v=0.9.52';
-import * as Nov from './novedades.js?v=0.9.52';
+import { Visor } from './visor.js?v=0.9.53';
+import { barrio, salirBarrio } from './barrio.js?v=0.9.53';
+import { casa, miCasa } from './casa.js?v=0.9.53';
+import { cerrarArranque } from './intro.js?v=0.9.53';
+import * as Nov from './novedades.js?v=0.9.53';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -100,7 +100,7 @@ function pintarResumen() {
   const cuando = inf.simulacion ? `Sim. · ≈ mes ${aqui + 1}/${meses}` : `${mesNom.slice(0, 3)} ${mesAno || ''} · mes ${aqui + 1}/${meses}`;
   $('#hero').innerHTML = `<strong class="c-num"><span id="gen-num">${pct(estado.genMostrado, 2)}</span><small>%</small></strong><span class="c-sub">${cuando}</span>`;
   const est = inf.simulacion || ENTREGA.estimada;
-  $('#llaves').innerHTML = `<strong>${faltan.toLocaleString('es-ES')}</strong><span>días${est ? ' est.' : ''}</span>`;
+  $('#llaves').innerHTML = `<strong>${faltan.toLocaleString('es-ES')}</strong><span>días${est ? ' est.' : ''}<svg class="flechita" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 4l2.5 2.5L7.5 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
   $('#llaves').setAttribute('aria-label', `${faltan} días para las llaves${est ? ' (estimado)' : ''}. Ver otras maneras de contarlo`);
   pintarDias(faltan, !!inf.simulacion);
   contar(estado.genMostrado, inf.general, estado.durMes ?? 1400);
@@ -949,6 +949,17 @@ document.addEventListener('click', async e => {
   pintarAvisos();
 });
 
+// ---------- Pista de las esquinas: la primera vez se iluminan los cuatro botones, uno detrás de otro ----------
+function pistaEsquinas() {
+  try { if (localStorage.getItem('sauco.esquinas')) return; } catch { return; }
+  const botones = ['[data-menu="menu-izq"]', '#llaves', '#simular', '#btn-vistas'].map(s => $(s)).filter(Boolean);
+  const fin = () => { botones.forEach(b => b.classList.remove('pista')); try { localStorage.setItem('sauco.esquinas', '1'); } catch {} };
+  botones.forEach(b => b.addEventListener('click', fin, { once: true }));
+  // Tras la intro (unos 2,5 s), cada botón respira dos veces, 180 ms después del anterior
+  setTimeout(() => botones.forEach((b, i) => { b.style.setProperty('--pista-retraso', `${i * 180}ms`); b.classList.add('pista'); }), 2600);
+  setTimeout(fin, 2600 + 4 * 180 + 2 * 1400 + 200);
+}
+
 // ---------- Arranque ----------
 async function iniciar() {
   try {
@@ -987,6 +998,7 @@ async function iniciar() {
   medirHoja();
   cerrarArranque();
   novedades();
+  pistaEsquinas();
 
   const p = new URLSearchParams(location.search).get('pantalla');
   if (p && ['avance', 'fotos', 'docs', 'barrio', 'casa'].includes(p)) ir(p);
