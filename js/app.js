@@ -1,9 +1,10 @@
 // Sauco · app de seguimiento de obra. Pantallas, navegación y datos.
 import { CAPS, BLOQUES, POR_CLAVE, NIVELES, NOMBRE_NIVEL } from './modelo.js';
-import { Visor } from './visor.js?v=0.9.51';
-import { barrio, salirBarrio } from './barrio.js?v=0.9.51';
-import { casa, miCasa } from './casa.js?v=0.9.51';
-import { cerrarArranque } from './intro.js?v=0.9.51';
+import { Visor } from './visor.js?v=0.9.52';
+import { barrio, salirBarrio } from './barrio.js?v=0.9.52';
+import { casa, miCasa } from './casa.js?v=0.9.52';
+import { cerrarArranque } from './intro.js?v=0.9.52';
+import * as Nov from './novedades.js?v=0.9.52';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -904,6 +905,50 @@ async function situacion() {
   });
 }
 
+// ---------- Novedades: aviso de informe nuevo y notificaciones ----------
+function verNovedades() {
+  const nuevo = estado.reales[estado.reales.length - 1];
+  if (nuevo) Nov.marcarVisto(nuevo.n);
+  $('#novedad').hidden = true;
+  if (estado.pantalla !== 'obra') ir('obra');
+  setTimeout(() => abrirPanel('mes'), 260);
+}
+function novedades() {
+  Nov.limpiaGlobo();
+  Nov.alTocar(verNovedades);
+  // Al tocar la notificación con la app cerrada se abre con ?novedades=1
+  if (new URLSearchParams(location.search).has('novedades')) { verNovedades(); history.replaceState(null, '', location.pathname); }
+  const nuevo = Nov.informeNuevo(estado.reales);
+  if (nuevo) {
+    const prev = estado.reales[estado.reales.length - 2], d = prev ? nuevo.general - prev.general : null;
+    $('#novedad-ir').innerHTML = `<b>Nuevo: informe de ${esc(nuevo.etiqueta.split(' ')[0].toLowerCase())}</b><span>La obra va por el ${pct(nuevo.general, 2)} %${d !== null ? ` · ${delta(d)} puntos` : ''}. Toca para ver qué ha cambiado.</span>`;
+    $('#novedad').hidden = false;
+  }
+  $('#novedad-ir').addEventListener('click', verNovedades);
+  $('#novedad-x').addEventListener('click', () => { $('#novedad').hidden = true; if (nuevo) Nov.marcarVisto(nuevo.n); });
+  pintarAvisos();
+}
+async function pintarAvisos() {
+  const c = $('#avisos-c');
+  const cuerpo = (t, p, b = '') => { c.innerHTML = `<h3>${t}</h3><p>${p}</p>${b}`; c.hidden = false; };
+  if (!Nov.hay) {
+    if (Nov.ios() && !Nov.instalada()) return cuerpo('Avisos de cada informe', 'Para recibirlos en el iPhone, instala antes Sauco en la pantalla de inicio y vuelve aquí.');
+    c.hidden = true; return;
+  }
+  if (Nov.permiso() === 'denied') return cuerpo('Avisos de cada informe', 'Las notificaciones de Sauco están bloqueadas. Puedes permitirlas en los ajustes del móvil.');
+  if (await Nov.activas()) return cuerpo('Avisos activados', 'Te avisaremos en cuanto llegue el informe de cada mes.', '<button type="button" data-avisos="no" class="suave">Dejar de avisarme</button>');
+  cuerpo('¿Te avisamos de cada informe?', 'Una notificación al mes, cuando subamos el informe nuevo con su avance y sus fotos.', '<button type="button" data-avisos="si">Avisarme</button>');
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-avisos]'); if (!b) return;
+  b.disabled = true;
+  if (b.dataset.avisos === 'si') {
+    const r = await Nov.activa();
+    aviso(r === 'granted' ? 'Listo: te avisaremos de cada informe' : r === 'denied' ? 'Sin permiso no podemos avisarte' : r === 'error' ? 'No se ha podido activar. Prueba otra vez' : 'Sin cambios');
+  } else { await Nov.desactiva(); aviso('Ya no te avisaremos'); }
+  pintarAvisos();
+});
+
 // ---------- Arranque ----------
 async function iniciar() {
   try {
@@ -941,6 +986,7 @@ async function iniciar() {
   // La hoja sube desde abajo hasta su altura de reposo
   medirHoja();
   cerrarArranque();
+  novedades();
 
   const p = new URLSearchParams(location.search).get('pantalla');
   if (p && ['avance', 'fotos', 'docs', 'barrio', 'casa'].includes(p)) ir(p);

@@ -1,7 +1,7 @@
 // Visor 3D: maqueta de la promoción que se colorea con el avance de cada capítulo.
 // Usa THREE, OrbitControls, BufferGeometryUtils y RoomEnvironment (vendor/, cargados como scripts clásicos).
 import { C, PARCELA, NIVELES, CAPS, ENTORNO, PLANTAS, fachada, desplazar, POR_CLAVE, PISCINA, SITIO, NUCLEOS, YCUB } from './modelo.js';
-import { crearMundos, animarMundos, obreroMago } from './mundos.js?v=0.9.51';
+import { crearMundos, animarMundos, obreroMago } from './mundos.js?v=0.9.52';
 
 const T = window.THREE;
 const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;

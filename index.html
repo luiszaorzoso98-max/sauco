@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ign.es; connect-src 'self' https://www.google.com; frame-src https://www.google.com https://maps.google.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ign.es; connect-src 'self' https://www.google.com https://eyirpckaxfkzmxlgarvt.supabase.co; frame-src https://www.google.com https://maps.google.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sauco · Así va nuestra casa</title>
@@ -39,8 +39,8 @@
     @keyframes arranque-fuera { to { opacity: 0; visibility: hidden; } }
     @media (prefers-color-scheme: dark) { html, #arranque { background: #141712; } }
   </style>
-  <link rel="stylesheet" href="styles.css?v=0.9.51">
-  <script src="js/intro-pre.js?v=0.9.51"></script>
+  <link rel="stylesheet" href="styles.css?v=0.9.52">
+  <script src="js/intro-pre.js?v=0.9.52"></script>
 </head>
 <body>
   <div id="arranque" aria-hidden="true">
@@ -108,6 +108,7 @@
           <section class="panel" data-panel="mes">
             <div class="seccion-titulo"><h2>Este mes</h2><span id="mes-etq" class="sutil"></span></div>
             <div id="cambios"></div>
+            <section class="tarjeta avisos-c" id="avisos-c" hidden></section>
             <section class="tarjeta instalar" id="instalar" hidden></section>
           </section>
           <section class="panel" data-panel="sitio" hidden>
@@ -204,6 +205,7 @@
     <button type="button" class="flecha der" id="foto-sig" aria-label="Foto siguiente">›</button>
   </div>
   <div id="aviso" role="status" aria-live="polite"></div>
+  <div class="novedad vidrio" id="novedad" hidden><button type="button" class="novedad-ir" id="novedad-ir"></button><button type="button" class="novedad-x" id="novedad-x" aria-label="Cerrar el aviso">✕</button></div>
 
   <noscript><p style="padding:2rem;font-family:system-ui">Esta app necesita JavaScript.</p></noscript>
   <div class="ba-hoja-caja"><div class="ba-hoja" id="ba-hoja" role="dialog" aria-label="Detalle del sitio" hidden><span class="ba-asa" aria-hidden="true"></span><div class="ba-hoja-c" id="ba-hoja-c" aria-live="polite"></div></div></div>
@@ -211,6 +213,6 @@
   <script src="vendor/OrbitControls.js"></script>
   <script src="vendor/BufferGeometryUtils.js"></script>
   <script src="vendor/RoomEnvironment.js"></script>
-  <script type="module" src="js/app.js?v=0.9.51"></script>
+  <script type="module" src="js/app.js?v=0.9.52"></script>
 </body>
 </html>

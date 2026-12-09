@@ -1687,3 +1687,23 @@ body.en-sim .menu.der { bottom: calc(max(var(--sal), 20px) + 216px); }
 :is(.ba-f, .ba-cerca, .ba-h-cab) i.f-gaso { background: #5C6670; } :is(.ba-f, .ba-cerca, .ba-h-cab) i.f-viv { background: var(--ba-obra); } :is(.ba-f, .ba-cerca, .ba-h-cab) i.f-ind { background: var(--ba-ind); }
 .ba-mapa { margin-top: 4px; }
 .ba-cerca .ba-nota-g { padding: 12px 2px 2px; font: 500 13px/1.45 var(--f-texto); color: var(--texto-2); list-style: none; }
+
+/* ---------- Novedades: aviso de informe nuevo y tarjeta de notificaciones (v0.9.52) ---------- */
+.novedad { position: fixed; z-index: 55; left: 50%; top: calc(var(--sat) + 64px); width: min(calc(100% - 24px), 400px); transform: translateX(-50%);
+  display: flex; align-items: stretch; border-radius: 20px; overflow: hidden; animation: novedad-entra 320ms var(--sale) both; }
+.novedad[hidden] { display: none; }
+.novedad-ir { flex: 1; display: grid; gap: 3px; text-align: left; padding: 12px 6px 12px 16px; background: none; color: var(--texto); }
+.novedad-ir b { font: 650 15px var(--f-texto); }
+.novedad-ir b::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--dorado); margin: 0 8px 1px 0; vertical-align: middle; }
+.novedad-ir span { font-size: 13px; color: var(--texto-2); line-height: 1.3; }
+.novedad-x { flex: none; width: 44px; background: none; color: var(--texto-2); font-size: 14px; }
+.novedad-ir:active { transform: scale(0.985); }
+@keyframes novedad-entra { from { opacity: 0; transform: translate(-50%, -10px) scale(0.97); } }
+@media (prefers-reduced-motion: reduce) { .novedad { animation-name: novedad-funde; } @keyframes novedad-funde { from { opacity: 0; } } }
+.avisos-c { display: grid; gap: 8px; margin-top: 14px; }
+.avisos-c h3 { font: 600 17px var(--f-titulo); letter-spacing: -0.01em; }
+.avisos-c p { font-size: 14px; color: var(--texto-2); line-height: 1.4; }
+.avisos-c button { justify-self: start; background: var(--salvia); color: #fff; font-weight: 650; padding: 9px 16px; border-radius: 99px; margin-top: 2px; transition: transform 160ms ease-out; }
+.avisos-c button.suave { background: var(--relleno); color: var(--texto); }
+.avisos-c button:active { transform: scale(0.97); }
+.avisos-c button:disabled { opacity: .55; }
