@@ -1,10 +1,11 @@
 // Sauco · app de seguimiento de obra. Pantallas, navegación y datos.
 import { CAPS, BLOQUES, POR_CLAVE, NIVELES, NOMBRE_NIVEL } from './modelo.js';
-import { Visor } from './visor.js?v=0.9.56';
-import { barrio, salirBarrio } from './barrio.js?v=0.9.56';
-import { casa, miCasa } from './casa.js?v=0.9.56';
-import { cerrarArranque } from './intro.js?v=0.9.56';
-import * as Nov from './novedades.js?v=0.9.56';
+import { Visor } from './visor.js?v=0.9.57';
+import { barrio, salirBarrio } from './barrio.js?v=0.9.57';
+import { casa, miCasa } from './casa.js?v=0.9.57';
+import { cerrarArranque } from './intro.js?v=0.9.57';
+import * as Nov from './novedades.js?v=0.9.57';
+import * as Uso from './uso.js?v=0.9.57';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -468,7 +469,7 @@ function moverHoja(alta, v0 = 0, rebote = false) {
 // Cada opción de la maqueta abre su panel en la hoja; tocarla otra vez la cierra
 function abrirPanel(nombre) {
   if (hoja.alta && hoja.panel === nombre) return moverHoja(false);
-  hoja.panel = nombre;
+  hoja.panel = nombre; Uso.panel(nombre);
   $$('.panel').forEach(p => { p.hidden = p.dataset.panel !== nombre; });
   $('#detalle').scrollTop = 0;
   const y = hoja.y, alta = hoja.alta;
@@ -582,7 +583,7 @@ function ir(p, opciones = {}) {
   // En el simulador solo valen la maqueta y el avance: fotos, hitos y barrio son reales y darían lugar a error
   if (estado.sim && ['fotos', 'barrio'].includes(p)) { gota(); return aviso('Sal del simulador para ver fotos y barrio'); }
   if (p === 'docs') { p = 'avance'; estado.avVista = 'hitos'; }   // los hitos viven ahora dentro de Avance
-  estado.pantalla = p;
+  estado.pantalla = p; Uso.pantalla(p);
   $$('.barra button').forEach(b => { if (b.dataset.ir === p) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   $('.barra').classList.remove('oculta');
   gota(p); visor?.pausa?.(460);
@@ -959,6 +960,21 @@ function pistaEsquinas() {
   setTimeout(fin, 2600 + 4 * 180 + 2 * 1400 + 200);
 }
 
+// ---------- Uso anónimo: aviso e interruptor al pie del menú ----------
+function pintarUso() {
+  const p = $('#uso-nota'); if (!p) return;
+  const si = Uso.activo();
+  p.innerHTML = `${si ? 'Contamos el uso de forma anónima para mejorar Sauco: sin nombres ni datos de tu casa.' : 'No se cuenta tu uso de Sauco.'} <button type="button" data-uso="${si ? 'no' : 'si'}">${si ? 'Desactivar' : 'Activar'}</button>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-uso]'); if (!b) return;
+  const apagar = b.dataset.uso === 'no';
+  Uso.apaga(apagar);
+  if (!apagar) Uso.empieza({ pantalla: estado.pantalla, estilo: null });
+  pintarUso();
+  aviso(apagar ? 'Listo: ya no contamos tu uso' : 'Gracias: así podemos mejorar Sauco');
+});
+
 // ---------- Arranque ----------
 async function iniciar() {
   try {
@@ -998,6 +1014,9 @@ async function iniciar() {
   cerrarArranque();
   novedades();
   pistaEsquinas();
+  let estilo = null; try { estilo = localStorage.getItem('sauco.estilo'); } catch {}
+  Uso.empieza({ pantalla: estado.pantalla, estilo: estilo || 'hiper' });
+  pintarUso();
 
   const p = new URLSearchParams(location.search).get('pantalla');
   if (p && ['avance', 'fotos', 'docs', 'barrio', 'casa'].includes(p)) ir(p);
