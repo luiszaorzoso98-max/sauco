@@ -1,11 +1,10 @@
 // Sauco · app de seguimiento de obra. Pantallas, navegación y datos.
 import { CAPS, BLOQUES, POR_CLAVE, NIVELES, NOMBRE_NIVEL } from './modelo.js';
-import { Visor } from './visor.js?v=0.9.60';
-import { barrio, salirBarrio } from './barrio.js?v=0.9.60';
-import { casa, miCasa } from './casa.js?v=0.9.60';
-import { cerrarArranque } from './intro.js?v=0.9.60';
-import * as Nov from './novedades.js?v=0.9.60';
-import * as Uso from './uso.js?v=0.9.60';
+import { Visor } from './visor.js?v=0.9.61';
+import { barrio, salirBarrio } from './barrio.js?v=0.9.61';
+import { cerrarArranque } from './intro.js?v=0.9.61';
+import * as Nov from './novedades.js?v=0.9.61';
+import * as Uso from './uso.js?v=0.9.61';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -562,14 +561,6 @@ function arrastreBarra() {
   barra.addEventListener('pointerup', fin); barra.addEventListener('pointercancel', fin);
   window.addEventListener('resize', () => gota());
 }
-// Avance tiene dos vistas: los capítulos del informe y los hitos de la promoción
-function vistaAvance(v = 'caps') {
-  estado.avVista = v;
-  $('#av-caps').hidden = v !== 'caps'; $('#av-hitos').hidden = v !== 'hitos';
-  $$('#av-seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.av === v)));
-  $('#av-seg').classList.toggle('dos', v === 'hitos');
-  if (v === 'hitos') { revelar($('#docs')); requestAnimationFrame(avanzarCamino); }
-}
 // Lo que Mi casa necesita de la app: el informe en pantalla, moverse, avisar, ampliar fotos y marcar el piso en la maqueta
 const CTX_CASA = {
   informe: () => informe(), ir: p => ir(p), aviso: t => aviso(t), revelar: r => revelar(r),
@@ -582,7 +573,7 @@ const CTX_CASA = {
 function ir(p, opciones = {}) {
   // En el simulador solo valen la maqueta y el avance: fotos, hitos y barrio son reales y darían lugar a error
   if (estado.sim && ['fotos', 'barrio'].includes(p)) { gota(); return aviso('Sal del simulador para ver fotos y barrio'); }
-  if (p === 'docs') { p = 'avance'; estado.avVista = 'hitos'; }   // los hitos viven ahora dentro de Avance
+  if (p === 'docs' || p === 'casa') p = 'hitos';   // Hitos tiene pantalla propia; Mi casa está archivada
   estado.pantalla = p; Uso.pantalla(p);
   $$('.barra button').forEach(b => { if (b.dataset.ir === p) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   $('.barra').classList.remove('oculta');
@@ -598,8 +589,8 @@ function mostrar(p, opciones = {}) {
   document.body.classList.toggle('en-obra', p === 'obra');
   const nueva = $(`.pantalla[data-pantalla="${p}"]`);
   if (nueva && nueva !== antes && !reducido) nueva.animate({ opacity: [0, 1] }, { duration: 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
-  if (p === 'avance') { pintarBloques(opciones.bloque); vistaAvance(opciones.bloque ? 'caps' : estado.avVista); }
-  if (p === 'casa') casa(CTX_CASA);
+  if (p === 'avance') pintarBloques(opciones.bloque);
+  if (p === 'hitos') { revelar($('#docs')); requestAnimationFrame(avanzarCamino); }
   if (p === 'obra') { visor?.ajustar(); medirHoja(); }
   if (p === 'barrio') barrio(); else salirBarrio();
   window.scrollTo({ top: 0, behavior: 'instant' });
@@ -816,13 +807,12 @@ function eventos() {
   let ultimaY = 0;
   window.addEventListener('scroll', () => {
     const y = window.scrollY, barra = $('.barra');
-    if (estado.pantalla === 'avance' && estado.avVista === 'hitos') avanzarCamino();
+    if (estado.pantalla === 'hitos') avanzarCamino();
     if (estado.pantalla === 'obra' || Math.abs(y - ultimaY) < 6) return;
     barra.classList.toggle('oculta', y > ultimaY && y > 80);
     ultimaY = y;
   }, { passive: true });
   $('#corte').addEventListener('change', e => visor?.cortar(e.target.value));
-  $('#av-seg').addEventListener('click', e => { const b = e.target.closest('[data-av]'); if (b && b.dataset.av !== estado.avVista) { vistaAvance(b.dataset.av); window.scrollTo({ top: 0, behavior: 'instant' }); } });
   $('#sim-pct').addEventListener('input', e => moverSimulador(+e.target.value));
   document.addEventListener('keydown', e => {
     if (!$('#visor-foto').hidden) {
@@ -995,7 +985,6 @@ async function iniciar() {
 
   try {
     visor = new Visor($('#lienzo'), { alSeleccionar: k => seleccionar(k) });
-    { const mia = miCasa(); if (mia) visor.marcarCasa(mia.portal, mia.planta, false, mia.pts); }
     // Arranca en el mes anterior y crece hasta el último: se ve de un vistazo lo que ha avanzado.
     if (estado.mes > 0) visor.valores(informe(estado.mes - 1).capitulos, false);
     setTimeout(() => visor.valores(informe().capitulos), 500);
@@ -1019,7 +1008,7 @@ async function iniciar() {
   pintarUso();
 
   const p = new URLSearchParams(location.search).get('pantalla');
-  if (p && ['avance', 'fotos', 'docs', 'barrio', 'casa'].includes(p)) ir(p);
+  if (p && ['avance', 'fotos', 'docs', 'hitos', 'barrio', 'casa'].includes(p)) ir(p);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 iniciar();

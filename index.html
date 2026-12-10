@@ -40,8 +40,8 @@
     @keyframes arranque-fuera { to { opacity: 0; visibility: hidden; } }
     @media (prefers-color-scheme: dark) { html, #arranque { background: #141712; } }
   </style>
-  <link rel="stylesheet" href="styles.css?v=0.9.60">
-  <script src="js/intro-pre.js?v=0.9.60"></script>
+  <link rel="stylesheet" href="styles.css?v=0.9.61">
+  <script src="js/intro-pre.js?v=0.9.61"></script>
 </head>
 <body>
   <div id="arranque" aria-hidden="true">
@@ -142,13 +142,16 @@
     <!-- AVANCE -->
     <main id="p-avance" class="pantalla" data-pantalla="avance" aria-label="Avance" hidden>
       <header class="cabecera"><div><p class="antetitulo" id="av-ante"></p></div></header>
-      <div class="av-seg" id="av-seg" role="group" aria-label="Qué ver"><i aria-hidden="true"></i><button type="button" data-av="caps" aria-pressed="true">Capítulos</button><button type="button" data-av="hitos" aria-pressed="false">Hitos</button></div>
       <div id="av-caps" class="av-vista">
         <section class="tarjeta av-hero rv" id="av-hero" aria-label="Avance general"></section>
         <div id="bloques" class="bloques"></div>
         <p class="nota">El avance de cada capítulo es el del informe de obra. El de cada bloque es la media de sus capítulos y sirve de orientación; el avance general es el que da el informe, ponderado por presupuesto.</p>
       </div>
-      <div id="av-hitos" class="av-vista" hidden><div id="docs"></div></div>
+    </main>
+
+    <!-- HITOS -->
+    <main id="p-hitos" class="pantalla" data-pantalla="hitos" aria-label="Hitos" hidden>
+      <div id="av-hitos" class="av-vista"><div id="docs"></div></div>
     </main>
 
     <!-- FOTOS -->
@@ -156,7 +159,7 @@
       <div id="galeria"></div>
     </main>
 
-    <!-- MI CASA -->
+    <!-- MI CASA: archivada desde la v0.9.61 (sin botón en la barra); el código sigue en js/casa.js por si vuelve -->
     <main id="p-casa" class="pantalla" data-pantalla="casa" aria-label="Mi casa" hidden>
       <div id="casa" class="mc"></div>
     </main>
@@ -193,7 +196,7 @@
     <button type="button" data-ir="avance"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="11" width="4.6" height="9.5" rx="2.3"/><rect x="9.7" y="3.5" width="4.6" height="17" rx="2.3"/><rect x="15.9" y="7.5" width="4.6" height="13" rx="2.3"/></svg><span>Avance</span></button>
     <button type="button" data-ir="fotos"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M7 4h10a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4Zm2 7.6a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8Zm-4.4 6.1.1.2c.4.8 1.3 1.4 2.3 1.4h10c1 0 1.9-.6 2.3-1.4l.1-.2-4-3.6a1.2 1.2 0 0 0-1.6 0l-2 1.7-3.2-2.8a1.2 1.2 0 0 0-1.6 0l-2.4 2.1Z"/></svg><span>Fotos</span></button>
     <button type="button" class="principal" data-ir="obra" aria-current="page" aria-label="Obra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3.5a2.4 2.4 0 0 1 3 0l6.2 5.1c.5.5.8 1.1.8 1.8v7.6a2.5 2.5 0 0 1-2.5 2.5H15v-4.6a1.9 1.9 0 0 0-1.9-1.9h-2.2A1.9 1.9 0 0 0 9 15.9v4.6H6a2.5 2.5 0 0 1-2.5-2.5v-7.6c0-.7.3-1.3.8-1.8z"/></svg><span>Obra</span></button>
-    <button type="button" data-ir="casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M8.5 10a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11Zm0 3.6a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8Z"/><path d="m11.6 12.4 7.6-7.6M16.9 7.1l2.2 2.2M14.4 9.6l1.7 1.7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span>Mi casa</span></button>
+    <button type="button" data-ir="hitos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 21.2V3.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M7.4 4.3c2.6-1.3 5-1.2 7.1-.1 1.8.9 3.5 1 5.3.2.5-.2 1 .1 1 .6v8.4c0 .4-.2.7-.6.9-2.1.9-4.1.8-6.1-.2-1.8-.9-3.9-1-6.7.2Z"/></svg><span>Hitos</span></button>
     <button type="button" data-ir="barrio"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.5a7.3 7.3 0 0 1 7.3 7.3c0 4.5-4.6 9.2-6.3 10.8a1.4 1.4 0 0 1-2 0c-1.7-1.6-6.3-6.3-6.3-10.8A7.3 7.3 0 0 1 12 2.5Zm0 4.8a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z"/></svg><span>Barrio</span></button>
   </nav>
 
@@ -215,6 +218,6 @@
   <script src="vendor/OrbitControls.js"></script>
   <script src="vendor/BufferGeometryUtils.js"></script>
   <script src="vendor/RoomEnvironment.js"></script>
-  <script type="module" src="js/app.js?v=0.9.60"></script>
+  <script type="module" src="js/app.js?v=0.9.61"></script>
 </body>
 </html>
