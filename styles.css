@@ -1767,3 +1767,6 @@ button.mes-c:active { transform: scale(0.97); }
 #p-avance .avisos-c { margin-top: 0; }
 .avisos-c h3 { display: flex; align-items: center; gap: 8px; }
 .avisos-ico { width: 20px; height: 20px; flex: none; color: var(--dorado); }
+/* La flecha de la píldora va a la derecha, centrada, sin robar una fila al porcentaje */
+.tiempo-c .mes-c { position: relative; padding-right: 20px; }
+.tiempo-c .mes-c .mes-chev { position: absolute; right: 2px; top: 50%; margin-top: -6px; color: rgba(244, 239, 230, 0.6); }
