@@ -40,8 +40,8 @@
     @keyframes arranque-fuera { to { opacity: 0; visibility: hidden; } }
     @media (prefers-color-scheme: dark) { html, #arranque { background: #141712; } }
   </style>
-  <link rel="stylesheet" href="styles.css?v=0.9.58">
-  <script src="js/intro-pre.js?v=0.9.58"></script>
+  <link rel="stylesheet" href="styles.css?v=0.9.59">
+  <script src="js/intro-pre.js?v=0.9.59"></script>
 </head>
 <body>
   <div id="arranque" aria-hidden="true">
@@ -59,7 +59,7 @@
         <div class="escena"><canvas id="lienzo" aria-label="Maqueta 3D. Arrastra para girar, pellizca para acercar."></canvas></div>
         <div class="maqueta-cargando" id="cargando">Preparando la maqueta…</div>
         <div class="tapa entra" style="--i:0">
-          <button type="button" class="esq esq-t vidrio" data-menu="menu-izq" aria-expanded="false" aria-controls="menu-izq" aria-label="Novedades, bloques y estilos"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span aria-hidden="true">Menú</span></button>
+          <button type="button" class="esq esq-t vidrio" data-menu="menu-izq" aria-expanded="false" aria-controls="menu-izq" aria-label="Novedades, bloques y estilos"><svg class="ico-estrellas" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 3.2l1.5 3.9 3.9 1.5-3.9 1.5-1.5 3.9-1.5-3.9-3.9-1.5 3.9-1.5z" fill="currentColor"/><path d="M15 11.6l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="currentColor"/><circle cx="15.2" cy="4.4" r="1.1" fill="currentColor"/></svg><span aria-hidden="true">Menú</span></button>
           <div class="tiempo-c">
             <button type="button" class="play" id="play" aria-pressed="false" aria-label="Reproducir la obra desde el principio"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.8v10.4a.6.6 0 0 0 .9.5l8.3-5.2a.6.6 0 0 0 0-1L5.4 2.3a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg></button>
             <div class="mes-c"><div class="hero-c" id="hero" aria-label="Avance general"></div><span class="mes-via" id="mes-via" aria-hidden="true"></span></div><select id="mes" hidden aria-hidden="true" tabindex="-1"></select>
@@ -215,6 +215,6 @@
   <script src="vendor/OrbitControls.js"></script>
   <script src="vendor/BufferGeometryUtils.js"></script>
   <script src="vendor/RoomEnvironment.js"></script>
-  <script type="module" src="js/app.js?v=0.9.58"></script>
+  <script type="module" src="js/app.js?v=0.9.59"></script>
 </body>
 </html>

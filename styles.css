@@ -1741,3 +1741,7 @@ body.en-sim .menu.der { bottom: calc(max(var(--sal), 20px) + 216px); }
 /* Aviso de uso anónimo al pie del menú (v0.9.57) */
 .uso-nota { margin: 10px 4px 2px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--texto) 12%, transparent); font-size: 11.5px; line-height: 1.35; color: var(--texto-2); max-width: 240px; }
 .uso-nota button { display: inline; padding: 0; margin-left: 2px; background: none; color: var(--texto); font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Botón Menú con estrellas doradas: invita a abrirlo y cambiar el estilo (v0.9.59) */
+.esq .ico-estrellas { color: var(--dorado); }
+.esq[aria-expanded="true"] .ico-estrellas { color: inherit; }
