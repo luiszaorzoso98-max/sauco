@@ -51,6 +51,8 @@ export function empieza({ pantalla, estilo }) {
   if (!activo()) return;
   try { dispositivo = localStorage.getItem(ID); if (!dispositivo) { dispositivo = azar(); nuevo = true; localStorage.setItem(ID, dispositivo); } } catch { return; }
   enPantalla = pantalla; desde = performance.now();
+  if (empieza.hecho) return;   // al reactivar el uso desde el menú no se duplican los escuchadores
+  empieza.hecho = true;
   const ua = navigator.userAgent, plataforma = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : /android/i.test(ua) ? 'android' : 'ordenador';
   const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   anota('inicio', nuevo ? 'primera vez' : 'vuelve', { plataforma, instalada, ancho: innerWidth, alto: innerHeight, oscuro: matchMedia('(prefers-color-scheme: dark)').matches, estilo, idioma: navigator.language });

@@ -40,8 +40,8 @@
     @keyframes arranque-fuera { to { opacity: 0; visibility: hidden; } }
     @media (prefers-color-scheme: dark) { html, #arranque { background: #141712; } }
   </style>
-  <link rel="stylesheet" href="styles.css?v=0.9.61">
-  <script src="js/intro-pre.js?v=0.9.61"></script>
+  <link rel="stylesheet" href="styles.css?v=0.9.62">
+  <script src="js/intro-pre.js?v=0.9.62"></script>
 </head>
 <body>
   <div id="arranque" aria-hidden="true">
@@ -62,7 +62,7 @@
           <button type="button" class="esq esq-t vidrio" data-menu="menu-izq" aria-expanded="false" aria-controls="menu-izq" aria-label="Novedades, bloques y estilos"><svg class="ico-estrellas" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 3.2l1.5 3.9 3.9 1.5-3.9 1.5-1.5 3.9-1.5-3.9-3.9-1.5 3.9-1.5z" fill="currentColor"/><path d="M15 11.6l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="currentColor"/><circle cx="15.2" cy="4.4" r="1.1" fill="currentColor"/></svg><span aria-hidden="true">Menú</span></button>
           <div class="tiempo-c">
             <button type="button" class="play" id="play" aria-pressed="false" aria-label="Reproducir la obra desde el principio"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.8v10.4a.6.6 0 0 0 .9.5l8.3-5.2a.6.6 0 0 0 0-1L5.4 2.3a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg></button>
-            <div class="mes-c"><div class="hero-c" id="hero" aria-label="Avance general"></div><span class="mes-via" id="mes-via" aria-hidden="true"></span></div><select id="mes" hidden aria-hidden="true" tabindex="-1"></select>
+            <button type="button" class="mes-c" data-menu="menu-mes" aria-expanded="false" aria-controls="menu-mes" aria-label="Ver las novedades del mes"><div class="hero-c" id="hero"></div><span class="mes-via" id="mes-via" aria-hidden="true"></span><svg class="mes-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.6 6 7.6 9 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><select id="mes" hidden aria-hidden="true" tabindex="-1"></select>
           </div>
           <button type="button" class="dias-c vidrio" id="llaves" data-menu="menu-dias" aria-expanded="false" aria-controls="menu-dias"></button>
         </div>
@@ -79,6 +79,10 @@
             <button type="button" data-estilo="tronos" aria-pressed="false"><i></i><span>Juego de Tronos</span></button>
           </div>
           <p class="uso-nota" id="uso-nota"></p>
+        </div>
+        <div class="menu vidrio mes-menu" id="menu-mes" role="dialog" aria-labelledby="mes-menu-t" inert>
+          <div class="mes-menu-cab"><div><h2 id="mes-menu-t">Novedades del mes</h2><p id="mes-menu-sub"></p></div><button type="button" class="mes-menu-x" data-cerrar-menu aria-label="Cerrar las novedades">✕</button></div>
+          <div class="mes-menu-lista" id="mes-cambios"></div>
         </div>
         <div class="menu dias" id="menu-dias" role="dialog" aria-label="Lo que falta para las llaves, contado de otras maneras" inert></div>
         <div class="menu vidrio der" id="menu-der" role="group" aria-label="Opciones de vista" inert>
@@ -110,7 +114,6 @@
           <section class="panel" data-panel="mes">
             <div class="seccion-titulo"><h2>Este mes</h2><span id="mes-etq" class="sutil"></span></div>
             <div id="cambios"></div>
-            <section class="tarjeta avisos-c" id="avisos-c" hidden></section>
             <section class="tarjeta instalar" id="instalar" hidden></section>
           </section>
           <section class="panel" data-panel="sitio" hidden>
@@ -144,6 +147,7 @@
       <header class="cabecera"><div><p class="antetitulo" id="av-ante"></p></div></header>
       <div id="av-caps" class="av-vista">
         <section class="tarjeta av-hero rv" id="av-hero" aria-label="Avance general"></section>
+        <section class="tarjeta avisos-c" id="avisos-c" hidden></section>
         <div id="bloques" class="bloques"></div>
         <p class="nota">El avance de cada capítulo es el del informe de obra. El de cada bloque es la media de sus capítulos y sirve de orientación; el avance general es el que da el informe, ponderado por presupuesto.</p>
       </div>
@@ -159,7 +163,7 @@
       <div id="galeria"></div>
     </main>
 
-    <!-- MI CASA: archivada desde la v0.9.61 (sin botón en la barra); el código sigue en js/casa.js por si vuelve -->
+    <!-- MI CASA: archivada desde la v0.9.62 (sin botón en la barra); el código sigue en js/casa.js por si vuelve -->
     <main id="p-casa" class="pantalla" data-pantalla="casa" aria-label="Mi casa" hidden>
       <div id="casa" class="mc"></div>
     </main>
@@ -218,6 +222,6 @@
   <script src="vendor/OrbitControls.js"></script>
   <script src="vendor/BufferGeometryUtils.js"></script>
   <script src="vendor/RoomEnvironment.js"></script>
-  <script type="module" src="js/app.js?v=0.9.61"></script>
+  <script type="module" src="js/app.js?v=0.9.62"></script>
 </body>
 </html>

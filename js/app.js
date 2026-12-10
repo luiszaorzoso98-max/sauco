@@ -1,10 +1,10 @@
 // Sauco · app de seguimiento de obra. Pantallas, navegación y datos.
 import { CAPS, BLOQUES, POR_CLAVE, NIVELES, NOMBRE_NIVEL } from './modelo.js';
-import { Visor } from './visor.js?v=0.9.61';
-import { barrio, salirBarrio } from './barrio.js?v=0.9.61';
-import { cerrarArranque } from './intro.js?v=0.9.61';
-import * as Nov from './novedades.js?v=0.9.61';
-import * as Uso from './uso.js?v=0.9.61';
+import { Visor } from './visor.js?v=0.9.62';
+import { barrio, salirBarrio } from './barrio.js?v=0.9.62';
+import { cerrarArranque } from './intro.js?v=0.9.62';
+import * as Nov from './novedades.js?v=0.9.62';
+import * as Uso from './uso.js?v=0.9.62';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -239,7 +239,9 @@ function pintarCambios() {
   $('#mes-etq').textContent = `${inf.etiqueta} · ${enMarcha} ${enMarcha === 1 ? 'capítulo' : 'capítulos'} en marcha`;
   const lista = CAPS.map(c => ({ c, d: dif(c.k), v: val(c.k) })).filter(x => Math.abs(x.d) >= 0.005 || inf.notas?.[x.c.k])
     .sort((a, b) => b.d - a.d);
-  $('#cambios').innerHTML = lista.length ? lista.map(({ c, d, v }) => `
+  $('#mes-menu-t').textContent = `Novedades de ${inf.simulacion ? 'la simulación' : inf.etiqueta.toLowerCase()}`;
+  $('#mes-menu-sub').textContent = `La obra va por el ${pct(inf.general, 2)} % · ${enMarcha} ${enMarcha === 1 ? 'capítulo' : 'capítulos'} en marcha`;
+  $('#cambios').innerHTML = $('#mes-cambios').innerHTML = lista.length ? lista.map(({ c, d, v }) => `
     <button type="button" class="cambio" data-cap="${esc(c.k)}">
       <span class="icono" style="background:${c.c}22"><i style="background:${c.c}"></i></span>
       <strong>${esc(c.n)}</strong>
@@ -751,7 +753,8 @@ function eventos() {
     }
     if (t.dataset.ir) { if (t.closest('.barra') && performance.now() - (estado.barraT || -1e9) < 600) return; return ir(t.dataset.ir); }   // el dedo ya lo ha resuelto la barra
     if (t.dataset.bloque) return ir('avance', { bloque: t.dataset.bloque });
-    if (t.dataset.cap) { seleccionar(t.dataset.cap); if (estado.sel) { moverHoja(false); const k = estado.sel; setTimeout(() => visor?.enfocar(k), 150); } return; }
+    if (t.dataset.cerrarMenu !== undefined) return menu(null);
+    if (t.dataset.cap) { menu(null); seleccionar(t.dataset.cap); if (estado.sel) { moverHoja(false); const k = estado.sel; setTimeout(() => visor?.enfocar(k), 150); } return; }
     if (t.dataset.ver) { ir('obra'); moverHoja(false); estado.sel = null; seleccionar(t.dataset.ver); const k = t.dataset.ver; setTimeout(() => visor?.enfocar(k), 150); return; }
     if (t.dataset.accion === 'cerrar-ficha') return seleccionar(null);
     if (t.dataset.accion === 'salir-sim') return simular(false);
@@ -773,6 +776,7 @@ function eventos() {
       t.setAttribute('aria-pressed', String(on)); visor?.resaltarAvance(on);
       aviso(on ? 'Avance resaltado en naranja' : 'Obra tal cual, sin resaltar'); return;
     }
+    if (t.dataset.panel === 'mes') return menu('menu-mes');   // las novedades viven en el desplegable de la píldora del mes
     if (t.dataset.panel) { menu(null); return abrirPanel(t.dataset.panel); }
     if (t.dataset.estilo) return ponerEstilo(t.dataset.estilo);
     if (t.id === 'simular') return simular(!estado.sim);
@@ -815,6 +819,7 @@ function eventos() {
   $('#corte').addEventListener('change', e => visor?.cortar(e.target.value));
   $('#sim-pct').addEventListener('input', e => moverSimulador(+e.target.value));
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && $('.menu.abierto')) return menu(null);
     if (!$('#visor-foto').hidden) {
       if (e.key === 'Escape') cerrarFoto();
       if (e.key === 'ArrowLeft') abrirFoto(estado.foto - 1);
@@ -902,7 +907,7 @@ function verNovedades() {
   if (nuevo) Nov.marcarVisto(nuevo.n);
   $('#novedad').hidden = true;
   if (estado.pantalla !== 'obra') ir('obra');
-  setTimeout(() => abrirPanel('mes'), 260);
+  setTimeout(() => menu('menu-mes'), 260);
 }
 function novedades() {
   Nov.limpiaGlobo();
@@ -921,14 +926,14 @@ function novedades() {
 }
 async function pintarAvisos() {
   const c = $('#avisos-c');
-  const cuerpo = (t, p, b = '') => { c.innerHTML = `<h3>${t}</h3><p>${p}</p>${b}`; c.hidden = false; };
+  const cuerpo = (t, p, b = '') => { c.innerHTML = `<h3><svg class="avisos-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a5.6 5.6 0 0 0-5.6 5.6v3.1c0 .9-.3 1.7-.8 2.4l-1 1.4c-.4.6 0 1.4.7 1.4h13.4c.7 0 1.1-.8.7-1.4l-1-1.4c-.5-.7-.8-1.5-.8-2.4V8.8A5.6 5.6 0 0 0 12 3.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.6 19.4a2.5 2.5 0 0 0 4.8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>${t}</h3><p>${p}</p>${b}`; c.hidden = false; };
   if (!Nov.hay) {
-    if (Nov.ios() && !Nov.instalada()) return cuerpo('Avisos de cada informe', 'Para recibirlos en el iPhone, instala antes Sauco en la pantalla de inicio y vuelve aquí.');
+    if (Nov.ios() && !Nov.instalada()) return cuerpo('Avisarme de los cambios', 'Para recibir un aviso con cada informe en el iPhone, instala antes Sauco en la pantalla de inicio (Compartir → Añadir a pantalla de inicio) y vuelve aquí.');
     c.hidden = true; return;
   }
-  if (Nov.permiso() === 'denied') return cuerpo('Avisos de cada informe', 'Las notificaciones de Sauco están bloqueadas. Puedes permitirlas en los ajustes del móvil.');
-  if (await Nov.activas()) return cuerpo('Avisos activados', 'Te avisaremos en cuanto llegue el informe de cada mes.', '<button type="button" data-avisos="no" class="suave">Dejar de avisarme</button>');
-  cuerpo('¿Te avisamos de cada informe?', 'Una notificación al mes, cuando subamos el informe nuevo con su avance y sus fotos.', '<button type="button" data-avisos="si">Avisarme</button>');
+  if (Nov.permiso() === 'denied') return cuerpo('Avisarme de los cambios', 'Las notificaciones de Sauco están bloqueadas. Puedes permitirlas en los ajustes del móvil.');
+  if (await Nov.activas()) return cuerpo('Avisos activados', 'Te llegará una notificación en cuanto subamos el informe de cada mes.', '<button type="button" data-avisos="no" class="suave">Dejar de avisarme</button>');
+  cuerpo('¿Te avisamos cuando haya cambios?', 'Una notificación al mes, cuando llegue el informe nuevo con su avance y sus fotos.', '<button type="button" data-avisos="si">Avisarme de los cambios</button>');
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-avisos]'); if (!b) return;

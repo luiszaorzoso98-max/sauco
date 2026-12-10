@@ -1745,3 +1745,25 @@ body.en-sim .menu.der { bottom: calc(max(var(--sal), 20px) + 216px); }
 /* Botón Menú con estrellas doradas: invita a abrirlo y cambiar el estilo (v0.9.59) */
 .esq .ico-estrellas { color: var(--dorado); }
 .esq[aria-expanded="true"] .ico-estrellas { color: inherit; }
+
+/* ---------- Desplegable de novedades: se abre al tocar la píldora del mes ---------- */
+button.mes-c { text-align: left; border-radius: 99px; transition: transform 140ms var(--sale); }
+button.mes-c:active { transform: scale(0.97); }
+.mes-c .mes-chev { width: 12px; height: 12px; flex: none; color: var(--texto-2); transition: transform 200ms var(--sale); }
+.mes-c[aria-expanded="true"] .mes-chev { transform: rotate(180deg); }
+.menu.mes-menu { left: 0; right: 0; margin-inline: auto; width: min(380px, calc(100% - 24px)); padding: 14px 10px 10px; gap: 8px; transform-origin: 50% 0;
+  max-height: calc(100dvh - var(--arriba) - 250px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.mes-menu::-webkit-scrollbar { display: none; }
+.mes-menu-cab { display: flex; align-items: flex-start; gap: 10px; padding: 0 4px 0 8px; }
+.mes-menu-cab > div { flex: 1; min-width: 0; }
+.mes-menu-cab h2 { font: 600 18px/1.2 var(--f-titulo); letter-spacing: -0.01em; color: var(--texto); }
+.mes-menu-cab p { margin-top: 3px; font-size: 13px; color: var(--texto-2); }
+.mes-menu-x { width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--relleno); color: var(--texto); font-size: 14px; transition: transform 140ms var(--sale); }
+.mes-menu-x:active { transform: scale(0.92); }
+.mes-menu-lista { display: grid; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .mes-c .mes-chev, button.mes-c { transition: none; } }
+
+/* Avisos en Avance, a la vista */
+#p-avance .avisos-c { margin-top: 0; }
+.avisos-c h3 { display: flex; align-items: center; gap: 8px; }
+.avisos-ico { width: 20px; height: 20px; flex: none; color: var(--dorado); }
