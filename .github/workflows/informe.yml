@@ -99,7 +99,7 @@ jobs:
               r['n'] = -1000 - int(os.environ['RUN'])
           es = lambda v, d=2: f"{v:.{d}f}".replace('.', ',')
           mes = r['etiqueta'].split()[0].lower()
-          texto = f"Ya está el de {mes}: la obra va por el {es(r['general'])} %. Entra para ver los avances y las fotos nuevas."
+          texto = "Entra para ver los avances y las fotos nuevas."
           titulo = 'Nuevo informe de obra'
           if os.environ['SIMULACRO'] == 'true':
               titulo = f'Simulacro · {titulo}'
