@@ -1,10 +1,10 @@
 // Sauco · app de seguimiento de obra. Pantallas, navegación y datos.
 import { CAPS, BLOQUES, POR_CLAVE, NIVELES, NOMBRE_NIVEL } from './modelo.js';
-import { Visor } from './visor.js?v=0.9.55';
-import { barrio, salirBarrio } from './barrio.js?v=0.9.55';
-import { casa, miCasa } from './casa.js?v=0.9.55';
-import { cerrarArranque } from './intro.js?v=0.9.55';
-import * as Nov from './novedades.js?v=0.9.55';
+import { Visor } from './visor.js?v=0.9.56';
+import { barrio, salirBarrio } from './barrio.js?v=0.9.56';
+import { casa, miCasa } from './casa.js?v=0.9.56';
+import { cerrarArranque } from './intro.js?v=0.9.56';
+import * as Nov from './novedades.js?v=0.9.56';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -949,11 +949,10 @@ document.addEventListener('click', async e => {
   pintarAvisos();
 });
 
-// ---------- Pista de las esquinas: la primera vez se iluminan los cuatro botones, uno detrás de otro ----------
+// ---------- Pista de las esquinas: en cada arranque se iluminan los cuatro botones, uno detrás de otro, y se apagan ----------
 function pistaEsquinas() {
-  try { if (localStorage.getItem('sauco.esquinas')) return; } catch { return; }
   const botones = ['[data-menu="menu-izq"]', '#llaves', '#simular', '#btn-vistas'].map(s => $(s)).filter(Boolean);
-  const fin = () => { botones.forEach(b => b.classList.remove('pista')); try { localStorage.setItem('sauco.esquinas', '1'); } catch {} };
+  const fin = () => botones.forEach(b => b.classList.remove('pista'));
   botones.forEach(b => b.addEventListener('click', fin, { once: true }));
   // Tras la intro (unos 2,5 s), cada botón respira dos veces, 180 ms después del anterior
   setTimeout(() => botones.forEach((b, i) => { b.style.setProperty('--pista-retraso', `${i * 180}ms`); b.classList.add('pista'); }), 2600);
@@ -984,7 +983,7 @@ async function iniciar() {
     // Arranca en el mes anterior y crece hasta el último: se ve de un vistazo lo que ha avanzado.
     if (estado.mes > 0) visor.valores(informe(estado.mes - 1).capitulos, false);
     setTimeout(() => visor.valores(informe().capitulos), 500);
-    setTimeout(() => visor.orbitar(7000), 600);   // vuelo de bienvenida alrededor del edificio
+    setTimeout(() => visor.orbitar(6000, 0.5), 600);   // vuelo de bienvenida: media vuelta tranquila alrededor del edificio
     $('#cargando').classList.add('fuera');
     if (location.hostname === 'localhost') window.__visor = visor;   // solo para revisar en el Mac
     let guardado = null; try { guardado = localStorage.getItem('sauco.estilo'); } catch {}
