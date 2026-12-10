@@ -99,11 +99,8 @@ jobs:
               r['n'] = -1000 - int(os.environ['RUN'])
           es = lambda v, d=2: f"{v:.{d}f}".replace('.', ',')
           mes = r['etiqueta'].split()[0].lower()
-          texto = f"La obra va por el {es(r['general'])} %"
-          if r.get('anterior') is not None:
-              texto += f" ({'+' if r['general'] >= r['anterior'] else ''}{es(r['general'] - r['anterior'], 1)} puntos)"
-          texto += ". Entra para ver qué ha cambiado y las fotos nuevas."
-          titulo = f'Nuevo informe de obra: {mes}'
+          texto = f"Ya está el de {mes}: la obra va por el {es(r['general'])} %. Entra para ver los avances y las fotos nuevas."
+          titulo = 'Nuevo informe de obra'
           if os.environ['SIMULACRO'] == 'true':
               titulo = f'Simulacro · {titulo}'
           print(json.dumps({'n': r['n'], 'titulo': titulo, 'texto': texto}, ensure_ascii=False))
