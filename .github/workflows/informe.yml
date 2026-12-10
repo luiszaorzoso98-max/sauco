@@ -5,6 +5,8 @@
 #   2. sube la versión de la app, publica en main y espera a que la web nueva esté en línea;
 #   3. deja la rama «informes» igual que main, sin el PDF: el PDF nunca se publica en la web;
 #   4. manda la notificación al móvil de quien la tenga activada (Supabase, función sauco-avisa).
+# Simulacro: si el mensaje del commit de la subida lleva la palabra «simulacro», hace todo igual pero la
+# notificación sale como prueba (no gasta el aviso del informe de verdad). Sirve para ensayar con un PDF ya publicado.
 name: Informe nuevo
 
 on:
@@ -87,17 +89,24 @@ jobs:
       - name: Avisar a los móviles
         env:
           CLAVE: ${{ secrets.SAUCO_CLAVE_AVISO }}
+          SIMULACRO: ${{ contains(github.event.head_commit.message, 'simulacro') || contains(github.event.head_commit.message, 'Simulacro') }}
+          RUN: ${{ github.run_number }}
         run: |
           python - <<'PY' > aviso.json
-          import json
+          import json, os
           r = json.load(open('resumen.json'))
+          if os.environ['SIMULACRO'] == 'true':
+              r['n'] = -1000 - int(os.environ['RUN'])
           es = lambda v, d=2: f"{v:.{d}f}".replace('.', ',')
           mes = r['etiqueta'].split()[0].lower()
           texto = f"La obra va por el {es(r['general'])} %"
           if r.get('anterior') is not None:
               texto += f" ({'+' if r['general'] >= r['anterior'] else ''}{es(r['general'] - r['anterior'], 1)} puntos)"
           texto += ". Entra para ver qué ha cambiado y las fotos nuevas."
-          print(json.dumps({'n': r['n'], 'titulo': f'Nuevo informe de obra: {mes}', 'texto': texto}, ensure_ascii=False))
+          titulo = f'Nuevo informe de obra: {mes}'
+          if os.environ['SIMULACRO'] == 'true':
+              titulo = f'Simulacro · {titulo}'
+          print(json.dumps({'n': r['n'], 'titulo': titulo, 'texto': texto}, ensure_ascii=False))
           PY
           cat aviso.json
           curl -fsS -X POST "https://eyirpckaxfkzmxlgarvt.supabase.co/functions/v1/sauco-avisa" \
