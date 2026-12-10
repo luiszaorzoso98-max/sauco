@@ -1,10 +1,10 @@
 // Sauco · app de seguimiento de obra. Pantallas, navegación y datos.
 import { CAPS, BLOQUES, POR_CLAVE, NIVELES, NOMBRE_NIVEL } from './modelo.js';
-import { Visor } from './visor.js?v=0.9.63';
-import { barrio, salirBarrio } from './barrio.js?v=0.9.63';
-import { cerrarArranque } from './intro.js?v=0.9.63';
-import * as Nov from './novedades.js?v=0.9.63';
-import * as Uso from './uso.js?v=0.9.63';
+import { Visor } from './visor.js?v=0.9.64';
+import { barrio, salirBarrio } from './barrio.js?v=0.9.64';
+import { cerrarArranque } from './intro.js?v=0.9.64';
+import * as Nov from './novedades.js?v=0.9.64';
+import * as Uso from './uso.js?v=0.9.64';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -75,9 +75,9 @@ function anillo(v, tam = 52) {
 }
 const chev = '<svg class="chev" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7.5 10 12.5 15 7.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-function aviso(texto) {
+function aviso(texto, ms = 2200) {
   const a = $('#aviso'); a.textContent = texto; a.classList.add('ver');
-  clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('ver'), 2200);
+  clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('ver'), ms);
 }
 
 // ---------- Obra ----------
@@ -923,27 +923,46 @@ function novedades() {
   $('#novedad-ir').addEventListener('click', verNovedades);
   $('#novedad-x').addEventListener('click', () => { $('#novedad').hidden = true; if (nuevo) Nov.marcarVisto(nuevo.n); });
   pintarAvisos();
+  if (!new URLSearchParams(location.search).has('novedades')) setTimeout(pedirAvisos, 7500);   // después de la vuelta de bienvenida
 }
 async function pintarAvisos() {
-  const c = $('#avisos-c');
-  const cuerpo = (t, p, b = '') => { c.innerHTML = `<h3><svg class="avisos-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a5.6 5.6 0 0 0-5.6 5.6v3.1c0 .9-.3 1.7-.8 2.4l-1 1.4c-.4.6 0 1.4.7 1.4h13.4c.7 0 1.1-.8.7-1.4l-1-1.4c-.5-.7-.8-1.5-.8-2.4V8.8A5.6 5.6 0 0 0 12 3.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.6 19.4a2.5 2.5 0 0 0 4.8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>${t}</h3><p>${p}</p>${b}`; c.hidden = false; };
+  const b = $('#avisos-b');
+  const pon = (modo, txt) => { b.dataset.avisos = modo; b.className = `avisos-pild ${modo}`; b.innerHTML = `<svg class="avisos-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a5.6 5.6 0 0 0-5.6 5.6v3.1c0 .9-.3 1.7-.8 2.4l-1 1.4c-.4.6 0 1.4.7 1.4h13.4c.7 0 1.1-.8.7-1.4l-1-1.4c-.5-.7-.8-1.5-.8-2.4V8.8A5.6 5.6 0 0 0 12 3.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.6 19.4a2.5 2.5 0 0 0 4.8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>${txt}</span>`; b.hidden = false; };
   if (!Nov.hay) {
-    if (Nov.ios() && !Nov.instalada()) return cuerpo('Avisarme de los cambios', 'Para recibir un aviso con cada informe en el iPhone, instala antes Sauco en la pantalla de inicio (Compartir → Añadir a pantalla de inicio) y vuelve aquí.');
-    c.hidden = true; return;
+    if (Nov.ios() && !Nov.instalada()) return pon('instalar', 'Avisarme de los cambios');
+    b.hidden = true; return;
   }
-  if (Nov.permiso() === 'denied') return cuerpo('Avisarme de los cambios', 'Las notificaciones de Sauco están bloqueadas. Puedes permitirlas en los ajustes del móvil.');
-  if (await Nov.activas()) return cuerpo('Avisos activados', 'Te llegará una notificación en cuanto subamos el informe de cada mes.', '<button type="button" data-avisos="no" class="suave">Dejar de avisarme</button>');
-  cuerpo('¿Te avisamos cuando haya cambios?', 'Una notificación al mes, cuando llegue el informe nuevo con su avance y sus fotos.', '<button type="button" data-avisos="si">Avisarme de los cambios</button>');
+  if (Nov.permiso() === 'denied') return pon('bloqueados', 'Avisos bloqueados');
+  if (await Nov.activas()) return pon('activos', 'Avisos activados');
+  pon('si', 'Avisarme de los cambios');
 }
-document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-avisos]'); if (!b) return;
-  b.disabled = true;
-  if (b.dataset.avisos === 'si') {
-    const r = await Nov.activa();
-    aviso(r === 'granted' ? 'Listo: te avisaremos de cada informe' : r === 'denied' ? 'Sin permiso no podemos avisarte' : r === 'error' ? 'No se ha podido activar. Prueba otra vez' : 'Sin cambios');
-  } else { await Nov.desactiva(); aviso('Ya no te avisaremos'); }
+async function activarAvisos() {
+  const r = await Nov.activa();
+  aviso(r === 'granted' ? 'Listo: te avisaremos de cada informe' : r === 'denied' ? 'Sin permiso no podemos avisarte' : r === 'error' ? 'No se ha podido activar. Prueba otra vez' : 'Sin cambios');
   pintarAvisos();
+}
+$('#avisos-b').addEventListener('click', async e => {
+  const b = e.currentTarget, modo = b.dataset.avisos;
+  if (modo === 'instalar') return aviso('Para recibir avisos, instala Sauco: Compartir → Añadir a pantalla de inicio', 4500);
+  if (modo === 'bloqueados') return aviso('Permite las notificaciones de Sauco en los ajustes del móvil', 4000);
+  b.disabled = true;
+  if (modo === 'si') await activarAvisos();
+  else if (modo === 'activos' && confirm('¿Dejar de recibir un aviso con cada informe?')) { await Nov.desactiva(); aviso('Ya no te avisaremos'); pintarAvisos(); }
+  b.disabled = false;
 });
+// La primera vez que se abre la app instalada, se ofrece activar los avisos (el permiso lo pide el toque en «Activar avisos»)
+async function pedirAvisos() {
+  const PEDIDO = 'sauco.avisos.pedido';
+  try { if (localStorage.getItem(PEDIDO)) return; } catch { return; }
+  if (!Nov.hay || !Nov.instalada() || Nov.permiso() !== 'default' || await Nov.activas()) return;
+  try { localStorage.setItem(PEDIDO, '1'); } catch {}
+  const d = $('#pedir-avisos'); d.hidden = false;
+  d.onclick = async e => {
+    const b = e.target.closest('[data-pedir]'); if (!b) return;
+    d.hidden = true;
+    if (b.dataset.pedir === 'si') await activarAvisos();
+  };
+}
 
 // ---------- Pista de las esquinas: en cada arranque se iluminan los cuatro botones, uno detrás de otro, y se apagan ----------
 function pistaEsquinas() {

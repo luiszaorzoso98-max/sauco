@@ -1770,3 +1770,27 @@ button.mes-c:active { transform: scale(0.97); }
 /* La flecha de la píldora va a la derecha, centrada, sin robar una fila al porcentaje */
 .tiempo-c .mes-c { position: relative; padding-right: 20px; }
 .tiempo-c .mes-c .mes-chev { position: absolute; right: 2px; top: 50%; margin-top: -6px; color: rgba(244, 239, 230, 0.6); }
+
+/* Avisos: píldora estrecha arriba a la izquierda de Avance */
+.av-cab > div { display: grid; justify-items: start; gap: 10px; }
+.avisos-pild { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px 0 10px; border-radius: 99px; font: 650 13px/1 var(--f-texto);
+  background: var(--dorado); color: #fff; box-shadow: 0 4px 14px rgba(255, 122, 26, 0.3); transition: transform 140ms var(--sale), opacity 160ms ease-out; }
+.avisos-pild[hidden] { display: none; }
+.avisos-pild .avisos-ico { width: 16px; height: 16px; color: currentColor; }
+.avisos-pild:active { transform: scale(0.96); }
+.avisos-pild:disabled { opacity: .6; }
+.avisos-pild.activos { background: var(--salvia-suave); color: var(--salvia); box-shadow: none; }
+.avisos-pild.bloqueados { background: var(--relleno); color: var(--texto-2); box-shadow: none; }
+
+/* Primera vez con la app instalada: ofrecer los avisos */
+.pedir-avisos { position: fixed; z-index: 60; left: 50%; bottom: calc(var(--sab, 0px) + 104px); width: min(calc(100% - 24px), 400px); transform: translateX(-50%);
+  padding: 18px 18px 14px; border-radius: 26px; display: grid; gap: 8px; animation: pedir-entra 260ms cubic-bezier(0.23, 1, 0.32, 1); }
+.pedir-avisos[hidden] { display: none; }
+.pedir-avisos h2 { font: 600 18px/1.2 var(--f-titulo); letter-spacing: -0.01em; color: var(--texto); }
+.pedir-avisos p { font-size: 14px; line-height: 1.4; color: var(--texto-2); }
+.pedir-bot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.pedir-bot button { height: 40px; padding: 0 16px; border-radius: 99px; font-weight: 650; background: var(--dorado); color: #fff; transition: transform 140ms var(--sale); }
+.pedir-bot button.suave { background: var(--relleno); color: var(--texto); }
+.pedir-bot button:active { transform: scale(0.96); }
+@keyframes pedir-entra { from { opacity: 0; transform: translate(-50%, 12px) scale(0.97); } }
+@media (prefers-reduced-motion: reduce) { .pedir-avisos { animation: none; } }

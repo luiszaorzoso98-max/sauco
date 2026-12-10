@@ -40,8 +40,8 @@
     @keyframes arranque-fuera { to { opacity: 0; visibility: hidden; } }
     @media (prefers-color-scheme: dark) { html, #arranque { background: #141712; } }
   </style>
-  <link rel="stylesheet" href="styles.css?v=0.9.63">
-  <script src="js/intro-pre.js?v=0.9.63"></script>
+  <link rel="stylesheet" href="styles.css?v=0.9.64">
+  <script src="js/intro-pre.js?v=0.9.64"></script>
 </head>
 <body>
   <div id="arranque" aria-hidden="true">
@@ -144,10 +144,9 @@
 
     <!-- AVANCE -->
     <main id="p-avance" class="pantalla" data-pantalla="avance" aria-label="Avance" hidden>
-      <header class="cabecera"><div><p class="antetitulo" id="av-ante"></p></div></header>
+      <header class="cabecera av-cab"><div><button type="button" class="avisos-pild" id="avisos-b" hidden></button><p class="antetitulo" id="av-ante"></p></div></header>
       <div id="av-caps" class="av-vista">
         <section class="tarjeta av-hero rv" id="av-hero" aria-label="Avance general"></section>
-        <section class="tarjeta avisos-c" id="avisos-c" hidden></section>
         <div id="bloques" class="bloques"></div>
         <p class="nota">El avance de cada capítulo es el del informe de obra. El de cada bloque es la media de sus capítulos y sirve de orientación; el avance general es el que da el informe, ponderado por presupuesto.</p>
       </div>
@@ -163,7 +162,7 @@
       <div id="galeria"></div>
     </main>
 
-    <!-- MI CASA: archivada desde la v0.9.63 (sin botón en la barra); el código sigue en js/casa.js por si vuelve -->
+    <!-- MI CASA: archivada desde la v0.9.64 (sin botón en la barra); el código sigue en js/casa.js por si vuelve -->
     <main id="p-casa" class="pantalla" data-pantalla="casa" aria-label="Mi casa" hidden>
       <div id="casa" class="mc"></div>
     </main>
@@ -214,6 +213,7 @@
     <button type="button" class="flecha der" id="foto-sig" aria-label="Foto siguiente">›</button>
   </div>
   <div id="aviso" role="status" aria-live="polite"></div>
+  <div class="pedir-avisos vidrio" id="pedir-avisos" role="dialog" aria-labelledby="pedir-avisos-t" hidden><h2 id="pedir-avisos-t">¿Te avisamos de cada informe?</h2><p>Una notificación al mes, cuando llegue el informe nuevo con el avance y las fotos. Nada más.</p><div class="pedir-bot"><button type="button" class="suave" data-pedir="no">Ahora no</button><button type="button" data-pedir="si">Activar avisos</button></div></div>
   <div class="novedad vidrio" id="novedad" hidden><button type="button" class="novedad-ir" id="novedad-ir"></button><button type="button" class="novedad-x" id="novedad-x" aria-label="Cerrar el aviso">✕</button></div>
 
   <noscript><p style="padding:2rem;font-family:system-ui">Esta app necesita JavaScript.</p></noscript>
@@ -222,6 +222,6 @@
   <script src="vendor/OrbitControls.js"></script>
   <script src="vendor/BufferGeometryUtils.js"></script>
   <script src="vendor/RoomEnvironment.js"></script>
-  <script type="module" src="js/app.js?v=0.9.63"></script>
+  <script type="module" src="js/app.js?v=0.9.64"></script>
 </body>
 </html>
