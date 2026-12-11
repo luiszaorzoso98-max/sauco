@@ -1,10 +1,10 @@
 // Sauco · app de seguimiento de obra. Pantallas, navegación y datos.
 import { CAPS, BLOQUES, POR_CLAVE, NIVELES, NOMBRE_NIVEL } from './modelo.js';
-import { Visor } from './visor.js?v=0.9.64';
-import { barrio, salirBarrio } from './barrio.js?v=0.9.64';
-import { cerrarArranque } from './intro.js?v=0.9.64';
-import * as Nov from './novedades.js?v=0.9.64';
-import * as Uso from './uso.js?v=0.9.64';
+import { Visor } from './visor.js?v=0.9.65';
+import { barrio, salirBarrio } from './barrio.js?v=0.9.65';
+import { cerrarArranque } from './intro.js?v=0.9.65';
+import * as Nov from './novedades.js?v=0.9.65';
+import * as Uso from './uso.js?v=0.9.65';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -844,6 +844,7 @@ function instalacion() {
   if (instalada) return;
   const caja = $('#instalar'), guia = $('#guia');
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const enChrome = /crios|chrome/i.test(navigator.userAgent) && !/edg|opr|samsung/i.test(navigator.userAgent);
   let evento = null;
   const vista = () => { try { return localStorage.getItem('sauco-guia') === '1'; } catch { return true; } };
   const cerrar = () => {
@@ -857,15 +858,37 @@ function instalacion() {
     ['Toca <b>Añadir a pantalla de inicio</b>.', 354, 'La lista de acciones con Añadir a pantalla de inicio marcado'],
     ['Pulsa <b>Añadir</b>. El icono de Sauco aparecerá junto a tus otras apps.', 292, 'La pantalla Añadir a pantalla de inicio con el botón Añadir marcado'],
   ];
+  // Chrome en el iPhone también instala desde su botón de compartir (iOS 16.4 o posterior); en Android, desde su menú
+  const CHROME = ios ? [
+    'Arriba, junto a la dirección, toca el botón de <b>compartir</b> (el cuadrado con la flecha). Si no lo ves, está en el menú <b>⋯</b> de abajo.',
+    'Desliza hacia abajo y toca <b>Añadir a pantalla de inicio</b>. Si no aparece, toca antes <b>Ver más</b>.',
+    'Pulsa <b>Añadir</b>. El icono de Sauco aparecerá junto a tus otras apps.',
+  ] : [
+    'Arriba a la derecha, toca el menú de los <b>tres puntos</b> ⋮.',
+    'Elige <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.',
+    'Confirma con <b>Instalar</b>. El icono de Sauco aparecerá junto a tus otras apps.',
+  ];
+  const textoPasos = pasos => `<ol class="guia-pasos solo-texto">${pasos.map((t, n) => `<li><p><i>${n + 1}</i><span>${t}</span></p></li>`).join('')}</ol>`;
+  const pestanas = () => {
+    const ini = ios && !enChrome ? 'safari' : 'chrome';
+    const safari = ios
+      ? `<ol class="guia-pasos">${PASOS.map(([t, alto, alt], n) => `<li><p><i>${n + 1}</i><span>${t}</span></p><img src="instalar/paso-${n + 1}.jpg" width="640" height="${alto}" alt="${alt}" loading="${n ? 'lazy' : 'eager'}"></li>`).join('')}</ol>`
+      : '<p class="guia-uno">Safari solo existe en el iPhone, el iPad y el Mac. En este móvil, usa la pestaña <b>Chrome</b>.</p>';
+    return `<div class="guia-sel" role="tablist" aria-label="Tu navegador">
+        <button type="button" role="tab" data-nav-b="chrome" aria-selected="${ini === 'chrome'}">Chrome</button>
+        <button type="button" role="tab" data-nav-b="safari" aria-selected="${ini === 'safari'}">Safari</button>
+      </div>
+      <div class="guia-tab" data-nav="chrome" ${ini === 'chrome' ? '' : 'hidden'}>${textoPasos(CHROME)}</div>
+      <div class="guia-tab" data-nav="safari" ${ini === 'safari' ? '' : 'hidden'}>${safari}</div>
+      <p class="guia-nota">¿Has llegado desde WhatsApp u otra app? Abre antes el enlace en <b>Chrome</b> o en <b>Safari</b>: desde dentro de WhatsApp no se puede instalar.</p>`;
+  };
   const abrir = () => {
     guia.innerHTML = `<div class="guia-c">
       <img class="guia-ico" src="iconos/sauco-s-180.png" width="72" height="72" alt="">
       <h2 id="guia-t">Instala Sauco en tu móvil</h2>
       <p class="guia-sub">Se abre a pantalla completa, con su icono, y sigue funcionando sin conexión. No ocupa casi nada y no pasa por ninguna tienda de apps.</p>
       ${evento ? `<p class="guia-uno">Pulsa <b>Instalar</b> y confirma en el aviso que te saldrá.</p>`
-        : ios ? `<ol class="guia-pasos">${PASOS.map(([t, alto, alt], n) => `<li><p><i>${n + 1}</i><span>${t}</span></p><img src="instalar/paso-${n + 1}.jpg" width="640" height="${alto}" alt="${alt}" loading="${n ? 'lazy' : 'eager'}"></li>`).join('')}</ol>
-          <p class="guia-nota">¿Has llegado desde WhatsApp u otra app? Abre antes el enlace en <b>Safari</b>: es el único navegador del iPhone que permite instalarla.</p>`
-        : `<p class="guia-uno">Abre el menú de tu navegador y elige <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.</p>`}
+        : pestanas()}
     </div>
     <div class="guia-pie">${evento ? '<button type="button" class="guia-b" data-guia="instalar">Instalar</button><button type="button" class="guia-b suave" data-guia="cerrar">Ahora no</button>' : '<button type="button" class="guia-b" data-guia="cerrar">Entendido</button>'}</div>`;
     guia.hidden = false; guia.scrollTop = 0;
@@ -877,6 +900,12 @@ function instalacion() {
     im.dataset.otra = '1'; setTimeout(() => { im.src = `${im.getAttribute('src')}?r=1`; }, 1200);
   }, true);
   guia.addEventListener('click', async e => {
+    const p = e.target.closest('[data-nav-b]');
+    if (p) {
+      guia.querySelectorAll('[data-nav-b]').forEach(x => x.setAttribute('aria-selected', String(x === p)));
+      guia.querySelectorAll('[data-nav]').forEach(t => { t.hidden = t.dataset.nav !== p.dataset.navB; });
+      return;
+    }
     const b = e.target.closest('[data-guia]'); if (!b) return;
     if (b.dataset.guia === 'instalar' && evento) { evento.prompt(); const r = await evento.userChoice; evento = null; if (r.outcome === 'accepted') caja.hidden = true; }
     cerrar();

@@ -1794,3 +1794,13 @@ button.mes-c:active { transform: scale(0.97); }
 .pedir-bot button:active { transform: scale(0.96); }
 @keyframes pedir-entra { from { opacity: 0; transform: translate(-50%, 12px) scale(0.97); } }
 @media (prefers-reduced-motion: reduce) { .pedir-avisos { animation: none; } }
+
+/* Guía de instalación: selector de navegador, Chrome primero */
+.guia-sel { position: relative; margin: 24px 0 0; padding: 4px; border-radius: 99px; background: var(--relleno); display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.guia-sel button { height: 40px; border-radius: 99px; font: 650 15px/1 var(--f-texto); color: var(--texto-2); transition: background-color 180ms ease-out, color 180ms ease-out, transform 140ms var(--sale); }
+.guia-sel button[aria-selected="true"] { background: var(--tarjeta-solida); color: var(--texto); box-shadow: 0 2px 8px rgba(34, 38, 30, 0.12); }
+.guia-sel button:active { transform: scale(0.97); }
+.guia-tab[hidden] { display: none; }
+.guia-tab .guia-pasos { margin-top: 20px; }
+.guia-pasos.solo-texto { gap: 14px; }
+.guia-pasos.solo-texto p { margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--tarjeta-solida); }
