@@ -1,10 +1,10 @@
 // Sauco · app de seguimiento de obra. Pantallas, navegación y datos.
 import { CAPS, BLOQUES, POR_CLAVE, NIVELES, NOMBRE_NIVEL } from './modelo.js';
-import { Visor } from './visor.js?v=0.9.65';
-import { barrio, salirBarrio } from './barrio.js?v=0.9.65';
-import { cerrarArranque } from './intro.js?v=0.9.65';
-import * as Nov from './novedades.js?v=0.9.65';
-import * as Uso from './uso.js?v=0.9.65';
+import { Visor } from './visor.js?v=0.9.66';
+import { barrio, salirBarrio } from './barrio.js?v=0.9.66';
+import { cerrarArranque } from './intro.js?v=0.9.66';
+import * as Nov from './novedades.js?v=0.9.66';
+import * as Uso from './uso.js?v=0.9.66';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -846,6 +846,12 @@ function instalacion() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const enChrome = /crios|chrome/i.test(navigator.userAgent) && !/edg|opr|samsung/i.test(navigator.userAgent);
   let evento = null;
+  // Visor de dentro de otra app (Telegram, WhatsApp, Instagram…): desde ahí no se puede instalar
+  const ua = navigator.userAgent;
+  const dentro = window.TelegramWebviewProxy || window.TelegramWebview || /telegram/i.test(ua) ? 'Telegram'
+    : /whatsapp/i.test(ua) ? 'WhatsApp' : /instagram/i.test(ua) ? 'Instagram' : /fban|fbav|fb_iab/i.test(ua) ? 'Facebook' : /\bline\//i.test(ua) ? 'LINE'
+    : (ios && !/safari\//i.test(ua) && !/crios|fxios|edgios/i.test(ua)) || (!ios && /; wv\)/.test(ua)) ? 'otra app' : null;
+  const URL_APP = location.origin + location.pathname;
   const vista = () => { try { return localStorage.getItem('sauco-guia') === '1'; } catch { return true; } };
   const cerrar = () => {
     try { localStorage.setItem('sauco-guia', '1'); } catch {}
@@ -882,6 +888,23 @@ function instalacion() {
       <div class="guia-tab" data-nav="safari" ${ini === 'safari' ? '' : 'hidden'}>${safari}</div>
       <p class="guia-nota">¿Has llegado desde WhatsApp u otra app? Abre antes el enlace en <b>Chrome</b> o en <b>Safari</b>: desde dentro de WhatsApp no se puede instalar.</p>`;
   };
+  const abrirFuera = () => {
+    const donde = dentro === 'otra app' ? 'dentro de otra app' : `dentro de ${dentro}`;
+    guia.innerHTML = `<div class="guia-c">
+      <img class="guia-ico" src="iconos/sauco-s-180.png" width="72" height="72" alt="">
+      <h2 id="guia-t">Ábrela en tu navegador</h2>
+      <p class="guia-sub">Estás viendo Sauco ${donde}. Para instalarla en el móvil y recibir los avisos de cada informe, ábrela en ${ios ? 'Safari o Chrome' : 'Chrome'}.</p>
+      <div class="guia-fuera">
+        ${ios ? '<button type="button" class="guia-b" data-guia="safari">Abrir en Safari</button>' : ''}
+        <button type="button" class="guia-b${ios ? ' suave' : ''}" data-guia="chrome">Abrir en Chrome</button>
+        <button type="button" class="guia-copiar" data-guia="copiar">Copiar el enlace</button>
+      </div>
+      <p class="guia-nota">¿No se abre? Toca los <b>tres puntos</b> de arriba y elige <b>Abrir en ${ios ? 'Safari' : 'Chrome'}</b> o <b>Abrir en el navegador</b>. También puedes copiar el enlace y pegarlo en ${ios ? 'Safari o Chrome' : 'Chrome'}.</p>
+    </div>
+    <div class="guia-pie"><button type="button" class="guia-b suave" data-guia="cerrar">Seguir aquí</button></div>`;
+    guia.hidden = false; guia.scrollTop = 0;
+    requestAnimationFrame(() => guia.classList.add('abierta'));
+  };
   const abrir = () => {
     guia.innerHTML = `<div class="guia-c">
       <img class="guia-ico" src="iconos/sauco-s-180.png" width="72" height="72" alt="">
@@ -907,14 +930,31 @@ function instalacion() {
       return;
     }
     const b = e.target.closest('[data-guia]'); if (!b) return;
+    if (b.dataset.guia === 'safari') { location.href = `x-safari-${URL_APP}`; return; }
+    if (b.dataset.guia === 'chrome') {
+      location.href = ios ? URL_APP.replace(/^http/, 'googlechrome')
+        : `intent://${URL_APP.replace(/^https?:\/\//, '')}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(URL_APP)};end`;
+      return;
+    }
+    if (b.dataset.guia === 'copiar') {
+      try { await navigator.clipboard.writeText(URL_APP); }
+      catch { const t = document.createElement('textarea'); t.value = URL_APP; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
+      b.textContent = 'Enlace copiado'; aviso('Enlace copiado: pégalo en tu navegador'); return;
+    }
     if (b.dataset.guia === 'instalar' && evento) { evento.prompt(); const r = await evento.userChoice; evento = null; if (r.outcome === 'accepted') caja.hidden = true; }
     cerrar();
   });
   const tarjeta = () => {
     caja.innerHTML = '<h3>Tenla a mano</h3><p>Instálala en tu móvil y ábrela como una app más.</p><button type="button" id="btn-instalar">Ver cómo instalarla</button>';
     caja.hidden = false;
-    $('#btn-instalar').addEventListener('click', abrir);
+    $('#btn-instalar').addEventListener('click', dentro ? abrirFuera : abrir);
   };
+  if (dentro) {
+    tarjeta();
+    let ya = false; try { ya = sessionStorage.getItem('sauco-fuera') === '1'; sessionStorage.setItem('sauco-fuera', '1'); } catch {}
+    if (!ya) abrirFuera();
+    return;
+  }
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); evento = e; tarjeta(); if (!vista()) abrir(); });
   window.addEventListener('appinstalled', () => { caja.hidden = true; });
   if (ios) { tarjeta(); if (!vista()) abrir(); }

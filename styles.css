@@ -1804,3 +1804,8 @@ button.mes-c:active { transform: scale(0.97); }
 .guia-tab .guia-pasos { margin-top: 20px; }
 .guia-pasos.solo-texto { gap: 14px; }
 .guia-pasos.solo-texto p { margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--tarjeta-solida); }
+
+/* Abierta dentro de Telegram u otra app: salir al navegador */
+.guia-fuera { margin: 26px 0 0; display: grid; gap: 10px; justify-items: center; }
+.guia-fuera .guia-b { width: 100%; max-width: none; }
+.guia-copiar { height: 44px; padding: 0 16px; font: 600 15px/1 var(--f-texto); color: var(--salvia); text-decoration: underline; text-underline-offset: 3px; }
