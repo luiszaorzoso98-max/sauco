@@ -74,7 +74,6 @@ img { max-width: 100%; display: block; }
 .pantalla {
   display: flex; flex-direction: column; gap: 16px;
   padding: calc(var(--sat) + 14px) max(18px, env(safe-area-inset-right, 0px)) var(--hueco-barra) max(18px, env(safe-area-inset-left, 0px));
-  animation: entra .35s var(--sale);
 }
 .pantalla[hidden] { display: none; }
 @keyframes entra { from { opacity: 0; transform: translateY(6px); } }
@@ -135,7 +134,7 @@ img { max-width: 100%; display: block; }
   position: absolute; left: 10px; right: 10px; bottom: 60px; padding: 14px 16px; border-radius: 20px;
   background: var(--cristal); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
   box-shadow: 0 10px 30px rgba(0,0,0,.12); display: grid; gap: 6px;
-  animation: sube .4s var(--muelle);
+  animation: sube 260ms var(--sale);
 }
 .ficha[hidden] { display: none; }
 @keyframes sube { from { opacity: 0; transform: translateY(14px) scale(.98); } }
@@ -209,7 +208,7 @@ img { max-width: 100%; display: block; }
 .bloque summary::-webkit-details-marker { display: none; }
 .bloque summary h3 { font-size: 17px; font-weight: 650; }
 .bloque summary p { font-size: 13px; color: var(--texto-2); margin-top: 2px; }
-.bloque summary .chev { width: 20px; height: 20px; color: var(--texto-3); transition: transform .3s var(--muelle); }
+.bloque summary .chev { width: 20px; height: 20px; color: var(--texto-3); transition: transform 220ms var(--sale); }
 .bloque[open] summary .chev { transform: rotate(180deg); }
 .bloque .cuerpo { padding: 0 18px 10px; }
 .bloque .desc { font-size: 14px; color: var(--texto-2); padding: 0 0 8px; border-top: 1px solid var(--linea); padding-top: 12px; }
@@ -340,7 +339,7 @@ body.en-sim .pantalla { padding-top: calc(var(--sat) + 52px); }
 .comentarios { margin-top: 6px; border-radius: 14px; background: var(--relleno); }
 .comentarios summary { list-style: none; cursor: pointer; padding: 9px 12px; font-size: 13.5px; font-weight: 650; color: var(--dorado-texto); display: flex; justify-content: space-between; }
 .comentarios summary::-webkit-details-marker { display: none; }
-.comentarios summary::after { content: "›"; transition: transform .25s var(--muelle); }
+.comentarios summary::after { content: "›"; transition: transform 200ms var(--sale); }
 .comentarios[open] summary::after { transform: rotate(90deg); }
 .comentarios ul { list-style: none; margin: 0; padding: 0 12px 10px; display: grid; gap: 8px; }
 .comentarios li { font-size: 13.5px; line-height: 1.4; color: var(--texto-2); }
@@ -360,8 +359,9 @@ body.en-sim .pantalla { padding-top: calc(var(--sat) + 52px); }
 #aviso { white-space: nowrap; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; position: fixed; left: 50%; top: calc(var(--sat) + 12px); transform: translate(-50%, -220%); z-index: 60; background: var(--texto); color: var(--fondo); padding: 10px 16px; border-radius: 99px; font-size: 14px; font-weight: 600; transition: transform .45s var(--muelle); pointer-events: none; }
 #aviso.ver { transform: translate(-50%, 0); }
 
+/* Movimiento reducido: fuera desplazamientos y escalas, pero los fundidos y cambios de color se quedan (reducir no es apagar) */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  *, *::before, *::after { animation: none !important; transition-property: opacity, color, background-color, border-color, fill, stroke !important; }
 }
 
 /* Controles de la maqueta, más compactos */
@@ -1809,3 +1809,22 @@ button.mes-c:active { transform: scale(0.97); }
 .guia-fuera { margin: 26px 0 0; display: grid; gap: 10px; justify-items: center; }
 .guia-fuera .guia-b { width: 100%; max-width: none; }
 .guia-copiar { height: 44px; padding: 0 16px; font: 600 15px/1 var(--f-texto); color: var(--salvia); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- v0.9.67 · Desplegables que se abren en vez de aparecer de golpe ---------- */
+/* El contenido de «Avance» y «Lo que dice el informe» se despliega y funde; al cerrar se recoge por el mismo camino.
+   Donde el navegador no sabe animar la altura (Safari), solo funde. */
+.bloque::details-content, .comentarios::details-content {
+  opacity: 0; transition: opacity 200ms ease-out, content-visibility 260ms allow-discrete;
+}
+.bloque[open]::details-content, .comentarios[open]::details-content { opacity: 1; }
+@supports (interpolate-size: allow-keywords) {
+  .bloque, .comentarios { interpolate-size: allow-keywords; }
+  .bloque::details-content, .comentarios::details-content {
+    block-size: 0; overflow: clip;
+    transition: block-size 260ms var(--muelle), opacity 200ms ease-out, content-visibility 260ms allow-discrete;
+  }
+  .bloque[open]::details-content, .comentarios[open]::details-content { block-size: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bloque::details-content, .comentarios::details-content { block-size: auto; }
+}
