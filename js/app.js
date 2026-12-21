@@ -1,10 +1,10 @@
 // Sauco · app de seguimiento de obra. Pantallas, navegación y datos.
 import { CAPS, BLOQUES, POR_CLAVE, NIVELES, NOMBRE_NIVEL } from './modelo.js';
-import { Visor } from './visor.js?v=0.9.67';
-import { barrio, salirBarrio } from './barrio.js?v=0.9.67';
-import { cerrarArranque } from './intro.js?v=0.9.67';
-import * as Nov from './novedades.js?v=0.9.67';
-import * as Uso from './uso.js?v=0.9.67';
+import { Visor } from './visor.js?v=0.9.68';
+import { barrio, salirBarrio } from './barrio.js?v=0.9.68';
+import { cerrarArranque } from './intro.js?v=0.9.68';
+import * as Nov from './novedades.js?v=0.9.68';
+import * as Uso from './uso.js?v=0.9.68';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -14,6 +14,7 @@ const ENTREGA = { fecha: new Date('2028-10-27'), estimada: true };
 
 // Comunicados e hitos de la cooperativa (canal Documentos de Telegram). Desde el 16/11/2026, en el Área de Clientes.
 const HITOS = [
+  { f:'2026-12-15', t:'Visita de la comisión de obras', d:'La excavación ha llegado a la profundidad necesaria y se están haciendo los pilotes. Han aparecido rocas en el terreno y, en algunos pilotes, huecos que se han rellenado con mortero. Ya funcionan algunos centros de transformación del barrio y se va a solicitar a Unión Fenosa la luz de la obra y la definitiva.' },
   { f:'2026-11-10', t:'Nueva área privada para socios', d:'Desde el 16 de noviembre, las comunicaciones con la cooperativa pasan al Área de Clientes.' },
   { f:'2026-11-06', t:'Informe de obra nº 1 · octubre', d:'Primer informe mensual de CIMA Proyectos.', clave:true },
   { f:'2026-10-27', t:'Acta de replanteo e inicio de las obras', d:'Arranca oficialmente la construcción.', clave:true },
