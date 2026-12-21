@@ -24,6 +24,25 @@ export function informeNuevo(informes) {
 }
 export function marcarVisto(n) { try { localStorage.setItem(VISTO, String(n)); } catch {} }
 
+/**
+ * Hito nuevo (acta, comunicado…) que esta persona aún no ha visto; se avisa una sola vez por dispositivo.
+ * Quien entra por primera vez no recibe aviso (todo es nuevo para él). Quien ya había entrado antes de existir este
+ * aviso (tiene informe visto pero no hito visto) sí lo recibe, para que se entere del último.
+ * Llamar ANTES de informeNuevo: esa marca el informe como visto en la primera visita.
+ * @param {{f:string,t:string}[]} hitos  ordenados del más reciente al más antiguo
+ * @returns {object|null}
+ */
+const VISTO_HITO = 'sauco.visto.hito';
+export function hitoNuevo(hitos) {
+  const ultimo = hitos.find(h => !/^Informe de obra/.test(h.t));
+  if (!ultimo) return null;
+  let visto, veterano;
+  try { visto = localStorage.getItem(VISTO_HITO); veterano = localStorage.getItem(VISTO) !== null; } catch { return null; }
+  if (visto === null && !veterano) { marcarHito(ultimo.f); return null; }
+  return visto === null || ultimo.f > visto ? ultimo : null;
+}
+export function marcarHito(f) { try { localStorage.setItem(VISTO_HITO, f); } catch {} }
+
 // ---------- Notificaciones al móvil ----------
 /** ¿Este navegador puede recibir notificaciones? En iPhone, solo con la app instalada en la pantalla de inicio. */
 export const hay = typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof PushManager !== 'undefined' && typeof Notification !== 'undefined';

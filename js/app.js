@@ -1,10 +1,10 @@
 // Sauco · app de seguimiento de obra. Pantallas, navegación y datos.
 import { CAPS, BLOQUES, POR_CLAVE, NIVELES, NOMBRE_NIVEL } from './modelo.js';
-import { Visor } from './visor.js?v=0.9.68';
-import { barrio, salirBarrio } from './barrio.js?v=0.9.68';
-import { cerrarArranque } from './intro.js?v=0.9.68';
-import * as Nov from './novedades.js?v=0.9.68';
-import * as Uso from './uso.js?v=0.9.68';
+import { Visor } from './visor.js?v=0.9.69';
+import { barrio, salirBarrio } from './barrio.js?v=0.9.69';
+import { cerrarArranque } from './intro.js?v=0.9.69';
+import * as Nov from './novedades.js?v=0.9.69';
+import * as Uso from './uso.js?v=0.9.69';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -984,14 +984,20 @@ function novedades() {
   Nov.alTocar(verNovedades);
   // Al tocar la notificación con la app cerrada se abre con ?novedades=1
   if (new URLSearchParams(location.search).has('novedades')) { verNovedades(); history.replaceState(null, '', location.pathname); }
+  // Un solo aviso cada vez: primero el informe nuevo; si no hay, el último hito (acta, comunicado) que aún no ha visto.
+  const hito = Nov.hitoNuevo(HITOS);   // antes que informeNuevo, que marca el informe en la primera visita
   const nuevo = Nov.informeNuevo(estado.reales);
   if (nuevo) {
     const prev = estado.reales[estado.reales.length - 2], d = prev ? nuevo.general - prev.general : null;
     $('#novedad-ir').innerHTML = `<b>Nuevo: informe de ${esc(nuevo.etiqueta.split(' ')[0].toLowerCase())}</b><span>La obra va por el ${pct(nuevo.general, 2)} %${d !== null ? ` · ${delta(d)} puntos` : ''}. Toca para ver qué ha cambiado.</span>`;
     $('#novedad').hidden = false;
+  } else if (hito) {
+    $('#novedad-ir').innerHTML = `<b>Nuevo en Hitos: ${esc(hito.t.charAt(0).toLowerCase() + hito.t.slice(1))}</b><span>Toca para leer el resumen.</span>`;
+    $('#novedad').hidden = false;
   }
-  $('#novedad-ir').addEventListener('click', verNovedades);
-  $('#novedad-x').addEventListener('click', () => { $('#novedad').hidden = true; if (nuevo) Nov.marcarVisto(nuevo.n); });
+  const verHito = () => { Nov.marcarHito(hito.f); $('#novedad').hidden = true; ir('hitos'); };
+  $('#novedad-ir').addEventListener('click', () => (nuevo || !hito ? verNovedades() : verHito()));
+  $('#novedad-x').addEventListener('click', () => { $('#novedad').hidden = true; if (nuevo) Nov.marcarVisto(nuevo.n); else if (hito) Nov.marcarHito(hito.f); });
   pintarAvisos();
   if (!new URLSearchParams(location.search).has('novedades')) setTimeout(pedirAvisos, 7500);   // después de la vuelta de bienvenida
 }
